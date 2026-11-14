@@ -110,6 +110,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
     private double _ewmaKrpm = 22.0;
     private byte _lastAppliedCurveKrpm;
+    private DateTime _lastManualFanHeartbeatUtc = DateTime.MinValue;
     private bool _dynamicBoostActive;
     private bool _autoBatteryEcoActive;
     private OmenPowerMode _modeBeforeAutoBattery = OmenPowerMode.Balanced;
@@ -537,6 +538,18 @@ public sealed class ThermalAndPowerEngine : IDisposable
             EvaluatePowerAutomation(cpuUsage, gpuTemp);
             EvaluateDynamicPowerCoordination(cpuTemp, irTemp);
             EvaluateDynamicFanCurve(cpuTemp, gpuTemp, irTemp);
+
+            if (_settings.ThermalMode == OmenThermalMode.Manual &&
+                !_settings.DynamicFanCurveEnabled &&
+                (DateTime.UtcNow - _lastManualFanHeartbeatUtc) >= TimeSpan.FromSeconds(30))
+            {
+                byte level1Krpm = _fanTable.PercentToLevelKrpm(_settings.ManualFanPercent);
+                byte level2Krpm = _settings.IndependentFanControl
+                    ? _fanTable.PercentToLevelKrpm(_settings.ManualFan2Percent)
+                    : level1Krpm;
+                _bios.SetSwFanControlLevel(level1Krpm, level2Krpm, _capabilities.Is3Fan ? level2Krpm : null);
+                _lastManualFanHeartbeatUtc = DateTime.UtcNow;
+            }
         }
     }
 
@@ -702,7 +715,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 return maxOk;
 
             case OmenThermalMode.Manual:
-                _bios.SetMaxFan(false);
+                if (_bios.GetMaxFan() == true)
+                {
+                    _bios.SetMaxFan(false);
+                    Thread.Sleep(50);
+                }
                 if (_settings.DynamicFanCurveEnabled)
                 {
                     _lastAppliedCurveKrpm = 0;
@@ -717,6 +734,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
                         ? _fanTable.PercentToLevelKrpm(_settings.ManualFan2Percent)
                         : level1Krpm;
                     bool manualOk = _bios.SetSwFanControlLevel(level1Krpm, level2Krpm, _capabilities.Is3Fan ? level2Krpm : null);
+                    _lastManualFanHeartbeatUtc = DateTime.UtcNow;
                     error = manualOk ? null : _bios.LastWmiError;
                     return manualOk;
                 }

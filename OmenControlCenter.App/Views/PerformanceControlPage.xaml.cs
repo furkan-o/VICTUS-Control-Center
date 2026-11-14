@@ -24,6 +24,7 @@ public sealed partial class PerformanceControlPage : Page
     private const double PlotBottomMargin = 34.0;
 
     private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _fanSliderDebounceTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
 
     private PowerControlProfile? _roareeProfile;
     private FanCurveTableDto _curveTable = new();
@@ -49,6 +50,7 @@ public sealed partial class PerformanceControlPage : Page
     {
         InitializeComponent();
         _refreshTimer.Tick += RefreshTimer_Tick;
+        _fanSliderDebounceTimer.Tick += FanSliderDebounceTimer_Tick;
         LoadDefaultProfile();
     }
 
@@ -73,6 +75,7 @@ public sealed partial class PerformanceControlPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         _refreshTimer.Stop();
+        _fanSliderDebounceTimer.Stop();
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         if (App.CurrentMainWindow is not null)
         {
@@ -330,6 +333,29 @@ public sealed partial class PerformanceControlPage : Page
         {
             FanSliderValueText.Text = $"{_manualFanPercent}%";
         }
+
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        _thermalMode = OmenThermalMode.Manual;
+        _dynamicFanCurveEnabled = false;
+        if (!_independentFanControl)
+        {
+            _manualFan2Percent = _manualFanPercent;
+            _suppressUiEvents = true;
+            if (ManualFan2Slider is not null) ManualFan2Slider.Value = _manualFan2Percent;
+            if (Fan2SliderValueText is not null) Fan2SliderValueText.Text = $"{_manualFan2Percent}%";
+            _suppressUiEvents = false;
+        }
+        _suppressUiEvents = true;
+        if (DynamicFanCurveCheckBox is not null) DynamicFanCurveCheckBox.IsChecked = false;
+        _suppressUiEvents = false;
+
+        UpdateThermalControlVisuals();
+        _fanSliderDebounceTimer.Stop();
+        _fanSliderDebounceTimer.Start();
     }
 
     private async void ManualFanSlider_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
@@ -339,6 +365,7 @@ public sealed partial class PerformanceControlPage : Page
             return;
         }
 
+        _fanSliderDebounceTimer.Stop();
         _thermalMode = OmenThermalMode.Manual;
         _dynamicFanCurveEnabled = false;
         if (!_independentFanControl)
@@ -365,10 +392,7 @@ public sealed partial class PerformanceControlPage : Page
         {
             Fan2SliderValueText.Text = $"{_manualFan2Percent}%";
         }
-    }
 
-    private async void ManualFan2Slider_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
-    {
         if (_suppressUiEvents)
         {
             return;
@@ -378,11 +402,39 @@ public sealed partial class PerformanceControlPage : Page
         _dynamicFanCurveEnabled = false;
         _independentFanControl = true;
         _suppressUiEvents = true;
+        if (IndependentFanCheckBox is not null) IndependentFanCheckBox.IsChecked = true;
+        if (DynamicFanCurveCheckBox is not null) DynamicFanCurveCheckBox.IsChecked = false;
+        _suppressUiEvents = false;
+
+        UpdateThermalControlVisuals();
+        _fanSliderDebounceTimer.Stop();
+        _fanSliderDebounceTimer.Start();
+    }
+
+    private async void ManualFan2Slider_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        _fanSliderDebounceTimer.Stop();
+        _thermalMode = OmenThermalMode.Manual;
+        _dynamicFanCurveEnabled = false;
+        _independentFanControl = true;
+        _suppressUiEvents = true;
         IndependentFanCheckBox.IsChecked = true;
         DynamicFanCurveCheckBox.IsChecked = false;
         _suppressUiEvents = false;
 
         UpdateThermalControlVisuals();
+        RedrawFanCurve();
+        await SendThermalControlAsync();
+    }
+
+    private async void FanSliderDebounceTimer_Tick(object? sender, object e)
+    {
+        _fanSliderDebounceTimer.Stop();
         RedrawFanCurve();
         await SendThermalControlAsync();
     }

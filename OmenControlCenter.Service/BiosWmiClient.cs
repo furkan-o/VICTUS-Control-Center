@@ -270,8 +270,8 @@ public sealed class BiosWmiClient
 
     public bool SetMaxFan(bool enabled)
     {
-        byte[] input = [(byte)(enabled ? 1 : 0)];
-        return InvokeBios(CommandPerformance, SubSetMaxFan, input).Success;
+        byte[] input = [(byte)(enabled ? 1 : 0), 0x00, 0x00, 0x00];
+        return InvokeBiosMethod(CommandPerformance, SubSetMaxFan, input, "hpqBIOSInt4").Success;
     }
 
     public KeyboardLightingType GetKeyboardType()
@@ -317,7 +317,7 @@ public sealed class BiosWmiClient
 
     public bool SetSwFanControlLevel(byte fan0Krpm, byte fan1Krpm, byte? fan2Krpm = null)
     {
-        byte[] input = new byte[128];
+        byte[] input = new byte[4];
         input[0] = fan0Krpm;
         input[1] = fan1Krpm;
         if (fan2Krpm.HasValue)
@@ -325,7 +325,7 @@ public sealed class BiosWmiClient
             input[2] = fan2Krpm.Value;
         }
 
-        return InvokeBios(CommandPerformance, SubSetSwFanControlLevel, input).Success;
+        return InvokeBiosMethod(CommandPerformance, SubSetSwFanControlLevel, input, "hpqBIOSInt4").Success;
     }
 
     public byte[]? GetFanTable()
