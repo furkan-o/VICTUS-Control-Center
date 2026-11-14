@@ -343,6 +343,15 @@
   <data name="Perf_DynamicPower" xml:space="preserve">
     <value>VICTUS Dinamik Güç</value>
   </data>
+  <data name="Perf_DynamicPowerInfoTooltip" xml:space="preserve">
+    <value>VICTUS Dinamik Güç Hakkında</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoTitle" xml:space="preserve">
+    <value>VICTUS Dinamik Güç</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoDesc" xml:space="preserve">
+    <value>Fan kontrolü Otomatik (AUTO) moddayken CPU ve kasa (IR) yüzey sıcaklıklarını izler. Aşırı ısınma durumunda (kasa &gt;= 57°C veya CPU &gt;= 93°C), yüzey ısısını ve termal kısılmayı azaltmak için geçici olarak Serin (Cool) termal politikasını uygular; sıcaklıklar düştüğünde (kasa &lt;= 47°C ve CPU &lt;= 85°C) seçtiğiniz güç modunu otomatik olarak geri yükler.</value>
+  </data>
   <data name="Perf_EcoDesc" xml:space="preserve">
     <value>Pil ömrüne, sessiz çalışmaya ve düşük güç tüketimine öncelik verir.</value>
   </data>

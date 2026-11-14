@@ -991,9 +991,16 @@ public sealed partial class PerformanceControlPage : Page
         PageSubtitleText.Text = MainWindow.Loc("Perf_Subtitle", "Power modes, dynamic power & custom thermal fan curves");
         PowerModeSectionTitle.Text = MainWindow.Loc("Perf_PowerModeUpper", "POWER MODE");
 
-        string dynLabel = MainWindow.Loc("Perf_DynamicPower", "OMEN Dynamic Power");
+        string dynLabel = MainWindow.Loc("Perf_DynamicPower", "VICTUS Dynamic Power");
         DynamicPowerToggle.OnContent = dynLabel;
         DynamicPowerToggle.OffContent = dynLabel;
+        ToolTipService.SetToolTip(
+            DynamicPowerInfoButton,
+            MainWindow.Loc("Perf_DynamicPowerInfoTooltip", "About VICTUS Dynamic Power"));
+        DynamicPowerInfoTitleText.Text = MainWindow.Loc("Perf_DynamicPowerInfoTitle", "VICTUS Dynamic Power");
+        DynamicPowerInfoDescText.Text = MainWindow.Loc(
+            "Perf_DynamicPowerInfoDesc",
+            "When fan control is set to Auto, Dynamic Power monitors CPU and chassis (IR) surface temperatures. Under heavy heat (chassis >= 57°C or CPU >= 93°C), it temporarily applies Cool thermal policy to reduce surface heat and thermal throttling, then restores your selected power mode once cooled (chassis <= 47°C and CPU <= 85°C).");
 
         AutoPowerSettingsButton.Content = MainWindow.Loc("Perf_AutoPowerSettings", "Auto Power Mode Settings");
         FlyoutTitleText.Text = MainWindow.Loc("Perf_AutoPowerSettings", "Auto Power Mode Settings");

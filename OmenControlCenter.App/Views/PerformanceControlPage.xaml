@@ -58,13 +58,55 @@
                                 Style="{StaticResource OmenCardTitleStyle}"
                                 Text="POWER MODE" />
 
-                            <ToggleSwitch
-                                x:Name="DynamicPowerToggle"
+                            <StackPanel
                                 Grid.Column="1"
-                                MinWidth="0"
-                                OffContent="OMEN Dynamic Power"
-                                OnContent="OMEN Dynamic Power"
-                                Toggled="DynamicPowerToggle_Toggled" />
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="4">
+                                <ToggleSwitch
+                                    x:Name="DynamicPowerToggle"
+                                    MinWidth="0"
+                                    OffContent="VICTUS Dynamic Power"
+                                    OnContent="VICTUS Dynamic Power"
+                                    Toggled="DynamicPowerToggle_Toggled" />
+
+                                <Button
+                                    x:Name="DynamicPowerInfoButton"
+                                    Width="20"
+                                    Height="20"
+                                    MinWidth="20"
+                                    MinHeight="20"
+                                    Margin="0,-4,0,0"
+                                    Padding="0"
+                                    VerticalAlignment="Top"
+                                    Background="{ThemeResource OmenControlSurfaceBrush}"
+                                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    ToolTipService.ToolTip="About VICTUS Dynamic Power">
+                                    <FontIcon
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Glyph="&#xE946;" />
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedRight">
+                                            <StackPanel MaxWidth="320" Padding="4" Spacing="6">
+                                                <TextBlock
+                                                    x:Name="DynamicPowerInfoTitleText"
+                                                    FontSize="13"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                    Text="VICTUS Dynamic Power" />
+                                                <TextBlock
+                                                    x:Name="DynamicPowerInfoDescText"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
 
                             <Button
                                 x:Name="AutoPowerSettingsButton"
