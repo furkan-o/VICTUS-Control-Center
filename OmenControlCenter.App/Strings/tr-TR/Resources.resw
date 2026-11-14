@@ -1096,4 +1096,163 @@
   <data name="Settings_DebugTermCopied" xml:space="preserve">
     <value>Terminal çıktısı panoya kopyalandı.</value>
   </data>
+  <data name="Vitals_GpuClickHint" xml:space="preserve">
+    <value>iGPU ve dGPU detayları için kutuya tıklayın ▾</value>
+  </data>
+  <data name="Vitals_CoresHint" xml:space="preserve">
+    <value>Çekirdekler ▾</value>
+  </data>
+  <data name="Vitals_GpuDetailsTitle" xml:space="preserve">
+    <value>GPU ve iGPU TELEMETRİ</value>
+  </data>
+  <data name="Vitals_DgpuSectionLabel" xml:space="preserve">
+    <value>HARİCİ GPU (NVIDIA / dGPU)</value>
+  </data>
+  <data name="Vitals_IgpuSectionLabel" xml:space="preserve">
+    <value>DAHİLİ GPU (iGPU)</value>
+  </data>
+  <data name="Vitals_DiscreteGpuFallback" xml:space="preserve">
+    <value>Harici GPU</value>
+  </data>
+  <data name="Vitals_TempPrefixFormat" xml:space="preserve">
+    <value>Sıcaklık: {0}</value>
+  </data>
+  <data name="Vitals_TempUnknown" xml:space="preserve">
+    <value>Sıcaklık: --</value>
+  </data>
+  <data name="Vitals_LoadFormat" xml:space="preserve">
+    <value>Yük: %{0}</value>
+  </data>
+  <data name="Vitals_LoadIdle" xml:space="preserve">
+    <value>Yük: Boşta</value>
+  </data>
+  <data name="Vitals_CpuCoresTitle" xml:space="preserve">
+    <value>CPU ÇEKİRDEK SICAKLIKLARI</value>
+  </data>
+  <data name="Vitals_SourceFormat" xml:space="preserve">
+    <value>Kaynak: {0}</value>
+  </data>
+  <data name="Vitals_SourceUnknown" xml:space="preserve">
+    <value>Kaynak: --</value>
+  </data>
+  <data name="Vitals_CpuCoresEmpty" xml:space="preserve">
+    <value>Çekirdek bazlı DTS okumaları için PawnIO sürücüsü (veya HWiNFO64 Paylaşımlı Bellek) gerekir.</value>
+  </data>
+  <data name="Vitals_CorePrefix" xml:space="preserve">
+    <value>Çekirdek #</value>
+  </data>
+  <data name="Charge_AboEnableBtn" xml:space="preserve">
+    <value>Etkinleştir</value>
+  </data>
+  <data name="Charge_AboDisableBtn" xml:space="preserve">
+    <value>Devre Dışı Bırak</value>
+  </data>
+  <data name="Charge_AboEnabledMsg" xml:space="preserve">
+    <value>HP Adaptive Battery Optimizer BIOS üzerinde etkinleştirildi.</value>
+  </data>
+  <data name="Charge_AboDisabledMsg" xml:space="preserve">
+    <value>HP Adaptive Battery Optimizer BIOS üzerinde devre dışı bırakıldı.</value>
+  </data>
+  <data name="Charge_CalTitle" xml:space="preserve">
+    <value>BATARYA KALİBRASYONU</value>
+  </data>
+  <data name="Charge_CalDesc" xml:space="preserve">
+    <value>Bataryayı %100'e şarj ederek, bataryada hedef yüzdeye kadar deşarj edip tekrar %100'e şarj ederek batarya göstergesini kalibre edin. Normal şarj limitleri geçici olarak devre dışı bırakılır ve işlem sonunda otomatik geri yüklenir.</value>
+  </data>
+  <data name="Charge_CalTargetLabel" xml:space="preserve">
+    <value>Hedef Deşarj Eşiği (%)</value>
+  </data>
+  <data name="Charge_CalStartBtn" xml:space="preserve">
+    <value>Kalibrasyonu Başlat</value>
+  </data>
+  <data name="Charge_CalCancelBtn" xml:space="preserve">
+    <value>İptal</value>
+  </data>
+  <data name="Charge_CalPhase_Idle" xml:space="preserve">
+    <value>Boşta</value>
+  </data>
+  <data name="Charge_CalPhase_Charging" xml:space="preserve">
+    <value>%100'e Şarj Ediliyor</value>
+  </data>
+  <data name="Charge_CalPhase_Unplug" xml:space="preserve">
+    <value>Adaptörü Çıkarın</value>
+  </data>
+  <data name="Charge_CalPhase_Discharging" xml:space="preserve">
+    <value>Deşarj Oluyor</value>
+  </data>
+  <data name="Charge_CalPhase_PlugIn" xml:space="preserve">
+    <value>Adaptörü Takın</value>
+  </data>
+  <data name="Charge_CalPhase_Recharging" xml:space="preserve">
+    <value>Yeniden %100'e Şarj</value>
+  </data>
+  <data name="Charge_CalPhase_Completed" xml:space="preserve">
+    <value>Tamamlandı</value>
+  </data>
+  <data name="Charge_CalPhase_Cancelled" xml:space="preserve">
+    <value>İptal Edildi</value>
+  </data>
+  <data name="Charge_CalMsg_Idle" xml:space="preserve">
+    <value>Kalibrasyona hazır. Başlamak için AC adaptörünü takılı tutun.</value>
+  </data>
+  <data name="Charge_CalMsg_ChargingAc" xml:space="preserve">
+    <value>%100'e şarj ediliyor (%{0}). Şarj limiti geçici olarak devre dışı.</value>
+  </data>
+  <data name="Charge_CalMsg_ChargingNoAc" xml:space="preserve">
+    <value>%100'e şarj etmek için AC adaptörünü takın (%{0}).</value>
+  </data>
+  <data name="Charge_CalMsg_Unplug" xml:space="preserve">
+    <value>Batarya %{0} seviyesine ulaştı. %{1} seviyesine deşarj etmek için AC adaptörünü çıkarın.</value>
+  </data>
+  <data name="Charge_CalMsg_Discharging" xml:space="preserve">
+    <value>%{0} seviyesine deşarj ediliyor (şu an %{1}).</value>
+  </data>
+  <data name="Charge_CalMsg_DischargingAc" xml:space="preserve">
+    <value>%{0} seviyesinde AC adaptörü algılandı. %{1} seviyesine deşarja devam etmek için adaptörü çıkarın.</value>
+  </data>
+  <data name="Charge_CalMsg_PlugIn" xml:space="preserve">
+    <value>Hedef %{0} seviyesine ulaşıldı (%{1}). %100'e yeniden şarj etmek için AC adaptörünü takın.</value>
+  </data>
+  <data name="Charge_CalMsg_RechargingAc" xml:space="preserve">
+    <value>Yeniden %100'e şarj ediliyor (%{0}). Şarj limiti geçici olarak devre dışı.</value>
+  </data>
+  <data name="Charge_CalMsg_RechargingNoAc" xml:space="preserve">
+    <value>%{0} seviyesinde adaptör çıkarıldı. %100 şarjı tamamlamak için AC adaptörünü takın.</value>
+  </data>
+  <data name="Charge_CalMsg_Completed" xml:space="preserve">
+    <value>Kalibrasyon tamamlandı! Normal şarj limitleri geri yüklendi.</value>
+  </data>
+  <data name="Charge_CalMsg_Cancelled" xml:space="preserve">
+    <value>Kalibrasyon iptal edildi. Normal şarj limitleri geri yüklendi.</value>
+  </data>
+  <data name="Charge_CalResultFormat" xml:space="preserve">
+    <value>Tam Şarj Kapasitesi: {0:N0} mWh -&gt; {1:N0} mWh ({2}{3:N0} mWh)</value>
+  </data>
+  <data name="Charge_CalHealthPartFormat" xml:space="preserve">
+    <value> | Sağlık: %{0:0.0} -&gt; %{1:0.0}</value>
+  </data>
+  <data name="Charge_CalBaselineFormat" xml:space="preserve">
+    <value>Başlangıç Tam Şarj Kapasitesi: {0:N0} mWh</value>
+  </data>
+  <data name="Charge_CalBaselineHealthFormat" xml:space="preserve">
+    <value> (%{0:0.0} sağlık)</value>
+  </data>
+  <data name="Charge_CalStartedFormat" xml:space="preserve">
+    <value>Batarya kalibrasyonu başlatıldı (hedef deşarj: %{0}).</value>
+  </data>
+  <data name="Charge_CalCancelledMsg" xml:space="preserve">
+    <value>Batarya kalibrasyonu iptal edildi. Normal şarj limitleri geri yüklendi.</value>
+  </data>
+  <data name="Settings_StartOnStartup" xml:space="preserve">
+    <value>Windows başlangıcında başlat (sistem tepsisinde)</value>
+  </data>
+  <data name="Settings_StartOnStartupDesc" xml:space="preserve">
+    <value>Windows oturumu açıldığında VICTUS Control Center'ı otomatik olarak sistem tepsisinde simge durumunda başlatır.</value>
+  </data>
+  <data name="Settings_StartupDisabledByUser" xml:space="preserve">
+    <value>Başlangıçta çalıştırma Windows Ayarları'nda devre dışı bırakılmış. Lütfen Windows Ayarları &gt; Uygulamalar &gt; Başlangıç altından etkinleştirin.</value>
+  </data>
+  <data name="Settings_StartupDisabledByPolicy" xml:space="preserve">
+    <value>Başlangıçta çalıştırma sistem yöneticisi ilkesi tarafından engellenmiş.</value>
+  </data>
 </root>

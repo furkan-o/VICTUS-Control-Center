@@ -172,6 +172,7 @@
                             Text="iGPU: Intel Iris Xe (0%) · --°C"
                             TextTrimming="CharacterEllipsis" />
                         <TextBlock
+                            x:Name="GpuClickHintText"
                             FontSize="11"
                             Foreground="{ThemeResource OmenMutedTextBrush}"
                             Text="Click box for iGPU &amp; dGPU details ▾" />
@@ -191,6 +192,7 @@
                                 Style="{StaticResource OmenCardTitleStyle}"
                                 Text="CPU" />
                             <TextBlock
+                                x:Name="CpuCoresHintText"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 FontSize="11"
@@ -330,6 +332,7 @@
                 <StackPanel Spacing="10">
                     <Grid>
                         <TextBlock
+                            x:Name="GpuDetailsTitleText"
                             Style="{StaticResource OmenCardTitleStyle}"
                             Text="GPU &amp; iGPU TELEMETRY" />
                         <Button
@@ -354,6 +357,7 @@
                             CornerRadius="8">
                             <StackPanel Spacing="4">
                                 <TextBlock
+                                    x:Name="DgpuSectionLabelText"
                                     FontSize="11"
                                     Foreground="{ThemeResource OmenMutedTextBrush}"
                                     Text="DISCRETE GPU (NVIDIA / dGPU)" />
@@ -388,6 +392,7 @@
                             CornerRadius="8">
                             <StackPanel Spacing="4">
                                 <TextBlock
+                                    x:Name="IgpuSectionLabelText"
                                     FontSize="11"
                                     Foreground="{ThemeResource OmenMutedTextBrush}"
                                     Text="INTEGRATED GPU (iGPU)" />
@@ -426,6 +431,7 @@
                     <Grid>
                         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                             <TextBlock
+                                x:Name="CpuCoresDrawerTitleText"
                                 Style="{StaticResource OmenCardTitleStyle}"
                                 Text="CPU CORE TEMPERATURES" />
                             <TextBlock

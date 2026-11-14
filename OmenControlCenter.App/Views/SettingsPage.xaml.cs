@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using OmenControlCenter.App.Services;
 using OmenControlCenter.Contracts;
+using Windows.ApplicationModel;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI;
@@ -45,6 +46,7 @@ public sealed partial class SettingsPage : Page
             AppendTerminalLine(AppServiceLocator.Preferences.GetString("Settings_DebugTermReady"));
         }
         UpdateHardlinkStatus();
+        await RefreshStartupTaskStateAsync();
         await CheckServiceAsync();
     }
 
@@ -108,6 +110,8 @@ public sealed partial class SettingsPage : Page
         ShowTrayIconDescText.Text = p.GetString("Settings_ShowTrayIconDesc");
         MinimizeToTrayToggle.Header = p.GetString("Settings_MinimizeToTray");
         MinimizeToTrayDescText.Text = p.GetString("Settings_MinimizeToTrayDesc");
+        StartOnStartupToggle.Header = p.GetString("Settings_StartOnStartup");
+        StartOnStartupDescText.Text = p.GetString("Settings_StartOnStartupDesc");
 
         ServiceHeaderText.Text = p.GetString("Settings_ServiceSection");
         ServiceDescText.Text = p.GetString("Settings_ServiceDesc");
@@ -225,6 +229,71 @@ public sealed partial class SettingsPage : Page
         }
 
         AppServiceLocator.Preferences.MinimizeToTrayOnExit = MinimizeToTrayToggle.IsOn;
+    }
+
+    private async Task RefreshStartupTaskStateAsync()
+    {
+        _isInitializing = true;
+        try
+        {
+            StartupTask task = await StartupTask.GetAsync("OmenControlCenterStartup");
+            StartOnStartupToggle.IsOn = task.State is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+            StartOnStartupToggle.IsEnabled = task.State is not StartupTaskState.DisabledByPolicy and not StartupTaskState.EnabledByPolicy;
+        }
+        catch
+        {
+            StartOnStartupToggle.IsEnabled = false;
+        }
+        finally
+        {
+            _isInitializing = false;
+        }
+    }
+
+    private async void StartOnStartupToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        var p = AppServiceLocator.Preferences;
+        bool wantEnabled = StartOnStartupToggle.IsOn;
+
+        try
+        {
+            StartupTask task = await StartupTask.GetAsync("OmenControlCenterStartup");
+            if (wantEnabled)
+            {
+                StartupTaskState result = await task.RequestEnableAsync();
+                _isInitializing = true;
+                StartOnStartupToggle.IsOn = result is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+                _isInitializing = false;
+
+                if (result == StartupTaskState.DisabledByUser)
+                {
+                    StatusInfoBar.Message = p.GetString("Settings_StartupDisabledByUser");
+                    StatusInfoBar.Severity = InfoBarSeverity.Warning;
+                    StatusInfoBar.IsOpen = true;
+                }
+                else if (result == StartupTaskState.DisabledByPolicy)
+                {
+                    StatusInfoBar.Message = p.GetString("Settings_StartupDisabledByPolicy");
+                    StatusInfoBar.Severity = InfoBarSeverity.Warning;
+                    StatusInfoBar.IsOpen = true;
+                }
+            }
+            else
+            {
+                task.Disable();
+            }
+        }
+        catch
+        {
+            _isInitializing = true;
+            StartOnStartupToggle.IsOn = false;
+            _isInitializing = false;
+        }
     }
 
     private void PathBox_LostFocus(object sender, RoutedEventArgs e)

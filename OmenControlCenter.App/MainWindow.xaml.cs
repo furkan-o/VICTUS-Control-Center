@@ -122,12 +122,13 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void HideToTray()
+    public void HideToTray()
     {
         IsHiddenToTray = true;
         _statusTimer.Stop();
         AppWindow.Hide();
         VisibilityStateChanged?.Invoke(false);
+        GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
     }
 
     public void RestoreFromTray()

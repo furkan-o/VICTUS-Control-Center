@@ -76,6 +76,8 @@ public sealed class CpuTempFallbackReader : IDisposable
     public string ActiveSource { get; private set; } = "None";
     public List<CpuCoreTempDto> LatestCpuCoreTemps { get; private set; } = [];
     public double? LatestIgpuTempC { get; private set; }
+    public double? LatestIgpuLoadPercent { get; private set; }
+    public double? LatestDgpuLoadPercent { get; private set; }
 
     public CpuTempFallbackReader(BiosWmiClient bios)
     {
@@ -87,15 +89,24 @@ public sealed class CpuTempFallbackReader : IDisposable
         // Priority 1: LibreHardwareMonitorLib (uses WHQL-signed PawnIO driver + embedded IntelMSR/AMDFamily17 modules)
         if (IsPawnIoAvailable())
         {
-            double? lhmTemp = ReadViaLibreHardwareMonitor(out List<CpuCoreTempDto> lhmCores, out double? lhmIgpu);
+            double? lhmTemp = ReadViaLibreHardwareMonitor(
+                out List<CpuCoreTempDto> lhmCores,
+                out double? lhmIgpu,
+                out double? lhmIgpuLoad,
+                out double? lhmDgpuLoad);
+            if (lhmIgpuLoad.HasValue)
+            {
+                LatestIgpuLoadPercent = lhmIgpuLoad;
+            }
+            if (lhmDgpuLoad.HasValue)
+            {
+                LatestDgpuLoadPercent = lhmDgpuLoad;
+            }
             if (IsPlausibleCelsius(lhmTemp))
             {
                 ActiveSource = "PawnIO (Intel/AMD MSR)";
                 LatestCpuCoreTemps = lhmCores;
-                if (IsPlausibleCelsius(lhmIgpu))
-                {
-                    LatestIgpuTempC = lhmIgpu;
-                }
+                LatestIgpuTempC = IsPlausibleCelsius(lhmIgpu) ? lhmIgpu : lhmTemp;
                 return lhmTemp;
             }
         }
@@ -106,15 +117,12 @@ public sealed class CpuTempFallbackReader : IDisposable
         {
             ActiveSource = "HWiNFO64 SM2";
             LatestCpuCoreTemps = hwCores;
-            if (IsPlausibleCelsius(hwIgpu))
-            {
-                LatestIgpuTempC = hwIgpu;
-            }
+            LatestIgpuTempC = IsPlausibleCelsius(hwIgpu) ? hwIgpu : hwInfoTemp;
             return hwInfoTemp;
         }
 
         // Priority 3: HP BIOS WMI CPU/EC sensors.
-        // Sensor ID 1 (0x20008/0x23 id=1) is the EC CPU/board thermal sensor, whereas 0x20009/0x01 Data[1]
+        // Sensor ID 1 (0x20008/0x23 id=1) is the EC CPU/Board thermal sensor, whereas 0x20009/0x01 Data[1]
         // often lags ~6-9°C behind. Take the higher valid reading. Never query ID 0 (IR) or IDs 3..15.
         LatestCpuCoreTemps = [];
         double? s1 = _bios.GetSensorValue(1);
@@ -124,16 +132,20 @@ public sealed class CpuTempFallbackReader : IDisposable
         if (s1Valid && hpValid)
         {
             ActiveSource = s1!.Value >= hpWmi!.Value ? "BIOS EC (0x20008/0x23 id=1)" : "BIOS WMI (0x20009/0x01)";
-            return Math.Max(s1!.Value, hpWmi!.Value);
+            double best = Math.Max(s1!.Value, hpWmi!.Value);
+            LatestIgpuTempC ??= best;
+            return best;
         }
         if (s1Valid)
         {
             ActiveSource = "BIOS EC (0x20008/0x23 id=1)";
+            LatestIgpuTempC ??= s1!.Value;
             return s1!.Value;
         }
         if (hpValid)
         {
             ActiveSource = "BIOS WMI (0x20009/0x01)";
+            LatestIgpuTempC ??= hpWmi!.Value;
             return hpWmi!.Value;
         }
 
@@ -142,6 +154,7 @@ public sealed class CpuTempFallbackReader : IDisposable
         if (acpiNonStatic.HasValue)
         {
             ActiveSource = "ACPI ThermalZone";
+            LatestIgpuTempC ??= acpiNonStatic.Value;
             return acpiNonStatic.Value;
         }
 
@@ -149,6 +162,7 @@ public sealed class CpuTempFallbackReader : IDisposable
         if (pdhNonStatic.HasValue)
         {
             ActiveSource = "PDH ThermalZone";
+            LatestIgpuTempC ??= pdhNonStatic.Value;
             return pdhNonStatic.Value;
         }
 
@@ -162,8 +176,12 @@ public sealed class CpuTempFallbackReader : IDisposable
         sb.AppendLine($"[PawnIO Driver] Available={IsPawnIoAvailable()} ActiveSource={ActiveSource}");
         if (IsPawnIoAvailable())
         {
-            double? lhm = ReadViaLibreHardwareMonitor(out List<CpuCoreTempDto> cores, out double? igpu);
-            sb.AppendLine($"[LHM+PawnIO] Package={(lhm.HasValue ? lhm.Value.ToString("0.0") : "null")} C, iGPU={(igpu.HasValue ? igpu.Value.ToString("0.0") : "null")} C, Cores={cores.Count}");
+            double? lhm = ReadViaLibreHardwareMonitor(
+                out List<CpuCoreTempDto> cores,
+                out double? igpu,
+                out double? igpuLoad,
+                out double? dgpuLoad);
+            sb.AppendLine($"[LHM+PawnIO] Package={(lhm.HasValue ? lhm.Value.ToString("0.0") : "null")} C, iGPU={(igpu.HasValue ? igpu.Value.ToString("0.0") : "null")} C (Load={(igpuLoad.HasValue ? igpuLoad.Value.ToString("0.0") : "null")}%), dGPU Load={(dgpuLoad.HasValue ? dgpuLoad.Value.ToString("0.0") : "null")}%, Cores={cores.Count}");
         }
 
         double? hwInfo = ReadViaHwInfoSharedMemory(out List<CpuCoreTempDto> hwCores, out double? hwIgpu);
@@ -280,10 +298,16 @@ public sealed class CpuTempFallbackReader : IDisposable
         }
     }
 
-    private double? ReadViaLibreHardwareMonitor(out List<CpuCoreTempDto> coreTemps, out double? igpuTemp)
+    private double? ReadViaLibreHardwareMonitor(
+        out List<CpuCoreTempDto> coreTemps,
+        out double? igpuTemp,
+        out double? igpuLoadPercent,
+        out double? dgpuLoadPercent)
     {
         coreTemps = [];
         igpuTemp = null;
+        igpuLoadPercent = null;
+        dgpuLoadPercent = null;
 
         if (_lhmInitFailed && (DateTime.UtcNow - _lastLhmRetryUtc).TotalSeconds < 30)
         {
@@ -363,13 +387,11 @@ public sealed class CpuTempFallbackReader : IDisposable
                         }
                     }
                 }
-                else if (hw.HardwareType is HardwareType.GpuIntel or HardwareType.GpuAmd)
+                else if (hw.HardwareType is HardwareType.GpuIntel or HardwareType.GpuAmd or HardwareType.GpuNvidia)
                 {
-                    // Integrated Intel/AMD GPU (discrete NVIDIA is handled separately by NvidiaGpuTempReader)
-                    if (hw.Name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
+                    bool isDiscrete = hw.HardwareType == HardwareType.GpuNvidia ||
+                                      hw.Name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
+                                      hw.Name.Contains("RX ", StringComparison.OrdinalIgnoreCase);
 
                     hw.Update();
                     foreach (ISensor sensor in hw.Sensors)
@@ -378,13 +400,47 @@ public sealed class CpuTempFallbackReader : IDisposable
                             sensor.Value is float gVal &&
                             IsPlausibleCelsius(gVal))
                         {
-                            igpuTemp ??= Math.Round(gVal, 1);
+                            if (!isDiscrete)
+                            {
+                                igpuTemp ??= Math.Round(gVal, 1);
+                            }
+                        }
+                        else if (sensor.SensorType == SensorType.Load &&
+                                 sensor.Value is float lVal &&
+                                 !float.IsNaN(lVal) &&
+                                 lVal >= 0f && lVal <= 100f)
+                        {
+                            string sName = sensor.Name ?? string.Empty;
+                            if (sName.Contains("Memory", StringComparison.OrdinalIgnoreCase) ||
+                                sName.Contains("FrameBuffer", StringComparison.OrdinalIgnoreCase) ||
+                                sName.Contains("Bus", StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+
+                            double roundedLoad = Math.Round(lVal, 1);
+                            if (isDiscrete)
+                            {
+                                if (dgpuLoadPercent is null || roundedLoad > dgpuLoadPercent.Value)
+                                {
+                                    dgpuLoadPercent = roundedLoad;
+                                }
+                            }
+                            else
+                            {
+                                if (igpuLoadPercent is null || roundedLoad > igpuLoadPercent.Value)
+                                {
+                                    igpuLoadPercent = roundedLoad;
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            return packageTemp ?? coreMaxTemp ?? maxCoreTemp;
+            double? resolvedCpuTemp = packageTemp ?? coreMaxTemp ?? maxCoreTemp;
+            igpuTemp ??= resolvedCpuTemp;
+            return resolvedCpuTemp;
         }
         catch
         {

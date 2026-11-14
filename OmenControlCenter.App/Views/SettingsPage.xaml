@@ -60,6 +60,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0" Spacing="4">
@@ -70,6 +71,11 @@
                         <StackPanel Grid.Column="1" Spacing="4">
                             <ToggleSwitch x:Name="MinimizeToTrayToggle" Toggled="MinimizeToTrayToggle_Toggled" />
                             <TextBlock x:Name="MinimizeToTrayDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Spacing="4">
+                            <ToggleSwitch x:Name="StartOnStartupToggle" Toggled="StartOnStartupToggle_Toggled" />
+                            <TextBlock x:Name="StartOnStartupDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>

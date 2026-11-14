@@ -168,6 +168,9 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
     public (bool Success, string? Error) SetBatteryCalibration(BatteryCalibrationRequestDto req) => _chargeManager.SetBatteryCalibration(req);
 
+    public (bool Success, string? Error) SetAdaptiveBatteryOptimizer(SetAdaptiveBatteryOptimizerRequestDto req)
+        => _chargeManager.SetAdaptiveBatteryOptimizer(req.Enabled);
+
     public ChargeDiagnosticsReportDto RunChargeDiagnostics() => _chargeManager.RunDiagnostics();
 
     public HardwareCapabilitiesDto GetCapabilities()
@@ -228,6 +231,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 CpuTempC = _latestCpuTempC,
                 GpuTempC = _latestGpuTempC,
                 IgpuTempC = _cpuTempReader.LatestIgpuTempC,
+                IgpuLoadPercent = _cpuTempReader.LatestIgpuLoadPercent,
+                DgpuLoadPercent = _cpuTempReader.LatestDgpuLoadPercent,
                 IrTempC = _settings.BypassIrSensor ? null : _latestIrTempC,
                 AmbientTempC = _latestAmbientTempC,
                 CpuTempSource = _cpuTempReader.ActiveSource,

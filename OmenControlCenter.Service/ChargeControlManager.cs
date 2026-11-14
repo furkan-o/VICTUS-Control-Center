@@ -308,6 +308,129 @@ public sealed class ChargeControlManager : IDisposable
         return (ok, error);
     }
 
+    public (bool Success, string? Error) SetAdaptiveBatteryOptimizer(bool enabled)
+    {
+        try
+        {
+            var scope = new ManagementScope(HpInstrumentedBiosNamespace);
+            scope.Connect();
+
+            string settingName = "Adaptive Battery Optimizer";
+            string targetValue = enabled ? "Enable" : "Disable";
+
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(
+                    scope,
+                    new SelectQuery("SELECT Name, Value FROM HP_BIOSSetting WHERE Name LIKE '%Adaptive Battery%'"));
+                using var results = searcher.Get();
+                foreach (ManagementObject obj in results)
+                {
+                    using (obj)
+                    {
+                        string? name = obj["Name"]?.ToString()?.Trim();
+                        string? val = obj["Value"]?.ToString()?.Trim();
+                        if (string.IsNullOrEmpty(name) || name.EndsWith("Status", StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        settingName = name;
+                        if (!string.IsNullOrEmpty(val))
+                        {
+                            foreach (string rawOpt in val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                            {
+                                string opt = rawOpt.TrimStart('*').Trim();
+                                if (enabled && opt.StartsWith("Enable", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    targetValue = opt;
+                                    break;
+                                }
+                                if (!enabled && opt.StartsWith("Disable", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    targetValue = opt;
+                                    break;
+                                }
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+            catch
+            {
+                // Keep default settingName and targetValue.
+            }
+
+            using var ifaceSearcher = new ManagementObjectSearcher(scope, new SelectQuery("SELECT * FROM HP_BIOSSettingInterface"));
+            using var ifaceResults = ifaceSearcher.Get();
+            uint lastReturnCode = 0xFFFF;
+            bool invoked = false;
+
+            foreach (ManagementObject iface in ifaceResults)
+            {
+                using (iface)
+                {
+                    foreach (string pwd in new[] { string.Empty, "<utf-16/>" })
+                    {
+                        using ManagementBaseObject inParams = iface.GetMethodParameters("SetBIOSSetting");
+                        inParams["Name"] = settingName;
+                        inParams["Value"] = targetValue;
+                        inParams["Password"] = pwd;
+
+                        using ManagementBaseObject? outParams = iface.InvokeMethod("SetBIOSSetting", inParams, null);
+                        invoked = true;
+                        lastReturnCode = outParams?["Return"] is not null ? Convert.ToUInt32(outParams["Return"]) : 0u;
+                        if (lastReturnCode == 0)
+                        {
+                            break;
+                        }
+                    }
+
+                    if (lastReturnCode == 0)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if (!invoked)
+            {
+                return (false, "HP_BIOSSettingInterface is not available on this system.");
+            }
+
+            if (lastReturnCode != 0)
+            {
+                string reason = lastReturnCode switch
+                {
+                    1 => "Not Supported by BIOS",
+                    2 => "Unspecified BIOS Error",
+                    3 => "Operation Timed Out",
+                    4 => "Operation Failed",
+                    5 => "Invalid Parameter",
+                    6 => "Access Denied (BIOS Setup Password set or locked by firmware)",
+                    _ => $"BIOS Return Code {lastReturnCode}"
+                };
+                return (false, $"Failed to set {settingName} to {targetValue}: {reason}.");
+            }
+
+            lock (_lock)
+            {
+                var queried = QueryAdaptiveBatteryOptimizerWmi();
+                _cachedAbo = (queried.Enabled ?? enabled, queried.Activated);
+                _lastAboQueryUtc = DateTime.UtcNow;
+                RefreshStatusInternal(evaluateLimiter: false);
+                _latestStatus.AboEnabled = _cachedAbo.Enabled ?? enabled;
+            }
+
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"WMI SetBIOSSetting error: {ex.Message}");
+        }
+    }
+
     private async Task LoopAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)

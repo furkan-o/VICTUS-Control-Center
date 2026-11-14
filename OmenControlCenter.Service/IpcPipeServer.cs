@@ -245,6 +245,14 @@ public sealed class IpcPipeServer : IDisposable
                     return new IpcResponse(ok, err);
                 }
 
+                case IpcConstants.CommandSetAdaptiveBatteryOptimizer:
+                {
+                    var req = DeserializePayload<SetAdaptiveBatteryOptimizerRequestDto>(request.PayloadJson);
+                    if (req is null) return new IpcResponse(false, "Invalid SetAdaptiveBatteryOptimizer payload.");
+                    var (ok, err) = _engine.SetAdaptiveBatteryOptimizer(req);
+                    return new IpcResponse(ok, err);
+                }
+
                 case IpcConstants.CommandSetChargeMode:
                 {
                     var req = DeserializePayload<SetChargeModeRequestDto>(request.PayloadJson);

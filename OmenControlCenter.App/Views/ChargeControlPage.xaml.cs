@@ -48,8 +48,15 @@ public sealed partial class ChargeControlPage : Page
     public ChargeControlPage()
     {
         InitializeComponent();
+        _pollTimer.Interval = TimeSpan.FromMilliseconds(2500);
+        _pollTimer.Tick += OnPollTimerTick;
         Loaded += ChargeControlPage_Loaded;
         Unloaded += ChargeControlPage_Unloaded;
+    }
+
+    private async void OnPollTimerTick(object? sender, object e)
+    {
+        await RefreshStatusAsync(syncConfigControls: false);
     }
 
     private async void ChargeControlPage_Loaded(object sender, RoutedEventArgs e)
@@ -66,14 +73,13 @@ public sealed partial class ChargeControlPage : Page
         await RefreshStatusAsync(syncConfigControls: !_configLoadedFromService);
         await RefreshServicePanelAsync();
 
-        _pollTimer.Interval = TimeSpan.FromMilliseconds(2500);
-        _pollTimer.Tick += async (_, _) => await RefreshStatusAsync(syncConfigControls: false);
         _pollTimer.Start();
     }
 
     private void ChargeControlPage_Unloaded(object sender, RoutedEventArgs e)
     {
         _pollTimer.Stop();
+        _pollTimer.Tick -= OnPollTimerTick;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
     }
 
@@ -118,6 +124,19 @@ public sealed partial class ChargeControlPage : Page
 
         AboTitleText.Text = Loc("Charge_AboTitle", "HP Adaptive Battery Optimizer");
         AboDescText.Text = Loc("Charge_AboDesc", "HP BIOS built-in battery lifespan optimization and cell protection status.");
+        AboEnableButton.Content = Loc("Charge_AboEnableBtn", "Enable");
+        AboDisableButton.Content = Loc("Charge_AboDisableBtn", "Disable");
+
+        CalibrationHeaderText.Text = Loc("Charge_CalTitle", "BATTERY CALIBRATION");
+        CalibrationDescText.Text = Loc("Charge_CalDesc", "Recalibrate the battery fuel gauge by charging to 100%, discharging on battery to a target %, and recharging to 100%. Normal charge limits are temporarily bypassed and automatically restored.");
+        CalibrationTargetLabelText.Text = Loc("Charge_CalTargetLabel", "Target Discharge Threshold (%)");
+        StartCalibrationButton.Content = Loc("Charge_CalStartBtn", "Start Calibration");
+        CancelCalibrationButton.Content = Loc("Charge_CalCancelBtn", "Cancel");
+        if (_lastStatus is null)
+        {
+            CalibrationPhaseBadgeText.Text = Loc("Charge_CalPhase_Idle", "Idle");
+            CalibrationStatusText.Text = Loc("Charge_CalMsg_Idle", "Ready to calibrate. Keep AC plugged in to begin.");
+        }
 
         LimitsHeaderText.Text = Loc("Charge_LimitsTitle", "Charge Thresholds (Dynamic Limiting)");
         LimitsDescText.Text = Loc("Charge_LimitsDesc", "Set the upper stop level where charging stops and lower start level where charging resumes.");
@@ -257,10 +276,12 @@ public sealed partial class ChargeControlPage : Page
 
         FirmwareModeValueText.Text = $"{s.ReportedModeName} ({FormatLimiterState(s.LimiterState)})";
         AboValueText.Text = FormatAboStatus(s.AboEnabled, s.AboActivated);
-        ApplyCalibrationStatus(s.Calibration ?? new BatteryCalibrationStatusDto());
+        AboEnableButton.IsEnabled = s.AboEnabled != true;
+        AboDisableButton.IsEnabled = s.AboEnabled != false;
+        ApplyCalibrationStatus(s.Calibration ?? new BatteryCalibrationStatusDto(), s);
     }
 
-    private void ApplyCalibrationStatus(BatteryCalibrationStatusDto cal)
+    private void ApplyCalibrationStatus(BatteryCalibrationStatusDto cal, ChargeControlStatusDto s)
     {
         bool isActive = cal.Phase is BatteryCalibrationPhase.ChargingToFull
             or BatteryCalibrationPhase.WaitingForUnplug
@@ -270,19 +291,39 @@ public sealed partial class ChargeControlPage : Page
 
         CalibrationPhaseBadgeText.Text = cal.Phase switch
         {
-            BatteryCalibrationPhase.ChargingToFull => "Charging to 100%",
-            BatteryCalibrationPhase.WaitingForUnplug => "Unplug AC",
-            BatteryCalibrationPhase.Discharging => "Discharging",
-            BatteryCalibrationPhase.WaitingForPlugIn => "Plug In AC",
-            BatteryCalibrationPhase.RechargingToFull => "Recharging to 100%",
-            BatteryCalibrationPhase.Completed => "Completed",
-            BatteryCalibrationPhase.Cancelled => "Cancelled",
-            _ => "Idle"
+            BatteryCalibrationPhase.ChargingToFull => Loc("Charge_CalPhase_Charging", "Charging to 100%"),
+            BatteryCalibrationPhase.WaitingForUnplug => Loc("Charge_CalPhase_Unplug", "Unplug AC"),
+            BatteryCalibrationPhase.Discharging => Loc("Charge_CalPhase_Discharging", "Discharging"),
+            BatteryCalibrationPhase.WaitingForPlugIn => Loc("Charge_CalPhase_PlugIn", "Plug In AC"),
+            BatteryCalibrationPhase.RechargingToFull => Loc("Charge_CalPhase_Recharging", "Recharging to 100%"),
+            BatteryCalibrationPhase.Completed => Loc("Charge_CalPhase_Completed", "Completed"),
+            BatteryCalibrationPhase.Cancelled => Loc("Charge_CalPhase_Cancelled", "Cancelled"),
+            _ => Loc("Charge_CalPhase_Idle", "Idle")
         };
 
-        CalibrationStatusText.Text = string.IsNullOrWhiteSpace(cal.StatusMessage)
-            ? "Ready to calibrate. Keep AC plugged in to begin."
-            : cal.StatusMessage;
+        CalibrationStatusText.Text = cal.Phase switch
+        {
+            BatteryCalibrationPhase.ChargingToFull => s.OnAc
+                ? string.Format(Loc("Charge_CalMsg_ChargingAc", "Charging to 100% ({0}%). Charge limit temporarily bypassed."), s.CapacityPercent)
+                : string.Format(Loc("Charge_CalMsg_ChargingNoAc", "Plug in the AC adapter to charge to 100% ({0}%)."), s.CapacityPercent),
+            BatteryCalibrationPhase.WaitingForUnplug => string.Format(
+                Loc("Charge_CalMsg_Unplug", "Battery reached {0}%. Unplug the AC adapter to discharge to {1}%."),
+                s.CapacityPercent,
+                cal.TargetDischargePercent),
+            BatteryCalibrationPhase.Discharging => s.OnAc
+                ? string.Format(Loc("Charge_CalMsg_DischargingAc", "AC adapter detected at {0}%. Unplug AC to continue discharging to {1}%."), s.CapacityPercent, cal.TargetDischargePercent)
+                : string.Format(Loc("Charge_CalMsg_Discharging", "Discharging to {0}% (currently {1}%)."), cal.TargetDischargePercent, s.CapacityPercent),
+            BatteryCalibrationPhase.WaitingForPlugIn => string.Format(
+                Loc("Charge_CalMsg_PlugIn", "Target {0}% reached ({1}%). Plug in the AC adapter to recharge to 100%."),
+                cal.TargetDischargePercent,
+                s.CapacityPercent),
+            BatteryCalibrationPhase.RechargingToFull => s.OnAc
+                ? string.Format(Loc("Charge_CalMsg_RechargingAc", "Recharging to 100% ({0}%). Charge limit temporarily bypassed."), s.CapacityPercent)
+                : string.Format(Loc("Charge_CalMsg_RechargingNoAc", "AC unplugged at {0}%. Plug in the AC adapter to finish recharging to 100%."), s.CapacityPercent),
+            BatteryCalibrationPhase.Completed => Loc("Charge_CalMsg_Completed", "Calibration complete! Normal charge limits restored."),
+            BatteryCalibrationPhase.Cancelled => Loc("Charge_CalMsg_Cancelled", "Calibration cancelled. Normal charge limits restored."),
+            _ => Loc("Charge_CalMsg_Idle", "Ready to calibrate. Keep AC plugged in to begin.")
+        };
 
         StartCalibrationButton.IsEnabled = !isActive;
         CancelCalibrationButton.IsEnabled = isActive;
@@ -301,15 +342,24 @@ public sealed partial class ChargeControlPage : Page
             long deltaMwh = (long)cal.FinalFullChargeMwh.Value - cal.InitialFullChargeMwh.Value;
             string sign = deltaMwh >= 0 ? "+" : "";
             string healthPart = (cal.InitialHealthPercent.HasValue && cal.FinalHealthPercent.HasValue)
-                ? $" | Health: {cal.InitialHealthPercent.Value:0.0}% -> {cal.FinalHealthPercent.Value:0.0}%"
+                ? string.Format(Loc("Charge_CalHealthPartFormat", " | Health: {0:0.0}% -> {1:0.0}%"), cal.InitialHealthPercent.Value, cal.FinalHealthPercent.Value)
                 : "";
-            CalibrationResultText.Text = $"Full Charge Capacity: {cal.InitialFullChargeMwh.Value:N0} mWh -> {cal.FinalFullChargeMwh.Value:N0} mWh ({sign}{deltaMwh:N0} mWh){healthPart}";
+            CalibrationResultText.Text = string.Format(
+                Loc("Charge_CalResultFormat", "Full Charge Capacity: {0:N0} mWh -> {1:N0} mWh ({2}{3:N0} mWh)"),
+                cal.InitialFullChargeMwh.Value,
+                cal.FinalFullChargeMwh.Value,
+                sign,
+                deltaMwh) + healthPart;
             CalibrationResultText.Visibility = Visibility.Visible;
         }
         else if (isActive && cal.InitialFullChargeMwh.HasValue)
         {
-            CalibrationResultText.Text = $"Baseline Full Charge Capacity: {cal.InitialFullChargeMwh.Value:N0} mWh" +
-                (cal.InitialHealthPercent.HasValue ? $" ({cal.InitialHealthPercent.Value:0.0}% health)" : "");
+            CalibrationResultText.Text = string.Format(
+                Loc("Charge_CalBaselineFormat", "Baseline Full Charge Capacity: {0:N0} mWh"),
+                cal.InitialFullChargeMwh.Value) +
+                (cal.InitialHealthPercent.HasValue
+                    ? string.Format(Loc("Charge_CalBaselineHealthFormat", " ({0:0.0}% health)"), cal.InitialHealthPercent.Value)
+                    : "");
             CalibrationResultText.Visibility = Visibility.Visible;
         }
         else
@@ -549,6 +599,26 @@ public sealed partial class ChargeControlPage : Page
         await RefreshStatusAsync(syncConfigControls: false);
     }
 
+    private async void OnAboEnableClicked(object sender, RoutedEventArgs e) => await SetAboEnabledAsync(true);
+
+    private async void OnAboDisableClicked(object sender, RoutedEventArgs e) => await SetAboEnabledAsync(false);
+
+    private async Task SetAboEnabledAsync(bool enabled)
+    {
+        var (ok, err) = await AppServiceLocator.PipeClient.SetAdaptiveBatteryOptimizerAsync(new SetAdaptiveBatteryOptimizerRequestDto
+        {
+            Enabled = enabled
+        });
+        ShowFeedback(
+            ok
+                ? (enabled
+                    ? Loc("Charge_AboEnabledMsg", "HP Adaptive Battery Optimizer enabled in BIOS.")
+                    : Loc("Charge_AboDisabledMsg", "HP Adaptive Battery Optimizer disabled in BIOS."))
+                : err ?? Loc("Charge_CommandFailed", "Charge control command failed."),
+            ok ? InfoBarSeverity.Success : InfoBarSeverity.Error);
+        await RefreshStatusAsync(syncConfigControls: false);
+    }
+
     private void OnCalibrationTargetSliderChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (_suppressSliderCascade || CalibrationTargetValueText is null) return;
@@ -565,7 +635,7 @@ public sealed partial class ChargeControlPage : Page
         });
         ShowFeedback(
             ok
-                ? $"Battery calibration started (target discharge: {target}%)."
+                ? string.Format(Loc("Charge_CalStartedFormat", "Battery calibration started (target discharge: {0}%)."), target)
                 : err ?? Loc("Charge_CommandFailed", "Charge control command failed."),
             ok ? InfoBarSeverity.Success : InfoBarSeverity.Error);
         await RefreshStatusAsync(syncConfigControls: false);
@@ -579,7 +649,7 @@ public sealed partial class ChargeControlPage : Page
         });
         ShowFeedback(
             ok
-                ? "Battery calibration cancelled. Normal charge limits restored."
+                ? Loc("Charge_CalCancelledMsg", "Battery calibration cancelled. Normal charge limits restored.")
                 : err ?? Loc("Charge_CommandFailed", "Charge control command failed."),
             ok ? InfoBarSeverity.Informational : InfoBarSeverity.Error);
         await RefreshStatusAsync(syncConfigControls: false);

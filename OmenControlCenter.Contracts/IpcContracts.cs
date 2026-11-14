@@ -21,6 +21,7 @@ public static class IpcConstants
     public const string CommandSetChargeBypass = "SetChargeBypass";
     public const string CommandSetChargeMode = "SetChargeMode";
     public const string CommandSetBatteryCalibration = "SetBatteryCalibration";
+    public const string CommandSetAdaptiveBatteryOptimizer = "SetAdaptiveBatteryOptimizer";
     public const string CommandRunChargeDiagnostics = "RunChargeDiagnostics";
     public const string CommandRunDebugCommand = "RunDebugCommand";
 }
@@ -83,6 +84,8 @@ public sealed class ServiceStateDto
     public double? CpuTempC { get; set; }
     public double? GpuTempC { get; set; }
     public double? IgpuTempC { get; set; }
+    public double? IgpuLoadPercent { get; set; }
+    public double? DgpuLoadPercent { get; set; }
     public double? IrTempC { get; set; }
     public double? AmbientTempC { get; set; }
     public string? CpuTempSource { get; set; }
@@ -199,6 +202,14 @@ public sealed class ChargeBypassRequestDto
 public sealed class SetChargeModeRequestDto
 {
     public BatteryChargeMode Mode { get; set; } = BatteryChargeMode.Auto;
+}
+
+/// <summary>
+/// Request payload to enable or disable HP Adaptive Battery Optimizer in BIOS via WMI.
+/// </summary>
+public sealed class SetAdaptiveBatteryOptimizerRequestDto
+{
+    public bool Enabled { get; set; }
 }
 
 /// <summary>

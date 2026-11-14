@@ -141,13 +141,19 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Spacing="3">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                         <TextBlock x:Name="AboTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                         <TextBlock x:Name="AboDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Border Grid.Column="1" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,8" VerticalAlignment="Center">
-                        <TextBlock x:Name="AboValueText" Text="--" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
-                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Border Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,8" HorizontalAlignment="Right">
+                            <TextBlock x:Name="AboValueText" Text="--" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                            <Button x:Name="AboEnableButton" Content="Enable" Style="{StaticResource OmenAccentButtonStyle}" Padding="12,6" FontSize="12" Click="OnAboEnableClicked" />
+                            <Button x:Name="AboDisableButton" Content="Disable" Style="{StaticResource OmenSegmentButtonStyle}" Padding="12,6" FontSize="12" Click="OnAboDisableClicked" />
+                        </StackPanel>
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -160,8 +166,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="4">
-                            <TextBlock Text="BATTERY CALIBRATION" FontSize="12" FontWeight="Bold" CharacterSpacing="90" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
-                            <TextBlock Text="Recalibrate the battery fuel gauge by charging to 100%, discharging on battery to a target %, and recharging to 100%. Normal charge limits are temporarily bypassed and automatically restored." TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                            <TextBlock x:Name="CalibrationHeaderText" Text="BATTERY CALIBRATION" FontSize="12" FontWeight="Bold" CharacterSpacing="90" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                            <TextBlock x:Name="CalibrationDescText" Text="Recalibrate the battery fuel gauge by charging to 100%, discharging on battery to a target %, and recharging to 100%. Normal charge limits are temporarily bypassed and automatically restored." TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
                         </StackPanel>
                         <Border Grid.Column="1" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,6" VerticalAlignment="Top">
                             <TextBlock x:Name="CalibrationPhaseBadgeText" Text="Idle" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
@@ -178,7 +184,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="4">
-                            <TextBlock Text="Target Discharge Threshold (%)" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                            <TextBlock x:Name="CalibrationTargetLabelText" Text="Target Discharge Threshold (%)" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
                             <Slider x:Name="CalibrationTargetSlider" Minimum="5" Maximum="20" StepFrequency="1" Value="10" ValueChanged="OnCalibrationTargetSliderChanged" />
                         </StackPanel>
                         <TextBlock x:Name="CalibrationTargetValueText" Grid.Column="1" Text="10%" FontSize="18" FontWeight="Bold" VerticalAlignment="Bottom" Margin="0,0,0,6" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
