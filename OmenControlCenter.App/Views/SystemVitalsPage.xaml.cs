@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using OmenControlCenter.App.Services;
@@ -31,6 +32,13 @@ public sealed partial class SystemVitalsPage : Page
         public string GpuText { get; init; } = string.Empty;
         public string RamText { get; init; } = string.Empty;
         public string EndLabel { get; init; } = "End";
+    }
+
+    private sealed class CoreTempDisplayRow
+    {
+        public string CoreName { get; init; } = string.Empty;
+        public string TempText { get; init; } = string.Empty;
+        public Brush TempBrush { get; init; } = new SolidColorBrush(Color.FromArgb(255, 61, 213, 152));
     }
 
     private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -207,7 +215,25 @@ public sealed partial class SystemVitalsPage : Page
         GpuUsageBar.Value = gpuUsage;
 
         string igpuName = string.IsNullOrWhiteSpace(snapshot.IntegratedGpuName) ? "iGPU" : snapshot.IntegratedGpuName;
-        IgpuSummaryText.Text = $"iGPU: {igpuName} ({Math.Clamp(snapshot.IntegratedGpuUsagePercent, 0, 100):F0}%)";
+        double? igpuTemp = state?.IgpuTempC ?? snapshot.IntegratedGpuTempC;
+        string igpuTempPart = igpuTemp is > 0 ? $" · {FormatTemp(igpuTemp.Value, useF)}" : string.Empty;
+        IgpuSummaryText.Text = $"iGPU: {igpuName} ({Math.Clamp(snapshot.IntegratedGpuUsagePercent, 0, 100):F0}%){igpuTempPart}";
+
+        // GPU / iGPU Details Drawer
+        DetailDgpuNameText.Text = string.IsNullOrWhiteSpace(snapshot.DiscreteGpuName) ? "Discrete GPU" : snapshot.DiscreteGpuName;
+        double? dgpuTemp = snapshot.DiscreteGpuTempC ?? state?.GpuTempC;
+        DetailDgpuTempText.Text = dgpuTemp is > 0 ? $"Temp: {FormatTemp(dgpuTemp.Value, useF)}" : "Temp: --";
+        DetailDgpuTempText.Foreground = dgpuTemp is > 0
+            ? ResolveTemperatureBrush(dgpuTemp.Value, gpuName)
+            : ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175));
+        DetailDgpuLoadText.Text = dgpuActive ? $"Load: {Math.Clamp(snapshot.DiscreteGpuUsagePercent, 0, 100):F0}%" : "Load: Idle";
+
+        DetailIgpuNameText.Text = igpuName;
+        DetailIgpuTempText.Text = igpuTemp is > 0 ? $"Temp: {FormatTemp(igpuTemp.Value, useF)}" : "Temp: --";
+        DetailIgpuTempText.Foreground = igpuTemp is > 0
+            ? ResolveTemperatureBrush(igpuTemp.Value, isCpu: true)
+            : ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175));
+        DetailIgpuLoadText.Text = $"Load: {Math.Clamp(snapshot.IntegratedGpuUsagePercent, 0, 100):F0}%";
 
         // CPU
         double cpuUsage = Math.Clamp(snapshot.CpuUsagePercent, 0, 100);
@@ -224,6 +250,27 @@ public sealed partial class SystemVitalsPage : Page
         {
             CpuTempText.Text = "--";
             CpuTempText.Foreground = ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175));
+        }
+
+        // CPU Per-Core Details Drawer
+        CpuSourceBadgeText.Text = !string.IsNullOrWhiteSpace(state?.CpuTempSource)
+            ? $"Source: {state.CpuTempSource}"
+            : "Source: --";
+        List<CpuCoreTempDto> cores = state?.CpuCoreTemps ?? [];
+        if (cores.Count > 0)
+        {
+            CpuCoresEmptyText.Visibility = Visibility.Collapsed;
+            CpuCoresItemsControl.ItemsSource = cores.Select(c => new CoreTempDisplayRow
+            {
+                CoreName = c.Name,
+                TempText = FormatTemp(c.TempC, useF),
+                TempBrush = ResolveTemperatureBrush(c.TempC, isCpu: true)
+            }).ToList();
+        }
+        else
+        {
+            CpuCoresItemsControl.ItemsSource = null;
+            CpuCoresEmptyText.Visibility = Visibility.Visible;
         }
 
         // RAM
@@ -307,6 +354,30 @@ public sealed partial class SystemVitalsPage : Page
     private void YourSettingsBadgeButton_Click(object sender, RoutedEventArgs e)
     {
         App.CurrentMainWindow?.NavigateToSection("PerformanceControl");
+    }
+
+    private void GpuMetricCard_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        GpuDetailsDrawer.Visibility = GpuDetailsDrawer.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    private void CloseGpuDetailsButton_Click(object sender, RoutedEventArgs e)
+    {
+        GpuDetailsDrawer.Visibility = Visibility.Collapsed;
+    }
+
+    private void CpuMetricCard_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        CpuDetailsDrawer.Visibility = CpuDetailsDrawer.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    private void CloseCpuDetailsButton_Click(object sender, RoutedEventArgs e)
+    {
+        CpuDetailsDrawer.Visibility = Visibility.Collapsed;
     }
 
     private void OpenTaskManagerButton_Click(object sender, RoutedEventArgs e)

@@ -11,7 +11,8 @@
 param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release",
-    [switch]$InstallLightingDriver
+    [switch]$InstallLightingDriver,
+    [switch]$SkipBuild
 )
 
 Set-StrictMode -Version Latest

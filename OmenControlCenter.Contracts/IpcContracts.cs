@@ -81,8 +81,11 @@ public sealed class ServiceStateDto
     public List<FanTableLevelDto> FanTableLevels { get; set; } = [];
     public double? CpuTempC { get; set; }
     public double? GpuTempC { get; set; }
+    public double? IgpuTempC { get; set; }
     public double? IrTempC { get; set; }
     public double? AmbientTempC { get; set; }
+    public string? CpuTempSource { get; set; }
+    public List<CpuCoreTempDto> CpuCoreTemps { get; set; } = [];
     public GpuMuxMode CurrentGpuMuxMode { get; set; } = GpuMuxMode.Unknown;
     public bool PendingRebootForMux { get; set; }
     public bool FourZoneEnabled { get; set; }
@@ -141,6 +144,8 @@ public sealed class SetFourZoneLightingRequest
 /// Single temperature-to-fan-speed point on a custom fan curve.
 /// </summary>
 public sealed record FanCurvePointDto(int TemperatureC, int SpeedKrpm);
+
+public sealed record CpuCoreTempDto(string Name, double TempC);
 
 /// <summary>
 /// Per-sensor custom fan curve points matching OMEN SwFanControlCustomFanCurve.

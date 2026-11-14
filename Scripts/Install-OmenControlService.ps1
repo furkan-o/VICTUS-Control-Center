@@ -73,6 +73,23 @@ Write-Host "Copying service binaries and assets to '$InstallDir'..." -Foreground
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 Copy-Item -Path (Join-Path $BuildOutDir "*") -Destination $InstallDir -Recurse -Force
 
+# Install WHQL-signed PawnIO kernel driver if not already installed (used for CPU Package / per-core DTS).
+$pawnIoExe = Join-Path $InstallDir "Drivers\PawnIO\PawnIO_setup.exe"
+$pawnIoSvc = Get-Service -Name "PawnIO" -ErrorAction SilentlyContinue
+if ($null -eq $pawnIoSvc -and (Test-Path $pawnIoExe)) {
+    Write-Host "Installing PawnIO driver (for CPU Package & per-core DTS telemetry)..." -ForegroundColor Cyan
+    $proc = Start-Process -FilePath $pawnIoExe -ArgumentList "-install", "-silent" -Wait -PassThru -NoNewWindow
+    if ($proc.ExitCode -eq 0) {
+        Write-Host "PawnIO driver installed successfully." -ForegroundColor Green
+    }
+    else {
+        Write-Warning "PawnIO installer exited with code $($proc.ExitCode). CPU temps will still work via BIOS EC fallback."
+    }
+}
+elseif ($null -ne $pawnIoSvc) {
+    Write-Host "PawnIO driver already present ($($pawnIoSvc.Status))." -ForegroundColor DarkGreen
+}
+
 $ExePath = Join-Path $InstallDir "OmenControlCenter.Service.exe"
 
 if ($UseScheduledTask) {

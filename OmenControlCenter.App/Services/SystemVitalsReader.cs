@@ -33,6 +33,7 @@ public sealed class VitalsSnapshot
     public double DiscreteGpuUsagePercent { get; set; }
     public string IntegratedGpuName { get; set; } = string.Empty;
     public double IntegratedGpuUsagePercent { get; set; }
+    public double? IntegratedGpuTempC { get; set; }
     public double RamUsedGb { get; set; }
     public double RamTotalGb { get; set; }
     public double RamUsagePercent { get; set; }
@@ -393,6 +394,13 @@ public sealed class SystemVitalsReader
                     if (QueryIntelGpuInfoAll(ref info) == 0 && !double.IsNaN(info.GpuLoadCore))
                     {
                         snapshot.IntegratedGpuUsagePercent = Math.Clamp(info.GpuLoadCore, 0.0, 100.0);
+                        double igpuTemp = !double.IsNaN(info.GpuTempGpu) && info.GpuTempGpu is > 10 and < 120
+                            ? info.GpuTempGpu
+                            : (!double.IsNaN(info.GpuTempCore) && info.GpuTempCore is > 10 and < 120 ? info.GpuTempCore : 0);
+                        if (igpuTemp > 0)
+                        {
+                            snapshot.IntegratedGpuTempC = Math.Round(igpuTemp, 1);
+                        }
                         return;
                     }
                 }

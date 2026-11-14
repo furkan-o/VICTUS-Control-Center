@@ -93,8 +93,12 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <!-- 1. GPU Card -->
-                <Border Grid.Column="0" Style="{StaticResource OmenCardStyle}">
+                <!-- 1. GPU Card (Click for dGPU + iGPU details) -->
+                <Border
+                    x:Name="GpuMetricCard"
+                    Grid.Column="0"
+                    PointerPressed="GpuMetricCard_PointerPressed"
+                    Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="12">
                         <Grid>
                             <TextBlock
@@ -165,18 +169,34 @@
                             x:Name="IgpuSummaryText"
                             FontSize="12"
                             Foreground="{ThemeResource OmenSecondaryTextBrush}"
-                            Text="iGPU: Intel Iris Xe (0%)"
+                            Text="iGPU: Intel Iris Xe (0%) · --°C"
                             TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            FontSize="11"
+                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                            Text="Click box for iGPU &amp; dGPU details ▾" />
                     </StackPanel>
                 </Border>
 
-                <!-- 2. CPU Circular Ring Card -->
-                <Border Grid.Column="1" Style="{StaticResource OmenCardStyle}">
+                <!-- 2. CPU Circular Ring Card (Click for per-core temps) -->
+                <Border
+                    x:Name="CpuMetricCard"
+                    Grid.Column="1"
+                    PointerPressed="CpuMetricCard_PointerPressed"
+                    Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="10">
-                        <TextBlock
-                            x:Name="CpuCardTitle"
-                            Style="{StaticResource OmenCardTitleStyle}"
-                            Text="CPU" />
+                        <Grid>
+                            <TextBlock
+                                x:Name="CpuCardTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="CPU" />
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Foreground="{ThemeResource OmenMutedTextBrush}"
+                                Text="Cores ▾" />
+                        </Grid>
 
                         <Grid Width="116" Height="116" HorizontalAlignment="Center">
                             <Ellipse
@@ -301,6 +321,171 @@
                     </StackPanel>
                 </Border>
             </Grid>
+
+            <!-- Expandable GPU / iGPU Details Drawer (Toggled by clicking GPU box) -->
+            <Border
+                x:Name="GpuDetailsDrawer"
+                Style="{StaticResource OmenCardStyle}"
+                Visibility="Collapsed">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <TextBlock
+                            Style="{StaticResource OmenCardTitleStyle}"
+                            Text="GPU &amp; iGPU TELEMETRY" />
+                        <Button
+                            HorizontalAlignment="Right"
+                            Padding="8,2"
+                            Click="CloseGpuDetailsButton_Click"
+                            Content="✕"
+                            FontSize="11"
+                            Style="{StaticResource OmenSegmentButtonStyle}" />
+                    </Grid>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            Grid.Column="0"
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text="DISCRETE GPU (NVIDIA / dGPU)" />
+                                <TextBlock
+                                    x:Name="DetailDgpuNameText"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="NVIDIA GeForce RTX" />
+                                <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,4,0,0">
+                                    <TextBlock
+                                        x:Name="DetailDgpuTempText"
+                                        FontSize="16"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenStatusNormalBrush}"
+                                        Text="Temp: --" />
+                                    <TextBlock
+                                        x:Name="DetailDgpuLoadText"
+                                        FontSize="16"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="Load: 0%" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border
+                            Grid.Column="1"
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text="INTEGRATED GPU (iGPU)" />
+                                <TextBlock
+                                    x:Name="DetailIgpuNameText"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="Intel Iris Xe Graphics" />
+                                <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,4,0,0">
+                                    <TextBlock
+                                        x:Name="DetailIgpuTempText"
+                                        FontSize="16"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenStatusNormalBrush}"
+                                        Text="Temp: --" />
+                                    <TextBlock
+                                        x:Name="DetailIgpuLoadText"
+                                        FontSize="16"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="Load: 0%" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Expandable CPU Core Temps Drawer (Toggled by clicking CPU box) -->
+            <Border
+                x:Name="CpuDetailsDrawer"
+                Style="{StaticResource OmenCardStyle}"
+                Visibility="Collapsed">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <TextBlock
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="CPU CORE TEMPERATURES" />
+                            <TextBlock
+                                x:Name="CpuSourceBadgeText"
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Foreground="{ThemeResource OmenMutedTextBrush}"
+                                Text="Source: --" />
+                        </StackPanel>
+                        <Button
+                            HorizontalAlignment="Right"
+                            Padding="8,2"
+                            Click="CloseCpuDetailsButton_Click"
+                            Content="✕"
+                            FontSize="11"
+                            Style="{StaticResource OmenSegmentButtonStyle}" />
+                    </Grid>
+                    <TextBlock
+                        x:Name="CpuCoresEmptyText"
+                        FontSize="12"
+                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                        Text="Per-core DTS readings require the PawnIO driver (or HWiNFO64 Shared Memory)."
+                        Visibility="Collapsed" />
+                    <ItemsControl x:Name="CpuCoresItemsControl">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    Width="148"
+                                    Margin="0,0,10,10"
+                                    Padding="10,8"
+                                    Background="{ThemeResource OmenControlSurfaceBrush}"
+                                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8">
+                                    <Grid>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                            Text="{Binding CoreName}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            FontSize="14"
+                                            FontWeight="Bold"
+                                            Foreground="{Binding TempBrush}"
+                                            Text="{Binding TempText}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
 
             <!-- Bottom Row: Your Settings + Network + Top Processes -->
             <Grid ColumnSpacing="16">
