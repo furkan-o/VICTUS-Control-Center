@@ -48,7 +48,15 @@ public sealed partial class PerformanceControlPage : Page
 
     public PerformanceControlPage()
     {
-        InitializeComponent();
+        _suppressUiEvents = true;
+        try
+        {
+            InitializeComponent();
+        }
+        finally
+        {
+            _suppressUiEvents = false;
+        }
         _refreshTimer.Tick += RefreshTimer_Tick;
         _fanSliderDebounceTimer.Tick += FanSliderDebounceTimer_Tick;
         LoadDefaultProfile();
@@ -938,6 +946,14 @@ public sealed partial class PerformanceControlPage : Page
 
     private void UpdateThermalControlVisuals()
     {
+        if (ThermalMaxButton is null ||
+            RefCpuButton is null ||
+            IndependentFanCheckBox is null ||
+            Fan2SliderContainer is null)
+        {
+            return;
+        }
+
         ApplySegmentState(ThermalMaxButton, _thermalMode == OmenThermalMode.Max);
         ApplySegmentState(ThermalAutoButton, _thermalMode == OmenThermalMode.Auto);
         ApplySegmentState(ThermalManualButton, _thermalMode == OmenThermalMode.Manual);
