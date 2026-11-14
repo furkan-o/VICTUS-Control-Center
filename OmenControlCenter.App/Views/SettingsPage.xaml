@@ -1,0 +1,129 @@
+<Page
+    x:Class="OmenControlCenter.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <ScrollViewer Padding="28,20,28,28" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="18" MaxWidth="980">
+            <TextBlock x:Name="TitleText" FontSize="26" FontWeight="SemiBold" />
+
+            <InfoBar x:Name="StatusInfoBar" IsOpen="False" IsClosable="True" />
+
+            <!-- Appearance & Language -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20">
+                <StackPanel Spacing="16">
+                    <TextBlock x:Name="AppearanceHeaderText" FontSize="18" FontWeight="SemiBold" />
+
+                    <Grid ColumnSpacing="20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <ComboBox x:Name="ThemeCombo" Grid.Column="0" HorizontalAlignment="Stretch"
+                                  SelectionChanged="ThemeCombo_SelectionChanged">
+                            <ComboBoxItem x:Name="ThemeDarkItem" Tag="Dark" />
+                            <ComboBoxItem x:Name="ThemeLightItem" Tag="Light" />
+                            <ComboBoxItem x:Name="ThemeSystemItem" Tag="System" />
+                        </ComboBox>
+
+                        <ComboBox x:Name="LanguageCombo" Grid.Column="1" HorizontalAlignment="Stretch"
+                                  SelectionChanged="LanguageCombo_SelectionChanged">
+                            <ComboBoxItem x:Name="LangEnItem" Tag="en-US" Content="English (en-US)" />
+                            <ComboBoxItem x:Name="LangTrItem" Tag="tr-TR" Content="Türkçe (tr-TR)" />
+                        </ComboBox>
+
+                        <ToggleSwitch x:Name="FahrenheitToggle" Grid.Column="2" VerticalAlignment="Bottom"
+                                      Toggled="FahrenheitToggle_Toggled" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- System Tray & Window Behavior -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20">
+                <StackPanel Spacing="14">
+                    <TextBlock x:Name="TrayHeaderText" FontSize="18" FontWeight="SemiBold" />
+
+                    <Grid ColumnSpacing="20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <ToggleSwitch x:Name="ShowTrayIconToggle" Toggled="ShowTrayIconToggle_Toggled" />
+                            <TextBlock x:Name="ShowTrayIconDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <ToggleSwitch x:Name="MinimizeToTrayToggle" Toggled="MinimizeToTrayToggle_Toggled" />
+                            <TextBlock x:Name="MinimizeToTrayDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Background Admin Service -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20">
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="ServiceHeaderText" FontSize="18" FontWeight="SemiBold" />
+                        <Border x:Name="ServiceBadge" Grid.Column="1" CornerRadius="12" Padding="12,5"
+                                Background="{ThemeResource LayerFillColorDefaultBrush}">
+                            <TextBlock x:Name="ServiceBadgeText" FontSize="12" FontWeight="SemiBold" />
+                        </Border>
+                    </Grid>
+
+                    <TextBlock x:Name="ServiceDescText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ServiceHardwareText" FontFamily="Consolas" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="InstallHintText" FontFamily="Consolas" FontSize="12" IsTextSelectionEnabled="True" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button x:Name="CheckServiceButton" Style="{ThemeResource AccentButtonStyle}" Click="CheckServiceButton_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Optional OMEN Light Studio Hardlink -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20">
+                <StackPanel Spacing="14">
+                    <TextBlock x:Name="HardlinkHeaderText" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock x:Name="HardlinkDescText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                    <TextBox x:Name="TargetPathBox" LostFocus="PathBox_LostFocus" />
+                    <TextBox x:Name="HardlinkPathBox" LostFocus="PathBox_LostFocus" />
+                    <TextBlock x:Name="HardlinkStatusText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button x:Name="CreateHardlinkButton" Style="{ThemeResource AccentButtonStyle}" Click="CreateHardlinkButton_Click" />
+                        <Button x:Name="LaunchHardlinkButton" Click="LaunchHardlinkButton_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

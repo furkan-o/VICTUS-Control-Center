@@ -1,0 +1,82 @@
+{
+  "Version": 20230629,
+  "WorkingRatioPL1": 0.9,
+  "Decrease": 0.5,
+  "Increase": 5,
+  "PL1DeltaValue": 3,
+  "RecorderLong": 30,
+  "RecorderShort": 3,
+  "NbPL1LowerBoundMaxQ": 25,
+  "NbPL1LowerBoundMaxP": 25,
+  "IntervalHeartbeat": 30000,
+  "IntervalAlgoLong": 30000,
+  "IntervalAlgoShort": 1000,
+  "PL1DefaultValueI5": 55,
+  "NbPL1UpperBound": 55,
+  "NbPL1UpperBoundDefault": 55,
+  "NbPL1UpperBoundPerformance": 90,
+  "IrGpsThreshold": [ 49, 49, 59, 49, 49, 49, 49, 54 ],
+  "IrOverheatThreshold": [ 50, 50, 59, 50, 50, 50, 50, 55 ],
+  "IrPl1Threshold": [ 48, 48, 55, 48, 48, 48, 48, 52 ],
+  "IrReleaseThreshold": [ 45, 45, 49, 45, 45, 45, 45, 47 ],
+  "NbPL1LowerBound": [ 25, 25, 30, 30, 30, 30, 30, 35 ],
+  "IrCycle": 30,
+  "IrOverheatPl1Reduce": 2,
+  "IrPl1Reduce": 5,
+  "temperatureThrottlingBalance": 90,
+  "temperatureThrottlingPerformance": 95,
+  "PpabOnInPerformanceMode": true,
+  "PpabOffWhenIrOverheat": true,
+  "PL4_Threshold": 135,
+  "GpuSettings": {
+    "UsageThreshold": 30,
+    "DataCount": 5,
+    "UsageCount": 3,
+    "UsageGaming": 20,
+    "UsageVideo": 20
+  },
+  "SwFanControlCustomDefault": {
+    "FanTable": {
+      "Fan_Table_CPU_Temperature_List": [ 55, 58, 62, 68, 71, 75, 78, 82, 85 ],
+      "Fan_Table_CPU_Fan_Speed_List": [ 0, 20, 23, 25, 27, 30, 34, 37, 41 ],
+      "Fan_Table_GPU_Temperature_List": [ 58, 60, 62, 65, 69, 71, 74, 77, 80 ],
+      "Fan_Table_GPU_Fan_Speed_List": [ 0, 20, 23, 25, 27, 30, 34, 37, 41 ],
+      "Fan_Table_IR_Temperature_List": [ 32, 36, 38, 40, 42, 44, 48, 50, 52 ],
+      "Fan_Table_IR_Fan_Speed_List": [ 0, 20, 23, 25, 27, 30, 34, 37, 41 ]
+    },
+    "Lamda_Increase": 0.1,
+    "Lamda_Decrease": 0.1
+  },
+  "SwFanControlCustomPerformance": {
+    "FanTable": {
+      "Fan_Table_CPU_Temperature_List": [ 50, 53, 56, 58, 60, 64, 67, 70, 73, 75, 78, 81, 83 ],
+      "Fan_Table_CPU_Fan_Speed_List": [ 0, 20, 23, 25, 27, 30, 34, 37, 41, 44, 50, 55, 62 ],
+      "Fan_Table_GPU_Temperature_List": [ 57, 61, 64, 66, 67, 70, 72, 75, 78, 81 ],
+      "Fan_Table_GPU_Fan_Speed_List": [ 0, 25, 27, 30, 34, 41, 44, 50, 55, 62 ],
+      "Fan_Table_IR_Temperature_List": [ 32, 34, 36, 40, 42, 44, 46, 48, 50, 52, 53 ],
+      "Fan_Table_IR_Fan_Speed_List": [ 0, 20, 23, 27, 34, 37, 41, 44, 50, 55, 62 ]
+    },
+    "Lamda_Increase": 0.1,
+    "Lamda_Decrease": 0.1
+  },
+  "SwFanControlCustomFanCurve": {
+    "FanTable": {
+      "Fan_Table_CPU_Temperature_List": [ 50, 55, 60, 65, 70, 75, 80, 85, 90 ],
+      "Fan_Table_CPU_Fan_Speed_List": [ 20, 23, 25, 27, 30, 32, 34, 37, 41 ],
+      "Fan_Table_GPU_Temperature_List": [ 50, 55, 60, 65, 70, 75, 80, 85, 90 ],
+      "Fan_Table_GPU_Fan_Speed_List": [ 20, 23, 25, 27, 30, 32, 34, 37, 41 ],
+      "Fan_Table_IR_Temperature_List": [ 40, 59 ],
+      "Fan_Table_IR_Fan_Speed_List": [ 0, 41 ]
+    },
+    "Boundary": {
+      "CPU_Fan_Speed_Upper_Bound_List": [ 62, 62, 62, 62, 62, 62, 62, 62, 62 ],
+      "CPU_Fan_Speed_Lower_Bound_List": [ 20, 20, 20, 20, 20, 20, 20, 20, 25 ],
+      "GPU_Fan_Speed_Upper_Bound_List": [ 62, 62, 62, 62, 62, 62, 62, 62, 62 ],
+      "GPU_Fan_Speed_Lower_Bound_List": [ 20, 20, 20, 20, 20, 20, 25, 25, 25 ],
+      "IR_Fan_Speed_Upper_Bound_List": [ 62 ],
+      "IR_Fan_Speed_Lower_Bound_List": [ 0 ]
+    },
+    "Lamda_Increase": 0.1,
+    "Lamda_Decrease": 0.1
+  }
+}

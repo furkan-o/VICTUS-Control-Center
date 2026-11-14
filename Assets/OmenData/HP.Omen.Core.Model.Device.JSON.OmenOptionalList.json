@@ -1,0 +1,51 @@
+[
+  {
+    "Type": "Turing",
+    "VEN": "10DE",
+    "DEV": "1E04", //134D for debug
+    "Feature": [ "TuringLighting" ],
+    "BackgroundFeature": [ "TuringBg" ]
+  },
+  {
+    "Type": "Ducati",
+    "VEN": "10DE",
+    "DEV": "2684",
+    "Feature": [ "TuringLighting" ],
+    "BackgroundFeature": [ "TuringBg" ]
+  },
+  {
+    "Type": "Ducati_D",
+    "VEN": "10DE",
+    "DEV": "2685",
+    "Feature": [ "TuringLighting" ],
+    "BackgroundFeature": [ "TuringBg" ]
+  },
+  {
+    "Type": "Triumph",
+    "VEN": "10DE",
+    "DEV": "2704",
+    "Feature": [ "TuringLighting" ],
+    "BackgroundFeature": [ "TuringBg" ]
+  },
+  {
+    "Type": "Triumph_S",
+    "VEN": "10DE",
+    "DEV": "2702",
+    "Feature": [ "TuringLighting" ],
+    "BackgroundFeature": [ "TuringBg" ]
+  },
+  {
+    "Type": "KingstonFury",
+    "VEN": "",
+    "DEV": "",
+    "Feature": [ "MemoryLighting" ],
+    "BackgroundFeature": [ "" ]
+  },
+  {
+    "Type": "LCDDisplay",
+    "VEN": "",
+    "DEV": "",
+    "Feature": [ "LCDDisplay" ],
+    "BackgroundFeature": [ "LCDDisplayBg" ]
+  }
+]

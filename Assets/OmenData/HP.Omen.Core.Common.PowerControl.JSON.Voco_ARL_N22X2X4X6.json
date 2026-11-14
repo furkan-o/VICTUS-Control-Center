@@ -1,0 +1,122 @@
+{
+  "Version": 20251208,
+  "WorkingRatioPL1": 0.9,
+  "Decrease": 0.5,
+  "Increase": 5,
+  "PL1DeltaValue": 3,
+  "RecorderLong": 30,
+  "RecorderShort": 3,
+  "NbPL1LowerBoundMaxQ": 25,
+  "NbPL1LowerBoundMaxP": 25,
+  "IntervalHeartbeat": 30000,
+  "IntervalAlgoLong": 30000,
+  "IntervalAlgoShort": 1000,
+  "PL1DefaultValueI5": 45,
+  "NbPL1UpperBound": 45,
+  "NbPL1UpperBoundDefault": 45,
+  "NbPL1UpperBoundPerformance": 65,
+  "NbPL1UpperBoundGaming": 50,
+  "TppSupport": true,
+  "TppSupportVersion": 1,
+  "TppDefualtMode": true,
+  "TppMaxValue": 45,
+  "IrGpsThreshold": [ 47, 49, 51, 44, 42, 48, 48, 52 ],
+  "IrOverheatThreshold": [ 48, 51, 54, 45, 43, 50, 49, 54 ],
+  "IrPl1Threshold": [ 44, 44, 52, 42, 42, 48, 48, 52 ],
+  "IrReleaseThreshold": [ 42, 42, 46, 40, 40, 46, 46, 46 ],
+  "NbPL1LowerBound": [ 25, 25, 25, 25, 25, 25, 25, 25 ],
+  "IrCycle": 30,
+  "IrOverheatPl1Reduce": 2,
+  "IrPl1Reduce": 5,
+  "temperatureThrottlingBalance": 95,
+  "temperatureThrottlingPerformance": 98,
+  "PpabOnInPerformanceMode": true,
+  "PpabOffWhenIrOverheat": true,
+  "AlwaysSupportPerformanceMode": true,
+  "PL4_Threshold": 130,
+  "GpuSettings": {
+    "UsageThreshold": 30,
+    "DataCount": 5,
+    "UsageCount": 3,
+    "UsageGaming": 20,
+    "UsageVideo": 20
+  },
+  "BiosAutoFanControlInDc": true,
+  "SwFanControlCustomDefault": {
+    "FanTable": {
+      "Fan_Table_CPU_Temperature_List": [ 66, 68, 70, 72, 74, 76, 78, 79, 79, 80, 82, 84, 95 ],
+      "Fan_Table_CPU_Temperature_Low_List": [ 0, 47, 49, 51, 64, 66, 68, 70, 72, 74, 76, 78, 80 ],
+      "Fan_Table_CPU_Fan_Speed_List": [ 0, 0, 0, 0, 21, 25, 29, 34, 36, 42, 45, 48, 53 ],
+      "Fan_Table_GPU_Temperature_List": [ 51, 53, 55, 58, 61, 63, 65, 66, 67, 68, 69, 69, 75 ],
+      "Fan_Table_GPU_Temperature_Low_List": [ 0, 40, 42, 44, 50, 51, 52, 54, 56, 58, 60, 62, 64 ],
+      "Fan_Table_GPU_Fan_Speed_List": [ 0, 0, 0, 0, 21, 25, 29, 34, 36, 42, 45, 48, 53 ],
+      "Fan_Table_IR_Temperature_List": [ 38, 39, 40, 43, 46, 47, 48, 49, 49, 50, 51, 52 ],
+      "Fan_Table_IR_Temperature_Low_List": [ 0, 35, 37, 38, 42, 44, 45, 46, 46, 47, 48, 49 ],
+      "Fan_Table_IR_Fan_Speed_List": [ 0, 0, 0, 0, 21, 25, 29, 34, 36, 42, 45, 48 ]
+    },
+    "Lamda_Increase": 0.05,
+    "Lamda_Decrease": 0.7
+  },
+  "SwFanControlCustomPerformance": {
+    "FanTable": {
+      "Fan_Table_CPU_Temperature_List": [ 74, 77, 79, 81, 83, 85, 85, 87, 96, 98 ],
+      "Fan_Table_CPU_Temperature_Low_List": [ 63, 66, 69, 71, 73, 75, 78, 80, 85, 90 ],
+      "Fan_Table_CPU_Fan_Speed_List": [ 25, 29, 34, 36, 42, 45, 48, 53, 56, 61 ],
+      "Fan_Table_GPU_Temperature_List": [ 60, 62, 64, 66, 67, 67, 69, 71, 72, 72 ],
+      "Fan_Table_GPU_Temperature_Low_List": [ 47, 49, 51, 53, 55, 57, 60, 62, 64, 66 ],
+      "Fan_Table_GPU_Fan_Speed_List": [ 25, 29, 34, 36, 42, 45, 48, 53, 56, 61 ],
+      "Fan_Table_IR_Temperature_List": [ 38, 40, 42, 44, 46, 48, 49 ],
+      "Fan_Table_IR_Fan_Speed_List": [ 25, 29, 34, 36, 42, 45, 48 ]
+    },
+    "Lamda_Increase": 0.07,
+    "Lamda_Decrease": 0.05
+  },
+ "SwFanControlCustomUnleashed": {
+    "FanTable": {
+     "Fan_Table_CPU_Temperature_List": [ 74, 77, 79, 81, 83, 85, 85, 87, 92, 95, 100 ],
+      "Fan_Table_CPU_Temperature_Low_List": [ 63, 66, 69, 71, 73, 75, 78, 80, 85, 90, 95 ],
+      "Fan_Table_CPU_Fan_Speed_List": [ 25, 29, 34, 36, 42, 45, 48, 53, 56, 61, 65 ],
+      "Fan_Table_GPU_Temperature_List": [ 60, 62, 64, 66, 67, 67, 69, 71, 72, 72, 87 ],
+      "Fan_Table_GPU_Temperature_Low_List": [ 47, 49, 51, 53, 55, 57, 60, 62, 64, 66, 68 ],
+      "Fan_Table_GPU_Fan_Speed_List": [ 25, 29, 34, 36, 42, 45, 48, 53, 56, 61, 65 ],
+      "Fan_Table_IR_Temperature_List": [ 38, 40, 42, 44, 46, 47, 48, 49 ],
+      "Fan_Table_IR_Fan_Speed_List": [ 25, 29, 34, 36, 42, 45, 48 ]
+    },
+    "Lamda_Increase": 0.07,
+    "Lamda_Decrease": 0.5
+  },
+  "SwFanControlCustomFanCurve": {
+    "FanTable": {
+      "Fan_Table_CPU_Temperature_List": [ 50, 55, 60, 65, 70, 75, 80, 85, 90 ],
+      "Fan_Table_CPU_Fan_Speed_List": [ 23, 23, 23, 23, 23, 25, 32, 35, 46 ],
+      "Fan_Table_GPU_Temperature_List": [ 50, 55, 60, 65, 70, 75, 80, 85, 90 ],
+      "Fan_Table_GPU_Fan_Speed_List": [ 23, 23, 23, 23, 23, 25, 32, 35, 46 ],
+      "Fan_Table_IR_Temperature_List": [ 30, 35, 40, 45, 50, 55, 60, 65, 70 ],
+      "Fan_Table_IR_Fan_Speed_List": [ 23, 23, 25, 27, 32, 46, 46, 46, 46 ]
+    },
+    "Boundary": {
+      "CPU_Fan_Speed_Upper_Bound_List": [ 65, 65, 65, 65, 65, 65, 65, 65, 65 ],
+      "CPU_Fan_Speed_Lower_Bound_List": [ 18, 18, 18, 18, 18, 18, 18, 18, 53 ],
+      "GPU_Fan_Speed_Upper_Bound_List": [ 65, 65, 65, 65, 65, 65, 65, 65, 65 ],
+      "GPU_Fan_Speed_Lower_Bound_List": [ 18, 18, 18, 18, 18, 18, 18, 18, 53 ],
+      "IR_Fan_Speed_Upper_Bound_List": [ 65, 65, 65, 65, 65, 65, 65, 65, 65 ],
+      "IR_Fan_Speed_Lower_Bound_List": [ 18, 18, 18, 18, 18, 18, 18, 18, 53 ]
+    },
+    "Lamda_Increase": 0.1,
+    "Lamda_Decrease": 0.1
+  },
+  "UnleashedModeSupport": true,
+  "UnleashedModeMinPL1": 25,
+  "UnleashedModeMaxPL1": 65,
+  "UnleashedModeDefaultPL1": 65,
+  "UnleashedModeMinPL2": 25,
+  "UnleashedModeMaxPL2": 77,
+  "UnleashedModeDefaultPL2": 77,
+  "UnleashedModeMinPL4": 135,
+  "UnleashedModeMaxPL4": 168,
+  "UnleashedModeDefaultPL4": 168,
+  "UnleashedModeMinSurfaceTemp": 49,
+  "UnleashedModeMaxSurfaceTemp": 59,
+  "UnleashedModeDefaultSurfaceTemp": 59,
+  "BatteryLowerBound": 25
+}

@@ -1,0 +1,1809 @@
+[
+  {
+    "Name": "Dragons10",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN X 17 LAPTOP",
+    "ProductNum": [
+      {
+        "SSID": "83A5"
+      },
+      {
+        "SSID": "83A6"
+      }
+    ],
+    "Feature": [ "SystemInfo", "Overclocking", "DragonLighting", "NetworkBooster", "Macros" ],
+    "BackgroundFeature": [ "NetworkBooster", "DragonKBMcu", "DragonChassisLighting", "Overclocking" ]
+  },
+  {
+    "Name": "Hurricane10",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 880 DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8307",
+        "PlugAbleFeatures": [ "Overclocking" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "8308",
+        "PlugAbleFeatures": [ "Overclocking" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "8309",
+        "PlugAbleFeatures": [ "Overclocking" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "8437",
+        "PlugAbleFeatures": [ "Overclocking" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "84F6",
+        "PlugAbleFeatures": [ "Overclocking" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster" ]
+  },
+  {
+    "Name": "Pirates10",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 15 LAPTOP",
+    "ProductNum": [
+      {
+        "SSID": "838F"
+      },
+      {
+        "SSID": "8390"
+      },
+      {
+        "SSID": "8391"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Pirates11",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 15 LAPTOP",
+    "ProductNum": [
+      {
+        "SSID": "8466"
+      },
+      {
+        "SSID": "8467"
+      },
+      {
+        "SSID": "8468"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone" ],
+    "BackgroundFeature": [ "NetworkBooster", "FourZone", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Marlins10",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 17 LAPTOP",
+    "ProductNum": [
+      {
+        "SSID": "8392"
+      },
+      {
+        "SSID": "8393"
+      },
+      {
+        "SSID": "8394"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "Macros" ],
+    "BackgroundFeature": [ "NetworkBooster", "MarlinsMacro", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Marlins11",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 17 LAPTOP",
+    "ProductNum": [
+      {
+        "SSID": "8469"
+      },
+      {
+        "SSID": "846A"
+      },
+      {
+        "SSID": "846B"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "Macros", "FourZone" ],
+    "BackgroundFeature": [ "NetworkBooster", "FourZone", "MarlinsMacro", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Gamora10",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 15 LAPTOP",
+    "ProductNum": [
+      {
+        "SSID": "84DA"
+      },
+      {
+        "SSID": "84DB"
+      },
+      {
+        "SSID": "84DC"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl" ],
+    "BackgroundFeature": [ "NetworkBooster", "FourZone", "PerformanceControl", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Gamora11",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 15",
+    "ProductNum": [
+      {
+        "SSID": "8574" // 19C1
+      },
+      {
+        "SSID": "8575" // 19C1
+      },
+      {
+        "SSID": "860A" // 19C1
+      },
+      {
+        "SSID": "87B5" // 20C1 CML+N18P
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl" ],
+    "BackgroundFeature": [ "NetworkBooster", "FourZone", "PerformanceControl", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Perseus10",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN X DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8375"
+      }
+    ],
+    "Feature": [ "SystemInfo", "Overclocking", "PerseusLighting", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster", "PerseusLighting", "Overclocking" ]
+  },
+  {
+    "Name": "Typhon12",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN X DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "839F"
+      }
+    ],
+    "Feature": [ "SystemInfo", "Overclocking", "TyphonLighting", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster", "TyphonLightingBg", "Overclocking" ]
+  },
+  {
+    "Name": "Tracer10",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN OBELISK DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "84FD",
+        "PlugAbleFeatures": [ "Overclocking" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "8509",
+        "PlugAbleFeatures": [ "Overclocking" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "84FE",
+        "PlugAbleFeatures": [ "Overclocking" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "TracerLighting", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster", "TracerLightingBg" ]
+  },
+  {
+    "Name": "DRX",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN X 2S LAPTOP",
+    "ProductNum": [
+      {
+        "SSID": "8572",
+        "PlugAbleFeatures": [ "MemoryOC" ]
+      },
+      {
+        "SSID": "8573",
+        "PlugAbleFeatures": [ "MemoryOC" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "DraxLighting", "NetworkBooster", "PerformanceControl", "DrxMirror", "Settings" ],
+    "BackgroundFeature": [ "NetworkBooster", "PerformanceControl", "DraxLightingBg", "DraxSettingBg", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Milos10",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 15",
+    "ProductNum": [
+      {
+        "SSID": "8600" // 19C1 N18E
+      },
+      {
+        "SSID": "8601" // 19C1 N18P
+      },
+      {
+        "SSID": "8602" // 19C1 SD N18E-OLED
+      },
+      {
+        "SSID": "8605" // 19C1 SD N18E-non-OLED
+      },
+      {
+        "SSID": "8606" // 19C1 GRD N18E-OLED
+      },
+      {
+        "SSID": "8607" // 20C1 GRD N18E-OLED
+      },
+      {
+        "SSID": "8746" // 20C1 GRD N18E-non-OLED
+      },
+      {
+        "SSID": "8747" // 20C1 N18P
+      },
+      {
+        "SSID": "8749" // 20C1 SD N18E-OLED
+      },
+      {
+        "SSID": "874A" // 20C1 SD N18E-non-OLED
+      }
+    ],
+    "Feature": [ "SystemInfo", "Undervolting", "NetworkBooster", "FourZone", "PerformanceControl" ],
+    "BackgroundFeature": [ "NetworkBooster", "FourZone", "PerformanceControl", "Overclocking", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Santorini10",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 17",
+    "ProductNum": [
+      {
+        "SSID": "8603" // 19C1 N18E
+      },
+      {
+        "SSID": "8604" // 19C1 N18P
+      },
+      {
+        "SSID": "8748" // 20C1 N18E
+      }
+    ],
+    "Feature": [ "SystemInfo", "Undervolting", "NetworkBooster", "Macros", "FourZone", "PerformanceControl" ],
+    "BackgroundFeature": [ "NetworkBooster", "FourZone", "MarlinsMacro", "PerformanceControl", "Overclocking", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "HolmesG",
+    "ChipsetVendor": 1,
+    "DisplayName": "PAVILION GAMING DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8643" // 19C2
+      },
+      {
+        "SSID": "8653" // 19C2 Rother
+      },
+      {
+        "SSID": "8767" // 20C1 Baker
+      },
+      {
+        "SSID": "87D6" // 21C1 Erica3
+      },
+      {
+        "SSID": "8860" // 21C1 Stark
+      },
+      {
+        "SSID": "8906" // 21C1 Erica6
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "Lumiere2Lighting" ],
+    "BackgroundFeature": [ "NetworkBooster", "Lumiere2LightingBg" ]
+  },
+  {
+    "Name": "TracerDF_EdorasDF", // Tracer 19C2 - EdorasDF
+    "ChipsetVendor": 2,
+    "DisplayName": "OMEN OBELISK DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "86D2"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster" ]
+  },
+  {
+    "Name": "TracerDF_Moria2", // Tracer 19C2 - Moria2
+    "ChipsetVendor": 2,
+    "DisplayName": "OMEN OBELISK DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "86D3"
+      }
+    ],
+    "Feature": [ "SystemInfo", "TracerLighting", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster", "TracerLightingBg" ]
+  },
+  {
+    "Name": "Orisa10",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8703",
+        "PlugAbleFeatures": [ "Overclocking", "MemoryOC" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "8704"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "FanControl" ],
+    "BackgroundFeature": [ "NetworkBooster", "ArticunoLightingBg", "FanControlBg", "MemoryLightingBg" ]
+  },
+  {
+    "Name": "Orisa11",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "886B"
+      },
+      {
+        "SSID": "886C",
+        "PlugAbleFeatures": [ "Overclocking", "MemoryOC" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "ArticunoLightingBg", "PerformanceControl", "PowerOptionBg", "MemoryLightingBg" ]
+  },
+  {
+    "Name": "OrisaA",
+    "ChipsetVendor": 2,
+    "DisplayName": "OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "87C3"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "FanControl" ],
+    "BackgroundFeature": [ "NetworkBooster", "ArticunoLightingBg", "FanControlBg", "MemoryLightingBg" ]
+  },
+  {
+    "Name": "OrisaA11",
+    "ChipsetVendor": 2,
+    "DisplayName": "OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8876",
+        "PlugAbleFeatures": [ "Overclocking", "MemoryOC" ],
+        "BackgroundPlugAbleFeatures": [ "OverclockingAMDBg" ],
+        "OCCPUList": [ "5800X", "5900X" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "FanControl", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "ArticunoLightingBg", "FanControlBg", "PowerOptionBg", "MemoryLightingBg" ]
+  },
+  {
+    "Name": "Cyprus",
+    "ChipsetVendor": 1,
+    "DisplayName": "PAVILION GAMING 15",
+    "ProductNum": [
+      {
+        "SSID": "85FA" // 19C1 - CFL-HR+N17P
+      },
+      {
+        "SSID": "85FB" // 19C1 - CFL-HR+N18E
+      },
+      {
+        "SSID": "85FC" // 19C1 - CFL-HR+N18P
+      },
+      {
+        "SSID": "8740" // 20C1 - CMLH+N17P
+      },
+      {
+        "SSID": "8741" // 20C1 - CMLH+N18E
+      },
+      {
+        "SSID": "8742" // 20C1 - CMLH+N18P
+      },
+      {
+        "SSID": "88E4" // 21C1 - TGL-H35 N18
+      },
+      {
+        "SSID": "88E5" // 21C1 - TGL-H35 GN20
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Mallorca",
+    "ChipsetVendor": 1,
+    "DisplayName": "PAVILION GAMING 17",
+    "ProductNum": [
+      {
+        "SSID": "85FD" // 19C1 - CFLHR+N17P
+      },
+      {
+        "SSID": "85FE" // 19C1 - CFLHR+N18E
+      },
+      {
+        "SSID": "85FF" // 19C1 - CFLHR+N18P
+      },
+      {
+        "SSID": "8744" // 20C1 - CMLH+N18E
+      },
+      {
+        "SSID": "8745" // 20C1 - CMLH+N18P
+      },
+      {
+        "SSID": "88E6" // 21C1	- NV GN20P
+      },
+      {
+        "SSID": "88E7" // 21C1 - NV N18
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Nimbatus",
+    "ChipsetVendor": 1,
+    "DisplayName": "PAVILION GAMING 16",
+    "ProductNum": [
+      {
+        "SSID": "87AA"
+      },
+      {
+        "SSID": "87AD"
+      },
+      {
+        "SSID": "87AE"
+      },
+      {
+        "SSID": "87AF"
+      },
+      {
+        "SSID": "880E"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Duskers",
+    "ChipsetVendor": 1,
+    "DisplayName": "PAVILION GAMING 15",
+    "ProductNum": [
+      {
+        "SSID": "86D4" // 19C2 - N17P-G0-K1
+      },
+      {
+        "SSID": "86D5" // 19C2 - N18P-G0
+      },
+      {
+        "SSID": "86D6" // 19C2 -N18E-G0
+      },
+      {
+        "SSID": "87B0" // 20C1 - AMD Renoir platform with N17P-G0
+      },
+      {
+        "SSID": "87B1" // 20C1 - AMD Renoir platform with N18P-G61
+      },
+      {
+        "SSID": "87B2" // 20C1 - AMD Renoir platform with N18P-G62
+      },
+      {
+        "SSID": "87B3" // 20C1 - AMD Renoir platform with N18E-G0 MAX-Q
+      },
+      {
+        "SSID": "88DD" // 21C1 Refresh - Cezanne-H, N18E-G61 103C
+      },
+      {
+        "SSID": "88DE" // 21C1 Refresh - Cezanne-H, GN20-P0	103C
+      },
+      {
+        "SSID": "88DF" // 21C1 Refresh - Cezanne-H, GN20-P1	103C
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster", "HpseuDetectionBg" ]
+  },
+  {
+    "Name": "Starmade",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 15",
+    "ProductNum": [
+      {
+        "SSID": "878A" // 20C1
+      },
+      {
+        "SSID": "878B"
+      },
+      {
+        "SSID": "878C"
+      },
+      {
+        "SSID": "88C8" // 21C1 GN20
+      },
+      {
+        "SSID": "88CB" // 21C1 TGL
+      }
+    ],
+    "Feature": [ "SystemInfo", "Undervolting", "NetworkBooster", "FourZone", "DraxLighting", "PerformanceControl", "GraphicsSwitcher" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "PerformanceControl", "DraxLightingBg", "Overclocking" ]
+  },
+  {
+    "Name": "Valkyrie",
+    "ChipsetVendor": 2,
+    "DisplayName": "OMEN 15",
+    "ProductNum": [
+      {
+        "SSID": "8786" // 20C1
+      },
+      {
+        "SSID": "8787" // 20C1
+      },
+      {
+        "SSID": "8788" // 20C1
+      },
+      {
+        "SSID": "88D1" // 21C1 - GN20-E3
+      },
+      {
+        "SSID": "88D2" // 21C1 - GN20-E5
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "PerformanceControl" ]
+  },
+  {
+    "Name": "Modena",
+    "ChipsetVendor": 1,
+    "DisplayName": "ZBook",
+    "ProductNum": [
+      {
+        "SSID": "8873"
+      }
+    ],
+    "Feature": [ "SystemInfo", "DraxLighting" ],
+    "BackgroundFeature": [ "DraxLightingBg" ]
+  },
+  {
+    "Name": "HPPC",
+    "ChipsetVendor": 0,
+    "DisplayName": "HP PC",
+    "ProductNum": [
+      {
+        "SSID": "xxxx"
+      }
+    ],
+    "Feature": [ "SystemInfo" ],
+    "BackgroundFeature": []
+  },
+  {
+    "Name": "Other",
+    "ChipsetVendor": 0,
+    "DisplayName": "MY PC",
+    "ProductNum": [
+      {
+        "SSID": "xxxx"
+      }
+    ],
+    "Feature": [ "SystemInfo" ],
+    "BackgroundFeature": []
+  },
+  {
+    "Name": "Ralph",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "88F4", // GN20E (E3/E5) non DDS
+        "PlugAbleFeatures": [ "Undervolting" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "88FD", // GN20E DDS (E5, TBC)
+        "PlugAbleFeatures": [ "Undervolting" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "88F5", // GN20P (P0/P1)
+        "PlugAbleFeatures": [ "Undervolting" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "88F6", // N18P (G61)
+        "PlugAbleFeatures": [ "Undervolting" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "8A13" // 22C1 GN20E (E3/E6) non G sync
+      },
+      {
+        "SSID": "8A14" // 22C1 GN20E DDS (E3/E6)
+      },
+      {
+        "SSID": "8A15" // 22C1 GN20P (P0/P1)
+      },
+      {
+        "SSID": "8A16" // 22C1 N18P (G61)
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "DraxLighting", "PerformanceControl", "GraphicsSwitcher" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "DraxLightingBg", "PerformanceControl" ]
+  },
+  {
+    "Name": "Cybug",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 17",
+    "ProductNum": [
+      {
+        "SSID": "88F7", // GN20E (E3/E5/E7) non DDS
+        "PlugAbleFeatures": [ "Undervolting" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "88FE", // GN20E DDS (E7, TBC)
+        "PlugAbleFeatures": [ "Undervolting" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "8A17" // 22C1 GN20E (E3/E6) non G sync
+      },
+      {
+        "SSID": "8A18" // 22C1 GN20E DDS (E8)
+      },
+      {
+        "SSID": "8A19", // 22C1 GN20E (E3/E6) non G sync (ADL-HX)
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8A1A", // 22C1 GN20E DDS (E8) (ADL-HX)
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BAD", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BB0", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "DraxLighting", "PerformanceControl", "GraphicsSwitcher", "Macros", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "DraxLightingBg", "PerformanceControl", "MarlinsMacro", "DragonKBMcu", "PowerOptionBg" ]
+  },
+  {
+    "Name": "Taffyta",
+    "ChipsetVendor": 2,
+    "DisplayName": "VICTUS Laptop",
+    "ProductNum": [
+      {
+        "SSID": "88EE" // 21C1 - Cezanne-H, GN20-E3
+      },
+      {
+        "SSID": "88EB" // 21C1 - Cezanne-H, N18E-G61-A
+      },
+      {
+        "SSID": "88EC" // 21C1 - Cezanne-H, GN20-P0
+      },
+      {
+        "SSID": "88ED" // 21C1 - Cezanne-H, GN20-P1
+      },
+      {
+        "SSID": "8934" // 21C1 - Cezanne-H + AMD R20M-P65-50
+      },
+      {
+        "SSID": "8A21" // 22C1 - GN20P0
+      },
+      {
+        "SSID": "8A22" // 22C1 - GN20P0
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "PerformanceControl" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "PerformanceControl" ]
+  },
+  {
+    "Name": "Calhoun",
+    "ChipsetVendor": 1,
+    "DisplayName": "VICTUS Laptop",
+    "ProductNum": [
+      {
+        "SSID": "88F8", // 21C1 - GN20-E5
+        "PlugAbleFeatures": [ "Undervolting" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "88F9", // 21C1 - GN20-P1
+        "PlugAbleFeatures": [ "Undervolting" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "88FA", // 21C1 - N18P-G61-A
+        "PlugAbleFeatures": [ "Undervolting" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "8A25" // 22C1 - GN20-E3
+      },
+      {
+        "SSID": "8A26" // 22C1 - GN20-P1
+      },
+      {
+        "SSID": "8A27" // 22C1 - GN20-G61-A
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "PerformanceControl" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "PerformanceControl" ]
+  },
+  {
+    "Name": "Vanellope",
+    "ChipsetVendor": 2,
+    "DisplayName": "OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "88FF" // 21C1, Cezanne-H, N18P-G61-A
+      },
+      {
+        "SSID": "8900" // 21C1, Cezanne-H, N20P
+      },
+      {
+        "SSID": "8901" // 21C1, Cezanne-H, GN20-P1
+      },
+      {
+        "SSID": "8902" // 21C1, Cezanne-H, R21M-E65-70	
+      },
+      {
+        "SSID": "8912" // 21C1, Cezanne-H, GN20-E5
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "PerformanceControl" ]
+  },
+  {
+    "Name": "HPPCPavOPP",
+    "ChipsetVendor": 0,
+    "DisplayName": "HP PC",
+    "ProductNum": [
+      {
+        "SSID": "xxxx"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster" ],
+    "BackgroundFeature": [ "NetworkBooster" ]
+  },
+  {
+    "Name": "Articuno",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8917", //21C2
+        "PlugAbleFeatures": [ "Overclocking", "MemoryOC" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "8918", //21C2
+        "PlugAbleFeatures": [ "MemoryOC" ]
+      },
+      {
+        "SSID": "8A97", //22C2 Non-OC 
+        "PlugAbleFeatures": [ "MemoryOC" ]
+      },
+      {
+        "SSID": "8A96", //22C2 OC 
+        "PlugAbleFeatures": [ "Overclocking", "MemoryOC" ],
+        "BackgroundPlugAbleFeatures": [ "Overclocking" ]
+      },
+      {
+        "SSID": "8D2C", //24C2 ARL
+        "Cycle": "24C2",
+        "PlugAbleFeatures": [ "OMENOverclocking", "KeyboardRemap" ],
+        "BackgroundPlugAbleFeatures": [ "OMENOverclockingBg", "KeyboardRemapBg" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "ArticunoLightingBg", "PerformanceControl", "PowerOptionBg", "EasterEggBg", "MemoryLightingBg" ]
+  },
+  {
+    "Name": "ArticunoA",
+    "ChipsetVendor": 2,
+    "DisplayName": "OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8949", //21C2 AMD Cezanne B550
+        "PlugAbleFeatures": [ "MemoryOC" ]
+      },
+      {
+        "SSID": "8A98", //22C2 AMD Raphael/Phoenix + B chipset
+        "PlugAbleFeatures": [ "MemoryOC", "CurveOptimizer" ],
+        "BackgroundPlugAbleFeatures": [ "OverclockingAMDBg" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "ArticunoLightingBg", "PerformanceControl", "PowerOptionBg", "EasterEggBg", "MemoryLightingBg" ]
+  },
+  {
+    "Name": "Lapras",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "894A", //21C2
+        "PlugAbleFeatures": [ "MemoryOC" ]
+      },
+      {
+        "SSID": "8B1D", //23C1
+        "PlugAbleFeatures": [ "MemoryOC" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "ArticunoLightingBg", "PerformanceControl", "PowerOptionBg", "MemoryLightingBg", "EasterEggBg" ]
+  },
+  {
+    "Name": "LaprasA",
+    "ChipsetVendor": 2,
+    "DisplayName": "OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "89EB", //21C2
+        "PlugAbleFeatures": [ "MemoryOC" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "ArticunoLightingBg", "PerformanceControl", "PowerOptionBg", "MemoryLightingBg", "EasterEggBg" ]
+  },
+  {
+    "Name": "Noctali",
+    "ChipsetVendor": 1,
+    "DisplayName": "VICTUS DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "89B5" // 22C1
+      },
+      {
+        "SSID": "8B3B" // 23C1
+      },
+      {
+        "SSID": "8B3C" // 23C1
+      },
+      {
+        "SSID": "8B3D" // 23C1
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "NoctaliLightingBg", "PerformanceControl", "PowerOptionBg" ]
+  },
+  {
+    "Name": "NoctaliA",
+    "ChipsetVendor": 2,
+    "DisplayName": "VICTUS DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "89D8" // 22C1
+      },
+      {
+        "SSID": "8CC9" // 24C1
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "NoctaliLightingBg", "PerformanceControl", "PowerOptionBg" ]
+  },
+  {
+    "Name": "Hendricks",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "8A4C" // 22C1
+      },
+      {
+        "SSID": "8A4D" // 22C1
+      },
+      {
+        "SSID": "8A4E" // 22C1
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "DraxLighting", "PerformanceControl", "GraphicsSwitcher" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "DraxLightingBg", "PerformanceControl", "EasterEggBg" ]
+  },
+  {
+    "Name": "Nolet",
+    "ChipsetVendor": 2,
+    "DisplayName": "OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "8A40", // 22C1
+        "OCCPUList": [ "6900HX" ]
+      },
+      {
+        "SSID": "8A41", // 22C1
+        "OCCPUList": [ "6900HX" ]
+      },
+      {
+        "SSID": "8A42", // 22C1
+        "OCCPUList": [ "6900HX" ]
+      },
+      {
+        "SSID": "8A43", // 22C1
+        "OCCPUList": [ "6900HX" ]
+      },
+      {
+        "SSID": "8A44", // 22C1
+        "OCCPUList": [ "6900HX" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "DraxLighting", "PerformanceControl", "GraphicsSwitcher", "CurveOptimizer" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "DraxLightingBg", "PerformanceControl", "EasterEggBg", "OverclockingAMDBg" ]
+  },
+  {
+    "Name": "Opihr",
+    "ChipsetVendor": 2,
+    "DisplayName": "VICTUS Laptop",
+    "ProductNum": [
+      {
+        "SSID": "8A3C" // 22C1
+      },
+      {
+        "SSID": "8A3D" // 22C1
+      },
+      {
+        "SSID": "8A3E" // 22C1
+      },
+      {
+        "SSID": "8A3F" // 22C1
+      },
+      {
+        "SSID": "8C30" // 23C2
+      },
+      {
+        "SSID": "8C2F" // 24C1
+      },
+      {
+        "SSID": "8D07" // 24C1
+      },
+      {
+        "SSID": "8DD0", // 25C1
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8DD1", // 25C1
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8DD2", // 25C1
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8E5F", // 25C1 Wave2
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8E8C", // 25C1 Wave3
+        "Cycle": "25C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "PerformanceControl", "PowerOptionBg" ]
+  },
+  {
+    "Name": "Roku",
+    "ChipsetVendor": 1,
+    "DisplayName": "VICTUS Laptop",
+    "ProductNum": [
+      {
+        "SSID": "8A4F" // 22C1
+      },
+      {
+        "SSID": "8A50" // 22C1
+      },
+      {
+        "SSID": "8BB2", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BC8", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BB1", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C2D", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C2E", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C3F", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C40", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8DCD", // 25C1
+        "Cycle": "25C1",
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8DCE", // 25C1
+        "Cycle": "25C1",
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8DCF", // 25C1
+        "Cycle": "25C1",
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8E5C", // 25C1 Wave2
+        "Cycle": "25C1",
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8E5D", // 25C1 Wave2
+        "Cycle": "25C1",
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8E5E", // 25C1 Wave2
+        "Cycle": "25C1",
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8F28", // 25C1
+        "Cycle": "25C1",
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8FB0", // 26C2
+        "Cycle": "26C2",
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "PerformanceControl", "PowerOptionBg" ]
+  },
+  {
+    "Name": "Brunobear",
+    "ChipsetVendor": 1,
+    "DisplayName": "OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "8BA8", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BA9", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BAA", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BAB", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BAC", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C76", // 24C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C77", // 24C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C78", // 24C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "DraxLighting", "PerformanceControl", "GraphicsSwitcher", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "DraxLightingBg", "PerformanceControl", "PowerOptionBg" ]
+  },
+  {
+    "Name": "Roaree",
+    "ChipsetVendor": 1,
+    "DisplayName": "VICTUS Laptop",
+    "ProductNum": [
+      {
+        "SSID": "8BBD", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BBE", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BC1", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BC2", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C9A", // 24C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C99", // 24C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl", "GraphicsSwitcher", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "PerformanceControl", "PowerOptionBg" ]
+  },
+  {
+    "Name": "Thetiger",
+    "ChipsetVendor": 2,
+    "DisplayName": "OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "8BCA", // 23C1
+        "OCCPUList": [ "7940HS", "7940H" ]
+      },
+      {
+        "SSID": "8BCB", // 23C1
+        "OCCPUList": [ "7940HS", "7940H" ]
+      },
+      {
+        "SSID": "8BCD", // 23C1
+        "OCCPUList": [ "7940HS", "7940H" ]
+      },
+      {
+        "SSID": "8BCF", // 23C1
+        "OCCPUList": [ "7940HS", "7940H" ]
+      },
+      {
+        "SSID": "8C9B" // 24C1
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl", "GraphicsSwitcher", "CurveOptimizer", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "PerformanceControl", "OverclockingAMDBg", "PowerOptionBg" ]
+  },
+  {
+    "Name": "Bigred",
+    "ChipsetVendor": 2, //AMD
+    "DisplayName": "VICTUS Laptop",
+    "ProductNum": [
+      {
+        "SSID": "8BD4" // 23C1
+      },
+      {
+        "SSID": "8BD5" // 23C1
+      },
+      {
+        "SSID": "8C9C" // 24C1
+      },
+      {
+        "SSID": "8C9D" // 24C1
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl", "GraphicsSwitcher", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "PerformanceControl", "PowerOptionBg" ]
+  },
+  {
+    "Name": "Quaker",
+    "ChipsetVendor": 1, //Intel
+    "DisplayName": "OMEN TRANSCEND 16",
+    "ProductNum": [
+      {
+        "SSID": "8BB3", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8BB4", // 23C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C4D", // 24C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8C4E", // 24C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "DraxLighting", "PerformanceControl", "GraphicsSwitcher", "PowerOption" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "DraxLightingBg", "PerformanceControl", "PowerOptionBg" ]
+  },
+  {
+    "Name": "Voco",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN TRANSCEND 14",
+    "ProductNum": [
+      {
+        "SSID": "8C58", // 24C1
+        "PlugAbleFeatures": [ "BIOSUndervolting", "NetworkBooster" ],
+        "BackgroundPlugAbleFeatures": [ "NetworkBooster" ]
+      },
+      {
+        "SSID": "8E41", // 25C1
+        "Cycle": "25C1",
+        "PlugAbleFeatures": [ "BIOSUndervolting", "OMENOverclocking", "NvidiaOC" ],
+        "BackgroundPlugAbleFeatures": [ "OMENOverclockingBg" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "FourZone", "DraxLighting", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "OmenKey", "FourZone", "DraxLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Avid",
+    "ChipsetVendor": 2, //AMD
+    "DisplayName": "HyperX OMEN 17",
+    "ProductNum": [
+      {
+        "SSID": "8C75" // 24C1 GN21-X6
+      },
+      {
+        "SSID": "8C74" // 24C1 GN21-X4
+      },
+      {
+        "SSID": "8C73" // 24C1 GN21-X2
+      },
+      {
+        "SSID": "8E0F", // 25C1 GN22 NT
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365" ],
+        "PlugAbleFeatures": [ "OMENOverclocking", "NvidiaOC" ],
+        "BackgroundPlugAbleFeatures": [ "OMENOverclockingBg" ]
+      },
+      {
+        "SSID": "8E10", // 25C1 GN22 NT
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365" ],
+        "PlugAbleFeatures": [ "OMENOverclocking", "NvidiaOC" ],
+        "BackgroundPlugAbleFeatures": [ "OMENOverclockingBg" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Ritchie",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "8CC1", // 24C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      },
+      {
+        "SSID": "8CC0", // 24C1
+        "PlugAbleFeatures": [ "BIOSUndervolting" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "FourZone", "PerformanceControl", "GraphicsSwitcher", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "FourZone", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Snowball",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8CF1", //24C2 Arctic
+        "Cycle": "24C2"
+      },
+      {
+        "SSID": "8CF2", //24C2 Wildheart
+        "Cycle": "24C2"
+      },
+      {
+        "SSID": "8CF3", //24C2 WildheartOC
+        "Cycle": "24C2",
+        "PlugAbleFeatures": [ "OMENOverclocking" ],
+        "BackgroundPlugAbleFeatures": [ "OMENOverclockingBg" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "NetworkBooster", "SnowballLightingBg", "PerformanceControl", "PowerOptionBg", "MemoryLightingBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "SnowballA",
+    "ChipsetVendor": 2,
+    "DisplayName": "HyperX OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8CF4", //24C2 Wolant, AMD Phoenix
+        "Cycle": "24C2"
+      },
+      {
+        "SSID": "8E54", //25C2 Wukong
+        "Cycle": "25C2"
+      },
+      {
+        "SSID": "8E55", //25C2 WukongOC
+        "Cycle": "25C2"
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "OMENOverclockingBg", "NetworkBooster", "SnowballLightingBg", "PerformanceControl", "PowerOptionBg", "MemoryLightingBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Dojo",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN MAX 16",
+    "ProductNum": [
+      {
+        "SSID": "8D41", // 25C1
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8D42", // 25C1
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8E9A", // 26C1
+        "Cycle": "26C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "FourZone", "DojoLighting", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap", "NvidiaOC" ],
+    "BackgroundFeature": [ "OMENOverclockingBg", "NetworkBooster", "OmenKey", "FourZone", "DraxLightingBg", "DojoLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Snowflake",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8D7F", // 25C1 - Mentali_R (Intel RPL-S Refresh)
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8D34", // 25C1 - Mentali (Intel ARL-S)
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8E7D", // 26C1 - Mentali-HX (Intel RPL-HX HM770)
+        "Cycle": "26C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "NetworkBooster", "NoctaliLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg", "MemoryLightingBg" ]
+  },
+  {
+    "Name": "SnowflakeA",
+    "ChipsetVendor": 2,
+    "DisplayName": "HyperX OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8D31", // 25C1 - Grady (AMD Phoenix Point)
+        "Cycle": "25C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "NetworkBooster", "NoctaliLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg", "MemoryLightingBg" ]
+  },
+  {
+    "Name": "Hanna",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "8D2D", // 25C1 RPL-HR_GN22-BD2(145W)
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8D3F", // 25C1 RPL_HXR GN22-BD2(Gsync)
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8D2F", // 25C1 ARL-H_GN22-BD2(145W)
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8D2E", // 25C1 ARL-H_GN21-X2(145W)
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8D40", // 25C1 ARL-H_GN22-BD2(Thin)
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8D30", // 25C1 Temporary SSID
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8E59", // 25C1 RPL_HXR GN22-BD2 (non-Gsync)
+        "Cycle": "25C1"
+      },
+      {
+        "SSID": "8E71", // 25C2 DDS SKU
+        "Cycle": "25C2"
+      },
+      {
+        "SSID": "8E72", // 25C2 Non-DDS SKU
+        "Cycle": "25C2"
+      },
+      {
+        "SSID": "8F1C", // 26C1 ARL-HXR DDS
+        "Cycle": "26C1"
+      },
+      {
+        "SSID": "8F1D", // 26C1 ARL-HXR Non-DDS
+        "Cycle": "26C1"
+      },
+      {
+        "SSID": "8F1E", // 26C1 RPl-HXR DDS
+        "Cycle": "26C1"
+      },
+      {
+        "SSID": "8F1F", // 26C1 RPL-HXR Non-DDS
+        "Cycle": "26C1"
+      },
+      {
+        "SSID": "8F20", // 26C1 PTL Non-DDS
+        "Cycle": "26C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "FourZone", "DojoLighting", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap", "NvidiaOC" ],
+    "BackgroundFeature": [ "NetworkBooster", "OMENOverclockingBg", "OmenKey", "FourZone", "DojoLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Vibrance",
+    "ChipsetVendor": 2,
+    "DisplayName": "HyperX OMEN MAX 16",
+    "ProductNum": [
+      {
+        "SSID": "8D87",
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370" ]
+      },
+      {
+        "SSID": "8D88",
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370" ]
+      },
+      {
+        "SSID": "8DD5",
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370" ]
+      },
+      {
+        "SSID": "8DD6",
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370" ]
+      },
+      {
+        "SSID": "8E9F",
+        "Cycle": "26C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370", "9 HX 470", "9 HX 475", "9 465", "9 H 465" ]
+      },
+      {
+        "SSID": "8EA0",
+        "Cycle": "26C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370", "9 HX 470", "9 HX 475", "9 465", "9 H 465" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "FourZone", "DojoLighting", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap", "NvidiaOC" ],
+    "BackgroundFeature": [ "OMENOverclockingBg", "NetworkBooster", "OmenKey", "FourZone", "DraxLightingBg", "DojoLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Khalilah",
+    "ChipsetVendor": 2,
+    "DisplayName": "HyperX OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "8D23",
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370" ]
+      },
+      {
+        "SSID": "8D24",
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370" ]
+      },
+      {
+        "SSID": "8D25",
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370" ]
+      },
+      {
+        "SSID": "8D26",
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370" ]
+      },
+      {
+        "SSID": "8E35",
+        "Cycle": "25C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370" ]
+      },
+      {
+        "SSID": "8F05", //AMD Gorgon Point /GN22
+        "Cycle": "26C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370", "9 HX 470", "9 HX 475", "9 465", "9 H 465" ]
+      },
+      {
+        "SSID": "8F06", //AMD Fire Range /GN22
+        "Cycle": "26C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370", "9 HX 470", "9 HX 475", "9 465", "9 H 465" ]
+      },
+      {
+        "SSID": "8F21", //AMD Dragon Range /GN22
+        "Cycle": "26C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370", "9 HX 470", "9 HX 475", "9 465", "9 H 465" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "FourZone", "DojoLighting", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap", "NvidiaOC" ],
+    "BackgroundFeature": [ "OMENOverclockingBg", "NetworkBooster", "OmenKey", "FourZone", "DojoLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "ArticiceA",
+    "ChipsetVendor": 2,
+    "DisplayName": "HyperX OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8E55.ty", // 25C2 WukongOC
+        "Cycle": "25C2"
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "OMENOverclockingBg", "NetworkBooster", "SnowballLightingBg", "PerformanceControl", "PowerOptionBg", "MemoryLightingBg", "KeyboardRemapBg" ],
+    "ChassisFeatureByte": [ "ty" ]
+  },
+  {
+    "Name": "Pocari",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN 15",
+    "ProductNum": [
+      {
+        "SSID": "8EDC",
+        "Cycle": "26C1"
+      },
+      {
+        "SSID": "8EDD",
+        "Cycle": "26C1"
+      },
+      {
+        "SSID": "8EDE",
+        "Cycle": "26C1"
+      },
+      {
+        "SSID": "8F5C", //ARL-H
+        "Cycle": "26C1"
+      },
+      {
+        "SSID": "8EDF", //ARL-HX,ARL-HX R
+        "Cycle": "26C1"
+      },
+      {
+        "SSID": "9024",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "9025",
+        "Cycle": "27C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "DojoLighting", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap", "NvidiaOC" ],
+    "BackgroundFeature": [ "NetworkBooster", "OMENOverclockingBg", "OmenKey", "DojoLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Propel",
+    "ChipsetVendor": 2,
+    "DisplayName": "HyperX OMEN 15",
+    "ProductNum": [
+      {
+        "SSID": "8EEC",
+        "Cycle": "26C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370", "9 HX 470", "9 HX 475", "9 465", "9 H 465" ]
+      },
+      {
+        "SSID": "8EED",
+        "Cycle": "26C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370", "9 HX 470", "9 HX 475", "9 465", "9 H 465" ]
+      },
+      {
+        "SSID": "8EEE",
+        "Cycle": "26C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370", "9 HX 470", "9 HX 475", "9 465", "9 H 465" ]
+      },
+      {
+        "SSID": "8EEF",
+        "Cycle": "26C1",
+        "OCCPUList": [ "9 HX 375", "9 365", "9 H 365", "9 HX 370", "9 HX 470", "9 HX 475", "9 465", "9 H 465" ]
+      },
+      {
+        "SSID": "902F",
+        "Cycle": "27C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "DojoLighting", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap", "NvidiaOC" ],
+    "BackgroundFeature": [ "OMENOverclockingBg", "NetworkBooster", "OmenKey", "DojoLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Coldsnap",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8CF3.um", //26C1 WildheartOC
+        "Cycle": "26C1",
+        "PlugAbleFeatures": [ "OMENOverclocking" ],
+        "BackgroundPlugAbleFeatures": [ "OMENOverclockingBg" ]
+      },
+      {
+        "SSID": "8F6B.um", //27C1 Intel NVL-S (Tekken/TekkenDS)
+        "Cycle": "27C1",
+        "PlugAbleFeatures": [ "OMENOverclocking" ],
+        "BackgroundPlugAbleFeatures": [ "OMENOverclockingBg" ]
+      },
+      {
+        "SSID": "8CF1.um", //27C1 Intel RPL-Next (ArcticS)
+        "Cycle": "27C1",
+        "PlugAbleFeatures": [ "OMENOverclocking" ],
+        "BackgroundPlugAbleFeatures": [ "OMENOverclockingBg" ]
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "NetworkBooster", "SnowballLightingBg", "PerformanceControl", "PowerOptionBg", "MemoryLightingBg", "KeyboardRemapBg" ],
+    "ChassisFeatureByte": [ "um" ]
+  },
+  {
+    "Name": "Frostbyte",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN MAX DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8CF3.uk", // 26C1 WildheartOC
+        "Cycle": "26C1"
+      },
+      {
+        "SSID": "8F6A.uk", // 26C2
+        "Cycle": "26C2"
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "OMENOverclockingBg", "NetworkBooster", "SnowballLightingBg", "PerformanceControl", "PowerOptionBg", "MemoryLightingBg", "KeyboardRemapBg" ],
+    "ChassisFeatureByte": [ "uk" ]
+  },
+  {
+    "Name": "Glacia",
+    "ChipsetVendor": 2,
+    "DisplayName": "HyperX OMEN DESKTOP",
+    "ProductNum": [
+      {
+        "SSID": "8E55.um",
+        "Cycle": "26C2"
+      },
+      {
+        "SSID": "8CF4.um",
+        "Cycle": "26C2"
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "ArticunoLighting", "PerformanceControl", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "OMENOverclockingBg", "NetworkBooster", "SnowballLightingBg", "PerformanceControl", "PowerOptionBg", "MemoryLightingBg", "KeyboardRemapBg" ],
+    "ChassisFeatureByte": [ "um" ]
+  },
+  {
+    "Name": "Celsius",
+    "ChipsetVendor": 2,
+    "DisplayName": "HyperX OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "8FBE",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "8FE6",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "8FBF",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "8FE7",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "8FCF",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "8FE8",
+        "Cycle": "27C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "DojoLighting", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap", "NvidiaOC" ],
+    "BackgroundFeature": [ "OMENOverclockingBg", "NetworkBooster", "OmenKey", "DojoLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Rockstar",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN MAX 16",
+    "ProductNum": [
+      {
+        "SSID": "8FC0", // 27C1
+        "Cycle": "27C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "OMENOverclocking", "NetworkBooster", "RockstarLighting", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap", "NvidiaOC" ],
+    "BackgroundFeature": [ "OMENOverclockingBg", "NetworkBooster", "OmenKey", "DraxLightingBg", "DojoLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Rowdy",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN 16",
+    "ProductNum": [
+      {
+        "SSID": "8FDF",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "8FE0",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "8FD3",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "8FD4",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "8FD5",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "8FD6",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "901D",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "901E",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "901F",
+        "Cycle": "27C1"
+      },
+      {
+        "SSID": "9020",
+        "Cycle": "27C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "DojoLighting", "PerformanceControl", "GraphicsSwitcher", "UMAmode", "PowerOption", "KeyboardRemap", "NvidiaOC" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "DojoLightingBg", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  },
+  {
+    "Name": "Redbull",
+    "ChipsetVendor": 1,
+    "DisplayName": "HyperX OMEN 14",
+    "ProductNum": [
+      {
+        "SSID": "9066", // 27C1 Intel PTL-H (UMA)
+        "Cycle": "27C1"
+      }
+    ],
+    "Feature": [ "SystemInfo", "NetworkBooster", "PerformanceControl", "PowerOption", "KeyboardRemap" ],
+    "BackgroundFeature": [ "NetworkBooster", "OmenKey", "PerformanceControl", "PowerOptionBg", "KeyboardRemapBg" ]
+  }
+]

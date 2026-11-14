@@ -1,0 +1,1447 @@
+using System.Diagnostics;
+using System.Management;
+using System.Runtime.InteropServices;
+using System.ServiceProcess;
+using System.Text.Json;
+using System.Xml.Linq;
+using Microsoft.Win32;
+using OmenControlCenter.Contracts;
+
+namespace OmenControlCenter.Service;
+
+/// <summary>
+/// Manages HP BIOS battery charge limiting (hpqBIntM 0x2B / 0x07), Smart Bypass, Thermal Guard,
+/// Adaptive Battery Optimizer telemetry, and detailed battery metrics inside OmenControlCenterService.
+/// </summary>
+public sealed class ChargeControlManager : IDisposable
+{
+    private const uint CmdRead = 1;
+    private const uint CmdWrite = 2;
+    private const uint SubBatteryInfo = 0x07;
+    private const uint SubChargeControl = 0x2B;
+    private const int InvalidParametersCode = 5;
+    private const string MethodNoReply = "hpqBIOSInt0";
+    private const string MethodReply4 = "hpqBIOSInt4";
+    private const string MethodReply128 = "hpqBIOSInt128";
+    private const string HpInstrumentedBiosNamespace = @"root\hp\InstrumentedBIOS";
+    private const string BypassRegSubKey = @"SOFTWARE\OmenControlCenter\ChargeBypass";
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SYSTEM_POWER_STATUS
+    {
+        public byte ACLineStatus;
+        public byte BatteryFlag;
+        public byte BatteryLifePercent;
+        public byte SystemStatusFlag;
+        public uint BatteryLifeTime;
+        public uint BatteryFullLifeTime;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS lpSystemPowerStatus);
+
+    private sealed class OffStateRecord
+    {
+        public bool WasOff { get; set; }
+        public DateTime RecordedAtUtc { get; set; }
+        public BatteryChargeMode AppliedMode { get; set; }
+    }
+
+    private sealed class LegacyRsConfig
+    {
+        public byte? StopThreshold { get; set; }
+        public byte? StartThreshold { get; set; }
+        public uint? IntervalSeconds { get; set; }
+        public string? RunMode { get; set; }
+        public string? OffMode { get; set; }
+        public byte? OffMin { get; set; }
+        public string? StopMode { get; set; }
+        public bool? ThermalGuardEnabled { get; set; }
+        public double? ThermalGuardThresholdC { get; set; }
+    }
+
+    private readonly object _lock = new();
+    private readonly BiosWmiClient _bios;
+    private readonly ServiceSettingsStore _settingsStore;
+    private readonly Func<PersistedServiceSettings> _getSettings;
+    private readonly string _dataDir;
+    private readonly string _offStatePath;
+
+    private ChargeControlConfigDto _config = new();
+    private ChargeLimiterState _limiterState = ChargeLimiterState.Charging;
+    private ChargeBypassType _bypassMode = ChargeBypassType.Off;
+    private DateTime? _bypassExpiresUtc;
+    private byte _lastCapacity;
+    private byte _reportedModeCode = 0xFF;
+    private bool _wmiSupported;
+    private bool _suspended;
+    private bool _running;
+    private string? _lastError;
+
+    // Slow telemetry cache to keep GetChargeStatus instant and avoid spawning powercfg on hot paths
+    private (bool? Enabled, bool? Activated) _cachedAbo;
+    private DateTime _lastAboQueryUtc = DateTime.MinValue;
+    private ulong? _cachedEstimatedCycles;
+    private DateTime _lastCycleEstimateUtc = DateTime.MinValue;
+    private ChargeControlStatusDto _latestStatus = new();
+
+    private CancellationTokenSource? _cts;
+    private Task? _loopTask;
+
+    public ChargeControlManager(
+        BiosWmiClient bios,
+        ServiceSettingsStore settingsStore,
+        Func<PersistedServiceSettings> getSettings)
+    {
+        _bios = bios;
+        _settingsStore = settingsStore;
+        _getSettings = getSettings;
+
+        string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        _dataDir = Path.Combine(programData, "OmenControlCenter");
+        _offStatePath = Path.Combine(_dataDir, "charge-off-state.json");
+    }
+
+    public void Start()
+    {
+        lock (_lock)
+        {
+            LoadOrMigrateConfig();
+            RecoverBypassFromVolatileRegistry();
+            ApplyStartupCorrection();
+            _running = true;
+            _suspended = false;
+        }
+
+        RefreshStatusInternal(evaluateLimiter: true);
+
+        _cts = new CancellationTokenSource();
+        _loopTask = Task.Run(() => LoopAsync(_cts.Token), _cts.Token);
+    }
+
+    public void Stop(bool isSystemShutdown = false)
+    {
+        lock (_lock)
+        {
+            if (!_running)
+            {
+                return;
+            }
+            _running = false;
+        }
+
+        try
+        {
+            _cts?.Cancel();
+            _loopTask?.Wait(TimeSpan.FromSeconds(4));
+        }
+        catch
+        {
+            // Ignore cancellation errors on shutdown.
+        }
+
+        lock (_lock)
+        {
+            ApplyExitMode(isSystemShutdown);
+        }
+    }
+
+    public void HandleSuspend()
+    {
+        lock (_lock)
+        {
+            _suspended = true;
+            ApplyOffOrStopAction(_config.OffMode, markOffState: true);
+        }
+    }
+
+    public void HandleResume()
+    {
+        lock (_lock)
+        {
+            _suspended = false;
+            ClearOffState();
+        }
+        RefreshStatusInternal(evaluateLimiter: true);
+    }
+
+    public ChargeControlStatusDto GetStatus()
+    {
+        // Fast refresh on demand so UI telemetry stays accurate without slow powercfg stalling IPC
+        RefreshStatusInternal(evaluateLimiter: false);
+        lock (_lock)
+        {
+            return CloneStatus(_latestStatus);
+        }
+    }
+
+    public (bool Success, string? Error) UpdateConfig(ChargeControlConfigDto incoming)
+    {
+        ChargeControlConfigDto normalized = NormalizeConfig(incoming);
+
+        lock (_lock)
+        {
+            _config = normalized;
+            PersistedServiceSettings persisted = _getSettings();
+            persisted.ChargeConfig = CloneConfig(normalized);
+            _settingsStore.Save(persisted);
+
+            if (_bypassMode != ChargeBypassType.Off)
+            {
+                // Keep bypass behavior explicit: threshold updates alone still apply immediately if not bypassing.
+            }
+        }
+
+        RefreshStatusInternal(evaluateLimiter: true);
+        lock (_lock)
+        {
+            return string.IsNullOrEmpty(_lastError) || _wmiSupported
+                ? (true, null)
+                : (false, _lastError);
+        }
+    }
+
+    public (bool Success, string? Error) SetBypass(ChargeBypassRequestDto req)
+    {
+        lock (_lock)
+        {
+            switch (req.BypassType)
+            {
+                case ChargeBypassType.Manual:
+                    _bypassMode = ChargeBypassType.Manual;
+                    _bypassExpiresUtc = null;
+                    break;
+                case ChargeBypassType.UntilFull:
+                    _bypassMode = ChargeBypassType.UntilFull;
+                    _bypassExpiresUtc = null;
+                    break;
+                case ChargeBypassType.Timed:
+                    int mins = Math.Clamp(req.Minutes ?? 60, 1, 720);
+                    _bypassMode = ChargeBypassType.Timed;
+                    _bypassExpiresUtc = DateTime.UtcNow.AddMinutes(mins);
+                    break;
+                default:
+                    _bypassMode = ChargeBypassType.Off;
+                    _bypassExpiresUtc = null;
+                    break;
+            }
+
+            PersistBypassToVolatileRegistry();
+        }
+
+        RefreshStatusInternal(evaluateLimiter: true);
+        return (true, null);
+    }
+
+    public (bool Success, string? Error) SetManualFirmwareMode(BatteryChargeMode mode)
+    {
+        bool ok = TrySetFirmwareMode(mode, out string? error);
+        if (ok)
+        {
+            lock (_lock)
+            {
+                if (mode == BatteryChargeMode.Auto && _bypassMode == ChargeBypassType.Off)
+                {
+                    _bypassMode = ChargeBypassType.Manual;
+                    _bypassExpiresUtc = null;
+                    PersistBypassToVolatileRegistry();
+                }
+                else if (mode != BatteryChargeMode.Auto && _bypassMode != ChargeBypassType.Off)
+                {
+                    _bypassMode = ChargeBypassType.Off;
+                    _bypassExpiresUtc = null;
+                    PersistBypassToVolatileRegistry();
+                }
+            }
+        }
+
+        RefreshStatusInternal(evaluateLimiter: false);
+        return (ok, error);
+    }
+
+    private async Task LoopAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            uint intervalSec;
+            lock (_lock)
+            {
+                intervalSec = Math.Clamp(_config.IntervalSeconds, 5u, 300u);
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(intervalSec), ct);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+
+            if (ct.IsCancellationRequested)
+            {
+                break;
+            }
+
+            try
+            {
+                RefreshStatusInternal(evaluateLimiter: true);
+            }
+            catch
+            {
+                // Keep service loop resilient across individual poll errors.
+            }
+        }
+    }
+
+    private void RefreshStatusInternal(bool evaluateLimiter)
+    {
+        var instant = ReadInstantPower();
+        var (voltMv, rateMw, remMwh, fullMwh, designMwh, wmiCycles, packName, tempC, wmiDischarging) = ReadWmiBatteryTelemetry();
+        var (gbtiCycles, gbtiTempC, gbtiAboEnabled, gbtiAboActivated) = TryReadExtendedBatteryInfo();
+
+        tempC ??= gbtiTempC;
+        ulong? cycleCount = wmiCycles is > 0 ? wmiCycles : gbtiCycles;
+
+        if ((cycleCount is null || cycleCount == 0) &&
+            (DateTime.UtcNow - _lastCycleEstimateUtc).TotalMinutes >= 15)
+        {
+            _lastCycleEstimateUtc = DateTime.UtcNow;
+            _cachedEstimatedCycles = EstimateCyclesFromBatteryReport(fullMwh, designMwh);
+        }
+
+        if (cycleCount is null or 0 && _cachedEstimatedCycles is > 0)
+        {
+            cycleCount = _cachedEstimatedCycles;
+        }
+
+        if ((DateTime.UtcNow - _lastAboQueryUtc).TotalMinutes >= 2)
+        {
+            _lastAboQueryUtc = DateTime.UtcNow;
+            _cachedAbo = QueryAdaptiveBatteryOptimizerWmi();
+        }
+        bool? aboEnabled = _cachedAbo.Enabled ?? gbtiAboEnabled;
+        bool? aboActivated = _cachedAbo.Activated ?? gbtiAboActivated;
+
+        byte reportedCode = 0xFF;
+        string reportedText = "unknown";
+        bool wmiSupported = false;
+        string? readErr = null;
+
+        if (TryReadFirmwareMode(out byte code, out string modeName, out string? fwErr))
+        {
+            reportedCode = code;
+            reportedText = modeName;
+            wmiSupported = true;
+        }
+        else
+        {
+            readErr = fwErr;
+        }
+
+        lock (_lock)
+        {
+            if (wmiSupported)
+            {
+                _reportedModeCode = reportedCode;
+                _wmiSupported = true;
+                _lastError = null;
+            }
+            else if (!string.IsNullOrEmpty(readErr))
+            {
+                _lastError = readErr;
+            }
+
+            if (evaluateLimiter && !_suspended && _running)
+            {
+                EvaluateLimiterTick(instant.CapacityPercent, instant.OnAc, tempC);
+                // Re-read reported code if state just changed so snapshot reflects latest firmware state
+                if (_wmiSupported && TryReadFirmwareMode(out byte refreshedCode, out string refreshedName, out _))
+                {
+                    reportedCode = refreshedCode;
+                    reportedText = refreshedName;
+                    _reportedModeCode = refreshedCode;
+                }
+            }
+
+            _lastCapacity = instant.CapacityPercent;
+
+            int? bypassRemainingMins = null;
+            if (_bypassMode == ChargeBypassType.Timed && _bypassExpiresUtc.HasValue)
+            {
+                double rem = (_bypassExpiresUtc.Value - DateTime.UtcNow).TotalMinutes;
+                bypassRemainingMins = rem > 0 ? (int)Math.Ceiling(rem) : 0;
+            }
+
+            double? healthPct = (fullMwh is > 0 && designMwh is > 0)
+                ? Math.Round(Math.Clamp((double)fullMwh.Value / designMwh.Value * 100.0, 0.0, 110.0), 1)
+                : null;
+
+            _latestStatus = new ChargeControlStatusDto
+            {
+                Config = CloneConfig(_config),
+                CapacityPercent = instant.CapacityPercent,
+                OnAc = instant.OnAc,
+                IsCharging = instant.IsCharging,
+                IsDischarging = wmiDischarging,
+                VoltageMv = voltMv,
+                RateMw = rateMw,
+                RemainingCapacityMwh = remMwh,
+                FullChargeCapacityMwh = fullMwh,
+                DesignCapacityMwh = designMwh,
+                HealthPercent = healthPct,
+                TemperatureC = tempC,
+                CycleCount = cycleCount,
+                BatteryPackName = packName,
+                ReportedModeCode = _reportedModeCode,
+                ReportedModeName = reportedText,
+                LimiterState = _limiterState,
+                AboEnabled = aboEnabled,
+                AboActivated = aboActivated,
+                BypassActive = _bypassMode != ChargeBypassType.Off,
+                BypassMode = _bypassMode,
+                BypassRemainingMinutes = bypassRemainingMins,
+                WmiSupported = _wmiSupported,
+                LastError = _lastError,
+                LastUpdatedUtc = DateTime.UtcNow
+            };
+        }
+    }
+
+    private void EvaluateLimiterTick(byte capacity, bool onAc, double? tempC)
+    {
+        if (!onAc)
+        {
+            _limiterState = ChargeLimiterState.OnBattery;
+            return;
+        }
+
+        // Handle active bypass expiration / completion
+        if (_bypassMode == ChargeBypassType.Timed && _bypassExpiresUtc.HasValue && DateTime.UtcNow >= _bypassExpiresUtc.Value)
+        {
+            _bypassMode = ChargeBypassType.Off;
+            _bypassExpiresUtc = null;
+            PersistBypassToVolatileRegistry();
+        }
+        else if (_bypassMode == ChargeBypassType.UntilFull && capacity >= 100)
+        {
+            _bypassMode = ChargeBypassType.Off;
+            _bypassExpiresUtc = null;
+            PersistBypassToVolatileRegistry();
+        }
+
+        if (_bypassMode != ChargeBypassType.Off)
+        {
+            _limiterState = ChargeLimiterState.Bypassing;
+            if (_reportedModeCode is 3 or 4 or 5 or 6)
+            {
+                TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
+            }
+            return;
+        }
+
+        // Thermal guard overrides normal charging above configured °C
+        if (_config.ThermalGuardEnabled && tempC.HasValue && tempC.Value >= _config.ThermalGuardThresholdC)
+        {
+            _limiterState = ChargeLimiterState.ThermalLimiting;
+            if (_reportedModeCode != 4 && _reportedModeCode != 5)
+            {
+                TrySetFirmwareMode(BatteryChargeMode.Inhibit, out _);
+            }
+            return;
+        }
+
+        // If previously thermally limited and temperature dropped safely (>= 2°C hysteresis)
+        if (_limiterState == ChargeLimiterState.ThermalLimiting &&
+            (!tempC.HasValue || tempC.Value <= _config.ThermalGuardThresholdC - 2.0))
+        {
+            _limiterState = capacity >= _config.StopThreshold ? ChargeLimiterState.Limiting : ChargeLimiterState.Charging;
+        }
+
+        if (_limiterState == ChargeLimiterState.Charging)
+        {
+            if (capacity >= _config.StopThreshold)
+            {
+                _limiterState = ChargeLimiterState.Limiting;
+                TrySetFirmwareMode(_config.RunMode, out _);
+            }
+            else if (_reportedModeCode is 3 or 4 or 5 or 6)
+            {
+                TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
+            }
+        }
+        else if (_limiterState == ChargeLimiterState.Limiting)
+        {
+            if (capacity <= _config.StartThreshold)
+            {
+                _limiterState = ChargeLimiterState.Charging;
+                TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
+            }
+            else if (_reportedModeCode is 0 or 1 or 0xFF)
+            {
+                TrySetFirmwareMode(_config.RunMode, out _);
+            }
+        }
+        else // Was OnBattery or Bypassing before plugging into AC
+        {
+            if (capacity >= _config.StopThreshold)
+            {
+                _limiterState = ChargeLimiterState.Limiting;
+                TrySetFirmwareMode(_config.RunMode, out _);
+            }
+            else
+            {
+                _limiterState = ChargeLimiterState.Charging;
+                if (_reportedModeCode is 3 or 4 or 5 or 6)
+                {
+                    TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
+                }
+            }
+        }
+    }
+
+    private void ApplyStartupCorrection()
+    {
+        var offRecord = TryLoadOffState();
+        ClearOffState();
+
+        var instant = ReadInstantPower();
+        _lastCapacity = instant.CapacityPercent;
+
+        if (!instant.OnAc)
+        {
+            _limiterState = ChargeLimiterState.OnBattery;
+            return;
+        }
+
+        if (_bypassMode != ChargeBypassType.Off)
+        {
+            _limiterState = ChargeLimiterState.Bypassing;
+            TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
+            return;
+        }
+
+        if (offRecord?.WasOff == true && offRecord.AppliedMode == BatteryChargeMode.Hold)
+        {
+            // Booted after Hold exit; normalize based on current percentage
+            if (instant.CapacityPercent >= _config.StopThreshold)
+            {
+                _limiterState = ChargeLimiterState.Limiting;
+                TrySetFirmwareMode(_config.RunMode, out _);
+            }
+            else if (instant.CapacityPercent <= _config.StartThreshold)
+            {
+                _limiterState = ChargeLimiterState.Charging;
+                TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
+            }
+            else
+            {
+                _limiterState = ChargeLimiterState.Limiting;
+                TrySetFirmwareMode(_config.RunMode, out _);
+            }
+            return;
+        }
+
+        if (instant.CapacityPercent >= _config.StopThreshold)
+        {
+            _limiterState = ChargeLimiterState.Limiting;
+            TrySetFirmwareMode(_config.RunMode, out _);
+        }
+        else
+        {
+            _limiterState = ChargeLimiterState.Charging;
+            TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
+        }
+    }
+
+    private void ApplyExitMode(bool isSystemShutdown)
+    {
+        ChargeStopAction action = isSystemShutdown ? _config.OffMode : _config.StopMode;
+        ApplyOffOrStopAction(action, markOffState: isSystemShutdown);
+    }
+
+    private void ApplyOffOrStopAction(ChargeStopAction action, bool markOffState)
+    {
+        if (action == ChargeStopAction.Keep)
+        {
+            return;
+        }
+
+        byte capacity = ReadInstantPower().CapacityPercent;
+        BatteryChargeMode targetMode = action switch
+        {
+            ChargeStopAction.Auto => BatteryChargeMode.Auto,
+            ChargeStopAction.Inhibit => BatteryChargeMode.Inhibit,
+            ChargeStopAction.Hold => capacity <= _config.OffMin ? BatteryChargeMode.Auto : BatteryChargeMode.Hold,
+            _ => BatteryChargeMode.Auto
+        };
+
+        if (_bypassMode != ChargeBypassType.Off)
+        {
+            targetMode = BatteryChargeMode.Auto;
+        }
+
+        TrySetFirmwareMode(targetMode, out _);
+
+        if (markOffState)
+        {
+            TrySaveOffState(new OffStateRecord
+            {
+                WasOff = true,
+                RecordedAtUtc = DateTime.UtcNow,
+                AppliedMode = targetMode
+            });
+        }
+    }
+
+    private void LoadOrMigrateConfig()
+    {
+        PersistedServiceSettings persisted = _getSettings();
+        if (persisted.ChargeConfig is not null)
+        {
+            _config = NormalizeConfig(persisted.ChargeConfig);
+            return;
+        }
+
+        // One-time import from standalone hp-charge-limit-rs if present on this machine
+        string legacyPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "hp-charge-limit-rs",
+            "config.json");
+
+        if (File.Exists(legacyPath))
+        {
+            try
+            {
+                string json = File.ReadAllText(legacyPath);
+                LegacyRsConfig? legacy = JsonSerializer.Deserialize<LegacyRsConfig>(
+                    json,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (legacy is not null)
+                {
+                    var imported = new ChargeControlConfigDto
+                    {
+                        StopThreshold = legacy.StopThreshold ?? 80,
+                        StartThreshold = legacy.StartThreshold ?? 70,
+                        IntervalSeconds = legacy.IntervalSeconds ?? 30,
+                        RunMode = Enum.TryParse<BatteryChargeMode>(legacy.RunMode, true, out var rm) ? rm : BatteryChargeMode.Inhibit,
+                        OffMode = Enum.TryParse<ChargeStopAction>(legacy.OffMode, true, out var om) ? om : ChargeStopAction.Hold,
+                        OffMin = legacy.OffMin ?? 40,
+                        StopMode = Enum.TryParse<ChargeStopAction>(legacy.StopMode, true, out var sm) ? sm : ChargeStopAction.Auto,
+                        ThermalGuardEnabled = legacy.ThermalGuardEnabled ?? true,
+                        ThermalGuardThresholdC = legacy.ThermalGuardThresholdC ?? 35.0
+                    };
+                    _config = NormalizeConfig(imported);
+                    persisted.ChargeConfig = CloneConfig(_config);
+                    _settingsStore.Save(persisted);
+                    return;
+                }
+            }
+            catch
+            {
+                // Ignore corrupt legacy file and use clean defaults.
+            }
+        }
+
+        _config = NormalizeConfig(new ChargeControlConfigDto());
+    }
+
+    private static ChargeControlConfigDto NormalizeConfig(ChargeControlConfigDto src)
+    {
+        byte stop = (byte)Math.Clamp((int)src.StopThreshold, 50, 100);
+        byte start = (byte)Math.Clamp((int)src.StartThreshold, 30, 95);
+        if (start >= stop)
+        {
+            start = (byte)Math.Max(30, stop - 5);
+        }
+
+        BatteryChargeMode runMode = src.RunMode == BatteryChargeMode.Hold
+            ? BatteryChargeMode.Hold
+            : BatteryChargeMode.Inhibit;
+
+        return new ChargeControlConfigDto
+        {
+            StopThreshold = stop,
+            StartThreshold = start,
+            IntervalSeconds = Math.Clamp(src.IntervalSeconds, 5u, 300u),
+            RunMode = runMode,
+            OffMode = src.OffMode,
+            OffMin = (byte)Math.Clamp((int)src.OffMin, 0, 95),
+            StopMode = src.StopMode,
+            ThermalGuardEnabled = src.ThermalGuardEnabled,
+            ThermalGuardThresholdC = Math.Clamp(src.ThermalGuardThresholdC, 25.0, 55.0)
+        };
+    }
+
+    private bool TryReadFirmwareMode(out byte code, out string name, out string? error)
+    {
+        WmiCommandResult res = _bios.InvokeBiosMethod(CmdRead, SubChargeControl, new byte[4], MethodReply4);
+        if (!res.Success && res.ReturnCode == InvalidParametersCode)
+        {
+            res = _bios.InvokeBiosMethod(CmdRead, SubChargeControl, [], MethodReply4);
+        }
+
+        if (!res.Success || res.Data.Length == 0)
+        {
+            code = 0xFF;
+            name = "unknown";
+            error = res.Error ?? "Failed to read HP BIOS charge mode (0x2B).";
+            return false;
+        }
+
+        code = res.Data[0];
+        name = DescribeReportedCode(code);
+        error = null;
+        return true;
+    }
+
+    private bool TrySetFirmwareMode(BatteryChargeMode mode, out string? error)
+    {
+        byte[] payload = BitConverter.GetBytes((uint)mode);
+        WmiCommandResult res = _bios.InvokeBiosMethod(CmdWrite, SubChargeControl, payload, MethodNoReply);
+        if (!res.Success)
+        {
+            error = res.Error ?? $"Failed to write firmware charge mode {mode}.";
+            lock (_lock)
+            {
+                _lastError = error;
+            }
+            return false;
+        }
+
+        error = null;
+        return true;
+    }
+
+    private (ushort? Cycles, double? TempC, bool? AboEnabled, bool? AboActivated) TryReadExtendedBatteryInfo()
+    {
+        try
+        {
+            WmiCommandResult res = _bios.InvokeBiosMethod(CmdRead, SubBatteryInfo, [0x00], MethodReply128);
+            if (!res.Success || res.Data.Length < 12)
+            {
+                res = _bios.InvokeBiosMethod(CmdRead, SubBatteryInfo, [0x01], MethodReply128);
+            }
+
+            if (res.Success && res.Data.Length >= 12)
+            {
+                byte[] d = res.Data;
+                ushort rawCycles = BitConverter.ToUInt16(d, 8);
+                ushort? cycles = rawCycles is > 0 and < 10000 ? rawCycles : null;
+
+                byte rawTemp = d[10];
+                double? tempC = rawTemp is >= 10 and <= 85 ? rawTemp : null;
+
+                bool? aboEnabled = null;
+                bool? aboActivated = null;
+                if (d.Length >= 108 && d[106] == 1)
+                {
+                    byte abte = d[107];
+                    aboActivated = (abte & 0x04) != 0;
+                    aboEnabled = (abte & 0x06) != 0;
+                }
+
+                return (cycles, tempC, aboEnabled, aboActivated);
+            }
+        }
+        catch
+        {
+            // Ignore when GBTI (0x07) is unsupported on this firmware.
+        }
+
+        return (null, null, null, null);
+    }
+
+    private static (bool? Enabled, bool? Activated) QueryAdaptiveBatteryOptimizerWmi()
+    {
+        bool? enabled = null;
+        bool? activated = null;
+        try
+        {
+            var scope = new ManagementScope(HpInstrumentedBiosNamespace);
+            scope.Connect();
+            using var searcher = new ManagementObjectSearcher(
+                scope,
+                new SelectQuery("SELECT Name, Value FROM HP_BIOSSetting WHERE Name LIKE '%Adaptive Battery%'"));
+            using var results = searcher.Get();
+            foreach (ManagementObject obj in results)
+            {
+                using (obj)
+                {
+                    string? name = obj["Name"]?.ToString()?.Trim();
+                    string? val = obj["Value"]?.ToString()?.Trim();
+                    if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(val))
+                    {
+                        continue;
+                    }
+
+                    if (name.Equals("Adaptive Battery Optimizer", StringComparison.OrdinalIgnoreCase) ||
+                        name.Equals("Adaptive Battery Extender", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (val.Contains("*Enable", StringComparison.OrdinalIgnoreCase) ||
+                            val.Equals("Enable", StringComparison.OrdinalIgnoreCase))
+                        {
+                            enabled = true;
+                        }
+                        else if (val.Contains("*Disable", StringComparison.OrdinalIgnoreCase) ||
+                                 val.Equals("Disable", StringComparison.OrdinalIgnoreCase))
+                        {
+                            enabled = false;
+                        }
+                    }
+                    else if (name.Equals("Adaptive Battery Optimizer Status", StringComparison.OrdinalIgnoreCase) ||
+                             name.Equals("Adaptive Battery Extender Status", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (val.Contains("*Activated", StringComparison.OrdinalIgnoreCase) ||
+                            val.Equals("Activated", StringComparison.OrdinalIgnoreCase))
+                        {
+                            activated = true;
+                        }
+                        else if (val.Contains("*Not Activated", StringComparison.OrdinalIgnoreCase) ||
+                                 val.Equals("Not Activated", StringComparison.OrdinalIgnoreCase))
+                        {
+                            activated = false;
+                        }
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Ignore when HP InstrumentedBIOS namespace is absent.
+        }
+
+        return (enabled, activated);
+    }
+
+    private static (byte CapacityPercent, bool OnAc, bool IsCharging) ReadInstantPower()
+    {
+        if (!GetSystemPowerStatus(out SYSTEM_POWER_STATUS sps))
+        {
+            return (0, false, false);
+        }
+
+        byte cap = sps.BatteryLifePercent <= 100 ? sps.BatteryLifePercent : (byte)0;
+        bool onAc = sps.ACLineStatus == 1;
+        bool charging = (sps.BatteryFlag & 8) != 0;
+        return (cap, onAc, charging);
+    }
+
+    private static (
+        uint? VoltageMv,
+        double? RateMw,
+        uint? RemainingMwh,
+        uint? FullMwh,
+        uint? DesignMwh,
+        ulong? CycleCount,
+        string? PackName,
+        double? TempC,
+        bool Discharging) ReadWmiBatteryTelemetry()
+    {
+        uint? voltMv = null;
+        double? rateMw = null;
+        uint? remMwh = null;
+        uint? fullMwh = null;
+        uint? designMwh = null;
+        ulong? cycles = null;
+        string? packName = null;
+        double? tempC = null;
+        bool discharging = false;
+
+        try
+        {
+            var scope = new ManagementScope(@"root\wmi");
+            scope.Connect();
+
+            using (var s1 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryStatus")))
+            using (var r1 = s1.Get())
+            {
+                foreach (ManagementObject obj in r1)
+                {
+                    using (obj)
+                    {
+                        voltMv = TryToUInt32(obj["Voltage"]);
+                        uint? chargeRate = TryToUInt32(obj["ChargeRate"]);
+                        uint? dischargeRate = TryToUInt32(obj["DischargeRate"]);
+                        remMwh = TryToUInt32(obj["RemainingCapacity"]);
+                        discharging = obj["Discharging"] is bool d && d;
+
+                        if (chargeRate is > 0 and < 500_000)
+                        {
+                            rateMw = chargeRate.Value;
+                        }
+                        else if (dischargeRate is > 0 and < 500_000)
+                        {
+                            rateMw = dischargeRate.Value;
+                        }
+                        else
+                        {
+                            rateMw = 0;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            using (var s2 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryFullChargedCapacity")))
+            using (var r2 = s2.Get())
+            {
+                foreach (ManagementObject obj in r2)
+                {
+                    using (obj)
+                    {
+                        fullMwh = TryToUInt32(obj["FullChargedCapacity"]);
+                        break;
+                    }
+                }
+            }
+
+            using (var s3 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryStaticData")))
+            using (var r3 = s3.Get())
+            {
+                foreach (ManagementObject obj in r3)
+                {
+                    using (obj)
+                    {
+                        designMwh = TryToUInt32(obj["DesignedCapacity"]);
+                        string? dev = obj["DeviceName"]?.ToString()?.Trim();
+                        if (!string.IsNullOrWhiteSpace(dev))
+                        {
+                            packName = dev;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            using (var s4 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryCycleCount")))
+            using (var r4 = s4.Get())
+            {
+                foreach (ManagementObject obj in r4)
+                {
+                    using (obj)
+                    {
+                        uint? cc = TryToUInt32(obj["CycleCount"]);
+                        if (cc is > 0)
+                        {
+                            cycles = cc.Value;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            try
+            {
+                using var s5 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryTemperature"));
+                using var r5 = s5.Get();
+                foreach (ManagementObject obj in r5)
+                {
+                    using (obj)
+                    {
+                        uint? t = TryToUInt32(obj["Temperature"]);
+                        if (t is > 2000)
+                        {
+                            double c = (t.Value / 10.0) - 273.15;
+                            if (c is > -20 and < 100)
+                            {
+                                tempC = c;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+            catch
+            {
+                // BatteryTemperature is optional on many HP laptops.
+            }
+        }
+        catch
+        {
+            // Ignore transient WMI unavailability.
+        }
+
+        return (voltMv, rateMw, remMwh, fullMwh, designMwh, cycles, packName, tempC, discharging);
+    }
+
+    private static ulong? EstimateCyclesFromBatteryReport(uint? fullMwh, uint? designMwh)
+    {
+        string tempXml = Path.Combine(Path.GetTempPath(), $"occ_battery_{Guid.NewGuid():N}.xml");
+        try
+        {
+            var psi = new ProcessStartInfo("powercfg.exe", $"/batteryreport /xml /output \"{tempXml}\"")
+            {
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+
+            using var proc = Process.Start(psi);
+            if (proc is null || !proc.WaitForExit(5000) || proc.ExitCode != 0 || !File.Exists(tempXml))
+            {
+                return null;
+            }
+
+            XDocument doc = XDocument.Load(tempXml);
+            XNamespace ns = doc.Root?.Name.Namespace ?? XNamespace.None;
+
+            foreach (XElement bat in doc.Descendants(ns + "Battery"))
+            {
+                string? rawCycle = bat.Element(ns + "CycleCount")?.Value?.Trim();
+                if (ulong.TryParse(rawCycle, out ulong parsed) && parsed > 0)
+                {
+                    return parsed;
+                }
+            }
+
+            var capacities = doc.Descendants(ns + "History")
+                .Elements(ns + "Entry")
+                .Select(e => double.TryParse(e.Element(ns + "FullChargeCapacity")?.Value, out double fc) ? fc : 0)
+                .Where(fc => fc > 5000)
+                .ToList();
+
+            if (designMwh is > 0 && fullMwh is > 0)
+            {
+                double latestFull = capacities.Count > 0 ? capacities[^1] : fullMwh.Value;
+                double wearRatio = Math.Clamp(1.0 - (latestFull / designMwh.Value), 0.0, 0.8);
+                if (wearRatio > 0.01)
+                {
+                    return (ulong)Math.Max(1, Math.Round(wearRatio * 1250.0));
+                }
+            }
+        }
+        catch
+        {
+            // Ignore non-critical fallback errors.
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(tempXml))
+                {
+                    File.Delete(tempXml);
+                }
+            }
+            catch
+            {
+                // Ignore temp cleanup failure.
+            }
+        }
+
+        return null;
+    }
+
+    private static uint? TryToUInt32(object? value)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+        try
+        {
+            return Convert.ToUInt32(value);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void PersistBypassToVolatileRegistry()
+    {
+        try
+        {
+            if (_bypassMode == ChargeBypassType.Off)
+            {
+                Registry.LocalMachine.DeleteSubKeyTree(BypassRegSubKey, throwOnMissingSubKey: false);
+                return;
+            }
+
+            using RegistryKey? hklmVolatile = Registry.LocalMachine.CreateSubKey(
+                BypassRegSubKey,
+                RegistryKeyPermissionCheck.ReadWriteSubTree,
+                RegistryOptions.Volatile);
+            if (hklmVolatile is null)
+            {
+                return;
+            }
+
+            hklmVolatile.SetValue("Mode", _bypassMode.ToString(), RegistryValueKind.String);
+            if (_bypassExpiresUtc.HasValue)
+            {
+                hklmVolatile.SetValue("ExpiresUtc", _bypassExpiresUtc.Value.ToString("O"), RegistryValueKind.String);
+            }
+            else
+            {
+                hklmVolatile.DeleteValue("ExpiresUtc", throwOnMissingValue: false);
+            }
+        }
+        catch
+        {
+            // Non-fatal if volatile registry key cannot be written.
+        }
+    }
+
+    private void RecoverBypassFromVolatileRegistry()
+    {
+        try
+        {
+            using RegistryKey? key = Registry.LocalMachine.OpenSubKey(BypassRegSubKey);
+            if (key is null)
+            {
+                return;
+            }
+
+            string? modeStr = key.GetValue("Mode")?.ToString();
+            if (!Enum.TryParse<ChargeBypassType>(modeStr, true, out ChargeBypassType mode) || mode == ChargeBypassType.Off)
+            {
+                return;
+            }
+
+            DateTime? exp = null;
+            if (mode == ChargeBypassType.Timed &&
+                DateTime.TryParse(key.GetValue("ExpiresUtc")?.ToString(), out DateTime parsedExp))
+            {
+                exp = parsedExp.ToUniversalTime();
+                if (DateTime.UtcNow >= exp.Value)
+                {
+                    return;
+                }
+            }
+
+            _bypassMode = mode;
+            _bypassExpiresUtc = exp;
+        }
+        catch
+        {
+            // Non-fatal registry read failure.
+        }
+    }
+
+    private OffStateRecord? TryLoadOffState()
+    {
+        try
+        {
+            if (!File.Exists(_offStatePath))
+            {
+                return null;
+            }
+            return JsonSerializer.Deserialize<OffStateRecord>(File.ReadAllText(_offStatePath));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void TrySaveOffState(OffStateRecord record)
+    {
+        try
+        {
+            Directory.CreateDirectory(_dataDir);
+            File.WriteAllText(_offStatePath, JsonSerializer.Serialize(record));
+        }
+        catch
+        {
+            // Ignore non-fatal disk error.
+        }
+    }
+
+    private void ClearOffState()
+    {
+        try
+        {
+            if (File.Exists(_offStatePath))
+            {
+                File.Delete(_offStatePath);
+            }
+        }
+        catch
+        {
+            // Ignore cleanup failure.
+        }
+    }
+
+    public ChargeDiagnosticsReportDto RunDiagnostics()
+    {
+        var report = new ChargeDiagnosticsReportDto { TimestampUtc = DateTime.UtcNow };
+        var items = report.Items;
+
+        // 1. Machine Identity (Vendor / Model / Board / BIOS)
+        var (sysId, modelName, _, _) = BiosWmiClient.ReadSmbiosHardwareInfo();
+        string biosVersion = ReadBiosVersionString();
+        items.Add(new ChargeDiagnosticItemDto
+        {
+            Passed = !string.IsNullOrWhiteSpace(modelName),
+            Category = "Machine / BIOS",
+            Detail = $"{(string.IsNullOrWhiteSpace(modelName) ? "HP Laptop" : modelName)} | Board={sysId} | BIOS={biosVersion}"
+        });
+
+        // 2. Service Status & Legacy Conflict Check
+        string occState = QueryWindowsServiceState("OmenControlCenterService");
+        string legacyState = QueryWindowsServiceState("hp-charge-limit-rs");
+        bool legacyConflict = legacyState.Equals("Running", StringComparison.OrdinalIgnoreCase);
+        report.ServiceStatus = occState;
+        report.LegacyServiceStatus = legacyState;
+        report.LegacyServiceConflict = legacyConflict;
+
+        items.Add(new ChargeDiagnosticItemDto
+        {
+            Passed = occState.Equals("Running", StringComparison.OrdinalIgnoreCase),
+            IsWarning = !occState.Equals("Running", StringComparison.OrdinalIgnoreCase),
+            Category = "OmenControlCenterService",
+            Detail = $"{occState} (Pipe: {IpcConstants.PipeName})"
+        });
+
+        items.Add(new ChargeDiagnosticItemDto
+        {
+            Passed = !legacyConflict,
+            IsWarning = legacyConflict,
+            Category = "Legacy hp-charge-limit-rs",
+            Detail = legacyConflict
+                ? "Running (CONFLICT: both services write 0x2B; stop/disable hp-charge-limit-rs)"
+                : legacyState
+        });
+
+        // 3. Battery & Power Telemetry
+        var instant = ReadInstantPower();
+        var (voltMv, rateMw, remMwh, fullMwh, designMwh, wmiCycles, packName, wmiTempC, wmiDischarging) = ReadWmiBatteryTelemetry();
+        items.Add(new ChargeDiagnosticItemDto
+        {
+            Passed = instant.CapacityPercent > 0 || remMwh.HasValue,
+            Category = "Battery / AC",
+            Detail = $"{instant.CapacityPercent}% | AC={(instant.OnAc ? "Online" : "Battery")} | Charging={instant.IsCharging} | Discharging={wmiDischarging} | Pack={(packName ?? "?")}"
+        });
+        items.Add(new ChargeDiagnosticItemDto
+        {
+            Passed = fullMwh is > 0 && designMwh is > 0,
+            IsWarning = fullMwh is null || designMwh is null,
+            Category = "WMI Battery Capacity",
+            Detail = $"Voltage={(voltMv.HasValue ? $"{voltMv.Value / 1000.0:F2}V" : "--")}, Rate={(rateMw.HasValue ? $"{rateMw.Value / 1000.0:F2}W" : "--")}, Full={(fullMwh?.ToString() ?? "--")}/Design={(designMwh?.ToString() ?? "--")} mWh, Cycles={(wmiCycles?.ToString() ?? "0")}"
+        });
+
+        // 4. HP BIOS WMI GBCC (0x2B) Raw Probe
+        WmiCommandResult gbccRes = _bios.InvokeBiosMethod(CmdRead, SubChargeControl, new byte[4], MethodReply4);
+        if (!gbccRes.Success && gbccRes.ReturnCode == InvalidParametersCode)
+        {
+            gbccRes = _bios.InvokeBiosMethod(CmdRead, SubChargeControl, [], MethodReply4);
+        }
+        if (gbccRes.Success && gbccRes.Data.Length > 0)
+        {
+            report.GbccRawHex = BitConverter.ToString(gbccRes.Data).Replace('-', ' ');
+            byte code = gbccRes.Data[0];
+            items.Add(new ChargeDiagnosticItemDto
+            {
+                Passed = true,
+                Category = "BIOS GBCC (0x2B)",
+                Detail = $"Code={code} ({DescribeReportedCode(code)}) | Raw=[{report.GbccRawHex}]"
+            });
+        }
+        else
+        {
+            items.Add(new ChargeDiagnosticItemDto
+            {
+                Passed = false,
+                Category = "BIOS GBCC (0x2B)",
+                Detail = gbccRes.Error ?? $"ReturnCode={gbccRes.ReturnCode}"
+            });
+        }
+
+        // 5. HP BIOS WMI GBTI (0x07) Raw Probe
+        WmiCommandResult gbtiRes = _bios.InvokeBiosMethod(CmdRead, SubBatteryInfo, [0x00], MethodReply128);
+        if (!gbtiRes.Success || gbtiRes.Data.Length < 12)
+        {
+            gbtiRes = _bios.InvokeBiosMethod(CmdRead, SubBatteryInfo, [0x01], MethodReply128);
+        }
+        if (gbtiRes.Success && gbtiRes.Data.Length >= 12)
+        {
+            byte[] d = gbtiRes.Data;
+            ushort cyc = BitConverter.ToUInt16(d, 8);
+            byte rawTemp = d[10];
+            string headHex = BitConverter.ToString(d, 0, Math.Min(16, d.Length)).Replace('-', ' ');
+            string tailHex = d.Length >= 108 ? BitConverter.ToString(d, 104, Math.Min(8, d.Length - 104)).Replace('-', ' ') : "N/A";
+            report.GbtiRawHex = $"[0..15]: {headHex} | [104..111]: {tailHex}";
+
+            string abteStr = d.Length >= 108 ? $"d[106]=0x{d[106]:X2}, d[107]=0x{d[107]:X2}" : "len<108";
+            items.Add(new ChargeDiagnosticItemDto
+            {
+                Passed = true,
+                Category = "BIOS GBTI (0x07)",
+                Detail = $"Len={d.Length}B | CYC0={cyc}, BAT0={rawTemp}C | ABTE({abteStr}) | {report.GbtiRawHex}"
+            });
+        }
+        else
+        {
+            items.Add(new ChargeDiagnosticItemDto
+            {
+                Passed = false,
+                IsWarning = true,
+                Category = "BIOS GBTI (0x07)",
+                Detail = gbtiRes.Error ?? "Unsupported on firmware"
+            });
+        }
+
+        // 6. Authoritative HP_BIOSSetting (Adaptive Battery) Raw Probe
+        var rawAboLines = QueryAdaptiveBatteryRawEntries();
+        report.AboRawEntries = rawAboLines;
+        var (aboEn, aboAct) = QueryAdaptiveBatteryOptimizerWmi();
+        _lastAboQueryUtc = DateTime.UtcNow;
+        _cachedAbo = (aboEn, aboAct);
+
+        items.Add(new ChargeDiagnosticItemDto
+        {
+            Passed = rawAboLines.Count > 0,
+            IsWarning = rawAboLines.Count == 0,
+            Category = "BIOS HP_BIOSSetting (ABO)",
+            Detail = rawAboLines.Count > 0
+                ? $"Enabled={aboEn?.ToString() ?? "?"}, Activated={aboAct?.ToString() ?? "?"} | {string.Join(" ; ", rawAboLines)}"
+                : "No Adaptive Battery entries returned"
+        });
+
+        // 7. Limiter Config & Runtime State
+        lock (_lock)
+        {
+            items.Add(new ChargeDiagnosticItemDto
+            {
+                Passed = true,
+                Category = "ChargeLimiter Runtime",
+                Detail = $"State={_limiterState} | Stop={_config.StopThreshold}%, Start={_config.StartThreshold}%, Run={_config.RunMode}, Off={_config.OffMode} (Min={_config.OffMin}%), StopMode={_config.StopMode}, Poll={_config.IntervalSeconds}s, ThermalGuard={_config.ThermalGuardEnabled}@{_config.ThermalGuardThresholdC:F0}C, Bypass={_bypassMode}, TempWMI={(wmiTempC?.ToString("F1") ?? "--")}C"
+            });
+        }
+
+        return report;
+    }
+
+    private static string QueryWindowsServiceState(string serviceName)
+    {
+        try
+        {
+            using var sc = new ServiceController(serviceName);
+            return sc.Status.ToString();
+        }
+        catch (InvalidOperationException)
+        {
+            return "NotInstalled";
+        }
+        catch (Exception ex)
+        {
+            return $"Unknown ({ex.Message})";
+        }
+    }
+
+    private static string ReadBiosVersionString()
+    {
+        try
+        {
+            using var s = new ManagementObjectSearcher(@"root\cimv2", "SELECT SMBIOSBIOSVersion FROM Win32_BIOS");
+            foreach (ManagementObject obj in s.Get())
+            {
+                using (obj)
+                {
+                    return obj["SMBIOSBIOSVersion"]?.ToString()?.Trim() ?? "--";
+                }
+            }
+        }
+        catch
+        {
+            // Ignore SMBIOS read errors.
+        }
+        return "--";
+    }
+
+    private static List<string> QueryAdaptiveBatteryRawEntries()
+    {
+        var list = new List<string>();
+        try
+        {
+            var scope = new ManagementScope(HpInstrumentedBiosNamespace);
+            scope.Connect();
+            using var searcher = new ManagementObjectSearcher(
+                scope,
+                new SelectQuery("SELECT Name, Value FROM HP_BIOSSetting WHERE Name LIKE '%Adaptive Battery%' OR Name LIKE '%Battery Remaining%'"));
+            using var results = searcher.Get();
+            foreach (ManagementObject obj in results)
+            {
+                using (obj)
+                {
+                    string? name = obj["Name"]?.ToString()?.Trim();
+                    string? val = obj["Value"]?.ToString()?.Trim();
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        list.Add($"{name} = {val}");
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            list.Add($"Error: {ex.Message}");
+        }
+        return list;
+    }
+
+    private static string DescribeReportedCode(byte code) => code switch
+    {
+        0 => "Auto",
+        1 => "Auto (Charging)",
+        2 => "Discharging (On Battery)",
+        3 => "Hold (SBTC)",
+        4 => "Inhibit (SBIS)",
+        5 => "Inhibit Variant",
+        6 => "Inhibit / Ship-Mode",
+        0xFF => "No Battery / Unknown",
+        _ => $"Unknown ({code})"
+    };
+
+    private static ChargeControlConfigDto CloneConfig(ChargeControlConfigDto c) => new()
+    {
+        StopThreshold = c.StopThreshold,
+        StartThreshold = c.StartThreshold,
+        IntervalSeconds = c.IntervalSeconds,
+        RunMode = c.RunMode,
+        OffMode = c.OffMode,
+        OffMin = c.OffMin,
+        StopMode = c.StopMode,
+        ThermalGuardEnabled = c.ThermalGuardEnabled,
+        ThermalGuardThresholdC = c.ThermalGuardThresholdC
+    };
+
+    private static ChargeControlStatusDto CloneStatus(ChargeControlStatusDto s) => new()
+    {
+        Config = CloneConfig(s.Config),
+        CapacityPercent = s.CapacityPercent,
+        OnAc = s.OnAc,
+        IsCharging = s.IsCharging,
+        IsDischarging = s.IsDischarging,
+        VoltageMv = s.VoltageMv,
+        RateMw = s.RateMw,
+        RemainingCapacityMwh = s.RemainingCapacityMwh,
+        FullChargeCapacityMwh = s.FullChargeCapacityMwh,
+        DesignCapacityMwh = s.DesignCapacityMwh,
+        HealthPercent = s.HealthPercent,
+        TemperatureC = s.TemperatureC,
+        CycleCount = s.CycleCount,
+        BatteryPackName = s.BatteryPackName,
+        ReportedModeCode = s.ReportedModeCode,
+        ReportedModeName = s.ReportedModeName,
+        LimiterState = s.LimiterState,
+        AboEnabled = s.AboEnabled,
+        AboActivated = s.AboActivated,
+        BypassActive = s.BypassActive,
+        BypassMode = s.BypassMode,
+        BypassRemainingMinutes = s.BypassRemainingMinutes,
+        WmiSupported = s.WmiSupported,
+        LastError = s.LastError,
+        LastUpdatedUtc = s.LastUpdatedUtc
+    };
+
+    public void Dispose()
+    {
+        Stop(isSystemShutdown: false);
+        _cts?.Dispose();
+    }
+}

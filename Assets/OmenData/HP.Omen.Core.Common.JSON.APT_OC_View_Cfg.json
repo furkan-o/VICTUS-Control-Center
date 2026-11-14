@@ -1,0 +1,89 @@
+[
+  {
+    "OC_Views": 0,
+    "Platform_Cfgs": [
+      {
+        "SSID": [
+          "8CF3", //24C2 snowball
+          "8D2C"  //24C2 Articuno
+        ],
+        "Core_Setting_Max": 0,
+        "Visible_All_Core_Ratio": true,
+        "Visible_All_Core_Voltage": true,
+        "Visible_BIOS_Voltage": false,
+        "Visible_Tuning_Item": true,
+        "Visible_Active_Core": true,
+        "Visible_Per_Core": true,
+        "Visible_Active_Core_Voltage": true,
+        "Visible_Per_Core_Voltage": true
+      },
+      {
+        "SSID": [
+          "3456"
+        ],
+        "Core_Setting_Max": 0,
+        "Visible_All_Core_Ratio": true,
+        "Visible_All_Core_Voltage": true,
+        "Visible_BIOS_Voltage": true,
+        "Visible_Tuning_Item": true,
+        "Visible_Active_Core": true,
+        "Visible_Per_Core": true,
+        "Visible_Active_Core_Voltage": true,
+        "Visible_Per_Core_Voltage": true
+      }
+    ]
+  },
+  {
+    "OC_Views": 1,
+    "Platform_Cfgs": [
+      {
+        "SSID": [
+          "8D41", //Dojo
+          "8D42" //Dojo
+        ],
+        "Core_Setting_Max": 1,
+        "Visible_All_Core_Ratio": true,
+        "Visible_All_Core_Voltage": true,
+        "Visible_BIOS_Voltage": true,
+        "Visible_Tuning_Item": true,
+        "Visible_Active_Core": true,
+        "Visible_Per_Core": true,
+        "Visible_Active_Core_Voltage": true,
+        "Visible_Per_Core_Voltage": true
+      },
+      {
+        "SSID": [
+          "7890"
+        ],
+        "Core_Setting_Max": 2,
+        "Visible_All_Core_Ratio": false,
+        "Visible_All_Core_Voltage": false,
+        "Visible_BIOS_Voltage": false,
+        "Visible_Tuning_Item": false,
+        "Visible_Active_Core": false,
+        "Visible_Per_Core": false,
+        "Visible_Active_Core_Voltage": false,
+        "Visible_Per_Core_Voltage": false
+      }
+    ]
+  },
+  {
+    "OC_Views": 2,
+    "Platform_Cfgs": [
+      {
+        "SSID": [
+          "3456"
+        ],
+        "Core_Setting_Max": -1,
+        "Visible_All_Core_Ratio": true,
+        "Visible_All_Core_Voltage": true,
+        "Visible_BIOS_Voltage": true,
+        "Visible_Tuning_Item": false,
+        "Visible_Active_Core": false,
+        "Visible_Per_Core": false,
+        "Visible_Active_Core_Voltage": false,
+        "Visible_Per_Core_Voltage": false
+      }
+    ]
+  }
+]

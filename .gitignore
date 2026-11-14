@@ -1,0 +1,34 @@
+## Visual Studio / .NET Build Artifacts
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+arm64/
+*.log
+*.tmp
+*.bak
+
+## MSIX Packaging & Test Certificates
+AppPackages/
+BundleArtifacts/
+*.msix
+*.msixbundle
+*.msixsym
+*.appx
+*.appxbundle
+*.appxsym
+*.cer
+*.pfx
+
+## OS / Editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp

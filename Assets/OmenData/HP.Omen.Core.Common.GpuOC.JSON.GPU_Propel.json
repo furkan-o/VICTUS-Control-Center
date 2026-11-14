@@ -1,0 +1,209 @@
+{
+  "Version": 20260813,
+  "GPUOCInfo": [
+    {
+      "GPUName": "3050",
+      "Unleashed": [
+        {
+          "OCValue": 50, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 50, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "Performance": [
+        {
+          "OCValue": 50, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 50, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "Balanced": [
+        {
+          "OCValue": 0, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 0, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "ECO": [
+        {
+          "OCValue": 0, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 0, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ]
+    },
+    {
+      "GPUName": "5050",
+      "Unleashed": [
+        {
+          "OCValue": 150, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 200, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "Performance": [
+        {
+          "OCValue": 150, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 200, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "Balanced": [
+        {
+          "OCValue": 0, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 0, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "ECO": [
+        {
+          "OCValue": 0, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 0, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ]
+    },
+    {
+      "GPUName": "5060",
+      "Unleashed": [
+        {
+          "OCValue": 150, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 200, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "Performance": [
+        {
+          "OCValue": 150, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 200, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "Balanced": [
+        {
+          "OCValue": 0, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 0, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "ECO": [
+        {
+          "OCValue": 0, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 0, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ]
+    },
+    {
+      "GPUName": "5070",
+      "Unleashed": [
+        {
+          "OCValue": 150, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 200, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "Performance": [
+        {
+          "OCValue": 150, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 200, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "Balanced": [
+        {
+          "OCValue": 0, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 0, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ],
+      "ECO": [
+        {
+          "OCValue": 0, //Core
+          "MinValue": 0,
+          "MaxValue": 200
+        },
+        {
+          "OCValue": 0, //Memory
+          "MinValue": 0,
+          "MaxValue": 400
+        }
+      ]
+    }
+  ]
+}

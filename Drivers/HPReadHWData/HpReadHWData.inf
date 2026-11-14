@@ -1,0 +1,11 @@
+[Version]
+Signature="$WINDOWS NT$"
+DriverVer = 07/05/2021,1.0.0.0
+
+[HpReadHWData.NT.Wdf]
+KmdfService = HpReadHWData, HpReadHWData_Service_kmdfInst
+
+[HpReadHWData_Service_kmdfInst]
+KmdfLibraryVersion = 1.11
+
+

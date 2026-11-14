@@ -1,0 +1,10 @@
+﻿{
+  "SYSTEM_ID": "",
+  "CPU_MULTIPLIER_MAX": "159",
+  "CPU_MULTIPLIER_MIN": "120",
+  "CPU_VOLTAGE_MAX": "1.381",
+  "CPU_VOLTAGE_MIN": "0.00625",
+  "SWDog_Time": "30",
+  "ShowMask": "0",
+  "WireFrame": "0"
+}

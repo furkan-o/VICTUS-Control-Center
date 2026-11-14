@@ -1,0 +1,446 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace OmenControlCenter.Contracts;
+
+/// <summary>
+/// Loads OMEN JSON/JSONC asset files and implements fan table / EWMA curve helpers.
+/// </summary>
+public static class OmenDataLoader
+{
+    public const string RoareeProfileFileName = "HP.Omen.Core.Common.PowerControl.JSON.Roaree_RPLH_N21X2X4X6.json";
+    public const string DeviceListFileName = "HP.Omen.Core.Model.Device.JSON.DeviceList.json";
+    public const string PerformancePlatformListFileName = "HP.Omen.Core.Model.Device.JSON.PerformancePlatformList.json";
+    public const string GpuListFileName = "HP.Omen.Core.Common.JSON.GpuList.json";
+
+    public static readonly JsonSerializerOptions JsoncSerializerOptions = new()
+    {
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        PropertyNameCaseInsensitive = true
+    };
+
+    public static readonly JsonDocumentOptions JsoncDocumentOptions = new()
+    {
+        CommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true
+    };
+
+    /// <summary>
+    /// Resolves the Assets\OmenData folder from an explicit path, application base directory, or ancestor probe.
+    /// </summary>
+    public static string ResolveOmenDataDirectory(string? explicitDirectory = null)
+    {
+        if (!string.IsNullOrWhiteSpace(explicitDirectory) && Directory.Exists(explicitDirectory))
+        {
+            return explicitDirectory;
+        }
+
+        string appCandidate = Path.Combine(AppContext.BaseDirectory, "Assets", "OmenData");
+        if (Directory.Exists(appCandidate))
+        {
+            return appCandidate;
+        }
+
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            string probe = Path.Combine(dir.FullName, "Assets", "OmenData");
+            if (Directory.Exists(probe))
+            {
+                return probe;
+            }
+            dir = dir.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate Assets\\OmenData directory.");
+    }
+
+    public static T LoadJsonFile<T>(string fileName, string? dataDirectory = null)
+    {
+        string dir = ResolveOmenDataDirectory(dataDirectory);
+        string fullPath = Path.Combine(dir, fileName);
+        string json = File.ReadAllText(fullPath);
+        return JsonSerializer.Deserialize<T>(json, JsoncSerializerOptions)
+            ?? throw new InvalidDataException($"Deserializing '{fullPath}' produced null.");
+    }
+
+    public static JsonDocument LoadJsonDocument(string fileName, string? dataDirectory = null)
+    {
+        string dir = ResolveOmenDataDirectory(dataDirectory);
+        string fullPath = Path.Combine(dir, fileName);
+        string json = File.ReadAllText(fullPath);
+        return JsonDocument.Parse(json, JsoncDocumentOptions);
+    }
+
+    public static PowerControlProfile LoadRoareeProfile(string? dataDirectory = null) =>
+        LoadJsonFile<PowerControlProfile>(RoareeProfileFileName, dataDirectory);
+
+    public static IReadOnlyList<DeviceEntry> LoadDeviceList(string? dataDirectory = null) =>
+        LoadJsonFile<List<DeviceEntry>>(DeviceListFileName, dataDirectory);
+
+    public static (DeviceEntry Device, DeviceProductEntry Product)? FindDeviceBySsid(
+        string ssid,
+        string? dataDirectory = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(ssid);
+        foreach (DeviceEntry device in LoadDeviceList(dataDirectory))
+        {
+            foreach (DeviceProductEntry product in device.ProductNum)
+            {
+                if (string.Equals(product.Ssid, ssid, StringComparison.OrdinalIgnoreCase))
+                {
+                    return (device, product);
+                }
+            }
+        }
+        return null;
+    }
+
+    public static IReadOnlyList<GpuThermalThreshold> LoadGpuList(string? dataDirectory = null) =>
+        LoadJsonFile<List<GpuThermalThreshold>>(GpuListFileName, dataDirectory);
+
+    public static GpuThermalThreshold? GetGpuThreshold(
+        string gpuName,
+        string platform = "Notebook",
+        string? dataDirectory = null)
+    {
+        IReadOnlyList<GpuThermalThreshold> list = LoadGpuList(dataDirectory);
+        GpuThermalThreshold? exact = list.FirstOrDefault(x =>
+            string.Equals(x.Platform, platform, StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(x.Gpu) &&
+            gpuName.Contains(x.Gpu, StringComparison.OrdinalIgnoreCase));
+        if (exact is not null)
+        {
+            return exact;
+        }
+
+        string fallbackName = gpuName.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
+                              gpuName.Contains("RTX", StringComparison.OrdinalIgnoreCase) ||
+                              gpuName.Contains("GTX", StringComparison.OrdinalIgnoreCase)
+            ? "NVIDIA Default"
+            : gpuName.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
+              gpuName.Contains("Radeon", StringComparison.OrdinalIgnoreCase)
+                ? "AMD Default"
+                : "Default";
+
+        return list.FirstOrDefault(x =>
+            string.Equals(x.Platform, platform, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(x.Gpu, fallbackName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Parses the raw byte array returned by BIOS WMI GetFanTable (0x20008 / 0x2F).
+    /// Layout: [0]=NumOfFans, [1]=reserved, [2..]=entries of stride (NumOfFans + 1)
+    /// containing [fan0_krpm, ..., noise_dB], stopping at an all-zero entry.
+    /// </summary>
+    public static SwFanControlTable ParseSwFanControlTable(byte[] rawData, byte minRpm = 0)
+    {
+        ArgumentNullException.ThrowIfNull(rawData);
+        if (rawData.Length < 2 || rawData[0] == 0)
+        {
+            return new SwFanControlTable(0, minRpm, []);
+        }
+
+        int numOfFans = rawData[0];
+        int stride = numOfFans + 1;
+        var levels = new List<FanTableLevelDto>();
+
+        for (int offset = 2, idx = 0; offset + stride <= rawData.Length; offset += stride, idx++)
+        {
+            bool allZero = true;
+            for (int j = 0; j < stride; j++)
+            {
+                if (rawData[offset + j] != 0)
+                {
+                    allZero = false;
+                    break;
+                }
+            }
+            if (allZero)
+            {
+                break;
+            }
+
+            var rpms = new List<int>(numOfFans);
+            for (int f = 0; f < numOfFans; f++)
+            {
+                rpms.Add(rawData[offset + f] * 100);
+            }
+
+            int noiseDb = rawData[offset + numOfFans];
+            levels.Add(new FanTableLevelDto
+            {
+                LevelIndex = idx,
+                FanRpms = rpms,
+                NoiseDb = noiseDb
+            });
+        }
+
+        return new SwFanControlTable(numOfFans, minRpm, levels);
+    }
+
+    public static FanCurveTableDto ToFanCurveTableDto(SwFanControlPreset preset)
+    {
+        ArgumentNullException.ThrowIfNull(preset);
+        FanTableProfile t = preset.FanTable;
+        return new FanCurveTableDto
+        {
+            CpuPoints = ZipCurve(t.CpuTemperatures, t.CpuFanSpeeds),
+            GpuPoints = ZipCurve(t.GpuTemperatures, t.GpuFanSpeeds),
+            IrPoints = ZipCurve(t.IrTemperatures, t.IrFanSpeeds)
+        };
+    }
+
+    private static List<FanCurvePointDto> ZipCurve(IReadOnlyList<int> temps, IReadOnlyList<int> speeds)
+    {
+        int count = Math.Min(temps.Count, speeds.Count);
+        var points = new List<FanCurvePointDto>(count);
+        for (int i = 0; i < count; i++)
+        {
+            points.Add(new FanCurvePointDto(temps[i], speeds[i]));
+        }
+        return points;
+    }
+
+    /// <summary>
+    /// Computes one EWMA step matching OMEN PerformanceControl.dll EWMA::Update.
+    /// </summary>
+    public static double UpdateEwma(
+        double current,
+        double target,
+        double lambdaIncrease,
+        double lambdaDecrease,
+        bool isIdle = false)
+    {
+        double lambda = isIdle
+            ? 0.1
+            : target >= current
+                ? lambdaIncrease
+                : lambdaDecrease;
+        return lambda * target + (1.0 - lambda) * current;
+    }
+
+    /// <summary>
+    /// Piece-wise linear fan curve interpolation over temperature/speed arrays.
+    /// </summary>
+    public static double InterpolateCurve(
+        IReadOnlyList<int> temperaturesC,
+        IReadOnlyList<int> speedsKrpm,
+        double currentTempC)
+    {
+        int count = Math.Min(temperaturesC.Count, speedsKrpm.Count);
+        if (count == 0)
+        {
+            return 0;
+        }
+        if (currentTempC <= temperaturesC[0])
+        {
+            return speedsKrpm[0];
+        }
+        for (int i = 1; i < count; i++)
+        {
+            if (currentTempC <= temperaturesC[i])
+            {
+                double t0 = temperaturesC[i - 1];
+                double t1 = temperaturesC[i];
+                double s0 = speedsKrpm[i - 1];
+                double s1 = speedsKrpm[i];
+                if (Math.Abs(t1 - t0) < 1e-6)
+                {
+                    return s1;
+                }
+                return s0 + (currentTempC - t0) / (t1 - t0) * (s1 - s0);
+            }
+        }
+        return speedsKrpm[count - 1];
+    }
+}
+
+public sealed class SwFanControlTable
+{
+    public const int DefaultMinDb = 33;
+    public const int PerformanceMinDb = 42;
+
+    public SwFanControlTable(int numOfFans, byte minLevelKrpm, IReadOnlyList<FanTableLevelDto> levels)
+    {
+        NumOfFans = numOfFans;
+        MinLevelKrpm = minLevelKrpm;
+        MinRpm = minLevelKrpm * 100;
+        Levels = levels;
+        MinDb = DefaultMinDb;
+        MaxDb = levels.Count > 0 ? levels[^1].NoiseDb : DefaultMinDb;
+        MinRpmPerformanceMode = GetMaxRpmAtOrBelowDb(PerformanceMinDb);
+        MaxRpm = GetMaxRpmAtOrBelowDb(MaxDb);
+        MaxLevelKrpm = MaxRpm / 100;
+        NumOfLevels = Math.Max(0, MaxLevelKrpm - MinLevelKrpm);
+    }
+
+    public int NumOfFans { get; }
+    public byte MinLevelKrpm { get; }
+    public int MaxLevelKrpm { get; }
+    public int MinRpm { get; }
+    public int MinDb { get; }
+    public int MaxDb { get; }
+    public int MinRpmPerformanceMode { get; }
+    public int MaxRpm { get; }
+    public int NumOfLevels { get; }
+    public IReadOnlyList<FanTableLevelDto> Levels { get; }
+
+    public byte PercentToLevelKrpm(int percent)
+    {
+        int clamped = Math.Clamp(percent, 0, 100);
+        if (NumOfLevels <= 0)
+        {
+            return MinLevelKrpm;
+        }
+        return (byte)Math.Clamp((int)Math.Round(MinLevelKrpm + NumOfLevels * (clamped / 100.0)), 0, byte.MaxValue);
+    }
+
+    public int GetMaxRpmAtOrBelowDb(int targetDb)
+    {
+        int best = 0;
+        foreach (FanTableLevelDto level in Levels)
+        {
+            if (level.NoiseDb <= targetDb && level.FanRpms.Count > 0)
+            {
+                best = Math.Max(best, level.FanRpms.Max());
+            }
+        }
+        return best;
+    }
+}
+
+public sealed class DeviceEntry
+{
+    public string Name { get; set; } = string.Empty;
+    public int ChipsetVendor { get; set; }
+    public string DisplayName { get; set; } = string.Empty;
+    public List<DeviceProductEntry> ProductNum { get; set; } = [];
+    public List<string> Feature { get; set; } = [];
+    public List<string> BackgroundFeature { get; set; } = [];
+}
+
+public sealed class DeviceProductEntry
+{
+    [JsonPropertyName("SSID")]
+    public string Ssid { get; set; } = string.Empty;
+
+    public List<string> PlugAbleFeatures { get; set; } = [];
+    public List<string> BackgroundPlugAbleFeatures { get; set; } = [];
+}
+
+public sealed class GpuThermalThreshold
+{
+    public string Platform { get; set; } = string.Empty;
+
+    [JsonPropertyName("GPU")]
+    public string Gpu { get; set; } = string.Empty;
+
+    public int Normal { get; set; }
+    public int Warning { get; set; }
+}
+
+public sealed class PowerControlProfile
+{
+    public int Version { get; set; }
+    public double WorkingRatioPL1 { get; set; }
+    public double Decrease { get; set; }
+    public double Increase { get; set; }
+    public int PL1DeltaValue { get; set; }
+    public int RecorderLong { get; set; }
+    public int RecorderShort { get; set; }
+    public int NbPL1LowerBoundMaxQ { get; set; }
+    public int NbPL1LowerBoundMaxP { get; set; }
+    public int IntervalHeartbeat { get; set; }
+    public int IntervalAlgoLong { get; set; }
+    public int IntervalAlgoShort { get; set; }
+    public int PL1DefaultValueI5 { get; set; }
+    public int NbPL1UpperBound { get; set; }
+    public int NbPL1UpperBoundDefault { get; set; }
+    public int NbPL1UpperBoundPerformance { get; set; }
+    public bool TppSupport { get; set; }
+    public int TppSupportVersion { get; set; }
+    public int TppMaxValue { get; set; }
+    public List<int> IrGpsThreshold { get; set; } = [];
+    public List<int> IrOverheatThreshold { get; set; } = [];
+    public List<int> IrPl1Threshold { get; set; } = [];
+    public List<int> IrReleaseThreshold { get; set; } = [];
+    public List<int> NbPL1LowerBound { get; set; } = [];
+    public int IrCycle { get; set; }
+    public int IrOverheatPl1Reduce { get; set; }
+    public int IrPl1Reduce { get; set; }
+    public int TemperatureThrottlingBalance { get; set; }
+    public int TemperatureThrottlingPerformance { get; set; }
+    public bool PpabOnInPerformanceMode { get; set; }
+    public bool PpabOffWhenIrOverheat { get; set; }
+    [JsonPropertyName("PL4_Threshold")]
+    public int PL4Threshold { get; set; }
+    public PowerControlGpuSettings GpuSettings { get; set; } = new();
+    public SwFanControlPreset SwFanControlCustomDefault { get; set; } = new();
+    public SwFanControlPreset SwFanControlCustomPerformance { get; set; } = new();
+    public SwFanControlPreset SwFanControlCustomFanCurve { get; set; } = new();
+}
+
+public sealed class PowerControlGpuSettings
+{
+    public int UsageThreshold { get; set; }
+    public int DataCount { get; set; }
+    public int UsageCount { get; set; }
+    public int UsageGaming { get; set; }
+    public int UsageVideo { get; set; }
+}
+
+public sealed class SwFanControlPreset
+{
+    public FanTableProfile FanTable { get; set; } = new();
+    public FanCurveBoundary? Boundary { get; set; }
+
+    [JsonPropertyName("Lamda_Increase")]
+    public double LambdaIncrease { get; set; } = 0.1;
+
+    [JsonPropertyName("Lamda_Decrease")]
+    public double LambdaDecrease { get; set; } = 0.1;
+}
+
+public sealed class FanTableProfile
+{
+    [JsonPropertyName("Fan_Table_CPU_Temperature_List")]
+    public List<int> CpuTemperatures { get; set; } = [];
+
+    [JsonPropertyName("Fan_Table_CPU_Fan_Speed_List")]
+    public List<int> CpuFanSpeeds { get; set; } = [];
+
+    [JsonPropertyName("Fan_Table_GPU_Temperature_List")]
+    public List<int> GpuTemperatures { get; set; } = [];
+
+    [JsonPropertyName("Fan_Table_GPU_Fan_Speed_List")]
+    public List<int> GpuFanSpeeds { get; set; } = [];
+
+    [JsonPropertyName("Fan_Table_IR_Temperature_List")]
+    public List<int> IrTemperatures { get; set; } = [];
+
+    [JsonPropertyName("Fan_Table_IR_Fan_Speed_List")]
+    public List<int> IrFanSpeeds { get; set; } = [];
+}
+
+public sealed class FanCurveBoundary
+{
+    [JsonPropertyName("CPU_Fan_Speed_Upper_Bound_List")]
+    public List<int> CpuUpperBounds { get; set; } = [];
+
+    [JsonPropertyName("CPU_Fan_Speed_Lower_Bound_List")]
+    public List<int> CpuLowerBounds { get; set; } = [];
+
+    [JsonPropertyName("GPU_Fan_Speed_Upper_Bound_List")]
+    public List<int> GpuUpperBounds { get; set; } = [];
+
+    [JsonPropertyName("GPU_Fan_Speed_Lower_Bound_List")]
+    public List<int> GpuLowerBounds { get; set; } = [];
+
+    [JsonPropertyName("IR_Fan_Speed_Upper_Bound_List")]
+    public List<int> IrUpperBounds { get; set; } = [];
+
+    [JsonPropertyName("IR_Fan_Speed_Lower_Bound_List")]
+    public List<int> IrLowerBounds { get; set; } = [];
+}

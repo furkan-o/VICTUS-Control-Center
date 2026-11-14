@@ -1,0 +1,943 @@
+using Microsoft.UI.Input;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Navigation;
+using Microsoft.UI.Xaml.Shapes;
+using OmenControlCenter.App.Services;
+using OmenControlCenter.Contracts;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Windows.Foundation;
+using Windows.UI;
+
+namespace OmenControlCenter.App.Views;
+
+public sealed partial class PerformanceControlPage : Page
+{
+    private const double PlotLeft = 58.0;
+    private const double PlotTop = 18.0;
+    private const double PlotRightMargin = 24.0;
+    private const double PlotBottomMargin = 34.0;
+
+    private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+
+    private PowerControlProfile? _roareeProfile;
+    private FanCurveTableDto _curveTable = new();
+    private OmenPowerMode _powerMode = OmenPowerMode.Balanced;
+    private OmenThermalMode _thermalMode = OmenThermalMode.Auto;
+    private FanReferenceTemp _referenceTemp = FanReferenceTemp.Cpu;
+    private bool _dynamicFanCurveEnabled;
+    private int _manualFanPercent = 50;
+
+    private bool _suppressUiEvents;
+    private bool _isDraggingNode;
+    private int _activeNodeIndex = -1;
+    private int _hoveredNodeIndex = -1;
+
+    private double? _liveCpuTempC;
+    private double? _liveGpuTempC;
+    private double? _liveIrTempC;
+    private string _gpuName = "NVIDIA Default";
+
+    public PerformanceControlPage()
+    {
+        InitializeComponent();
+        _refreshTimer.Tick += RefreshTimer_Tick;
+        LoadDefaultProfile();
+    }
+
+    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
+        if (App.CurrentMainWindow is not null)
+        {
+            App.CurrentMainWindow.VisibilityStateChanged += OnWindowVisibilityChanged;
+        }
+        ApplyLocalization();
+
+        await SyncStateFromServiceAsync();
+        await RefreshLiveTelemetryAsync();
+        if (App.CurrentMainWindow?.IsHiddenToTray != true)
+        {
+            _refreshTimer.Start();
+        }
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        _refreshTimer.Stop();
+        AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
+        if (App.CurrentMainWindow is not null)
+        {
+            App.CurrentMainWindow.VisibilityStateChanged -= OnWindowVisibilityChanged;
+        }
+        base.OnNavigatedFrom(e);
+    }
+
+    private void OnWindowVisibilityChanged(bool isVisible)
+    {
+        DispatcherQueue.TryEnqueue(async () =>
+        {
+            if (isVisible)
+            {
+                await RefreshLiveTelemetryAsync();
+                _refreshTimer.Start();
+            }
+            else
+            {
+                _refreshTimer.Stop();
+            }
+        });
+    }
+
+    private void OnPreferencesChanged()
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            ApplyLocalization();
+            RedrawFanCurve();
+            _ = RefreshLiveTelemetryAsync();
+        });
+    }
+
+    private void LoadDefaultProfile()
+    {
+        try
+        {
+            _roareeProfile = OmenDataLoader.LoadRoareeProfile();
+            _curveTable = OmenDataLoader.ToFanCurveTableDto(_roareeProfile.SwFanControlCustomFanCurve);
+        }
+        catch
+        {
+            _curveTable = CreateFallbackCurveTable();
+        }
+    }
+
+    private async Task SyncStateFromServiceAsync()
+    {
+        ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync();
+        if (state is null)
+        {
+            UpdatePowerCardVisuals();
+            UpdateThermalControlVisuals();
+            RedrawFanCurve();
+            return;
+        }
+
+        ApplyServiceState(state);
+    }
+
+    private void ApplyServiceState(ServiceStateDto state)
+    {
+        _suppressUiEvents = true;
+        try
+        {
+            _powerMode = state.PowerMode;
+            _thermalMode = state.ThermalMode;
+            _referenceTemp = state.ReferenceTemp;
+            _dynamicFanCurveEnabled = state.DynamicFanCurveEnabled;
+            _manualFanPercent = Math.Clamp(state.ManualFanPercent, 0, 100);
+
+            DynamicPowerToggle.IsOn = state.DynamicPowerEnabled;
+            AutoEcoBatteryToggle.IsOn = state.AutoEcoOnBattery;
+            AutoPerfGameToggle.IsOn = state.AutoPerformanceOnGame;
+            Win11PowerSyncToggle.IsOn = state.Win11PowerModeSync;
+
+            ManualFanSlider.Value = _manualFanPercent;
+            FanSliderValueText.Text = $"{_manualFanPercent}%";
+            DynamicFanCurveCheckBox.IsChecked = _dynamicFanCurveEnabled;
+
+            if (state.CustomFanCurve.CpuPoints.Count > 0 ||
+                state.CustomFanCurve.GpuPoints.Count > 0 ||
+                state.CustomFanCurve.IrPoints.Count > 0)
+            {
+                _curveTable = CloneCurveTable(state.CustomFanCurve);
+            }
+
+            UpdatePowerCardVisuals();
+            UpdateThermalControlVisuals();
+            RedrawFanCurve();
+        }
+        finally
+        {
+            _suppressUiEvents = false;
+        }
+    }
+
+    private async void RefreshTimer_Tick(object? sender, object e)
+    {
+        await RefreshLiveTelemetryAsync();
+    }
+
+    private async Task RefreshLiveTelemetryAsync()
+    {
+        try
+        {
+            ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync();
+            VitalsSnapshot snapshot = AppServiceLocator.VitalsReader.Sample(state?.CpuTempC);
+
+            _liveCpuTempC = snapshot.CpuTempC;
+            _liveGpuTempC = snapshot.DiscreteGpuTempC;
+            _liveIrTempC = state?.IrTempC;
+            if (!string.IsNullOrWhiteSpace(snapshot.DiscreteGpuName))
+            {
+                _gpuName = snapshot.DiscreteGpuName;
+            }
+
+            bool useF = AppServiceLocator.Preferences.UseFahrenheit;
+            FooterCpuTempValue.Text = _liveCpuTempC.HasValue && _liveCpuTempC.Value > 0
+                ? FormatTemp(_liveCpuTempC.Value, useF)
+                : "--";
+            FooterCpuTempValue.Foreground = _liveCpuTempC.HasValue && _liveCpuTempC.Value > 0
+                ? ResolveTempBrush(_liveCpuTempC.Value, isCpu: true)
+                : ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175));
+
+            FooterGpuTempValue.Text = _liveGpuTempC.HasValue && _liveGpuTempC.Value > 0
+                ? FormatTemp(_liveGpuTempC.Value, useF)
+                : "--";
+            FooterGpuTempValue.Foreground = _liveGpuTempC.HasValue && _liveGpuTempC.Value > 0
+                ? ResolveTempBrush(_liveGpuTempC.Value, isCpu: false, _gpuName)
+                : ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175));
+
+            FooterCpuUtilValue.Text = $"{Math.Clamp(snapshot.CpuUsagePercent, 0, 100):F0}%";
+
+            if (state is not null)
+            {
+                ThermalFanReadoutText.Text = state.CurrentFanRpms.Count > 0
+                    ? $"{MainWindow.Loc("Perf_LiveFans", "Live fans:")} {string.Join(" / ", state.CurrentFanRpms.Select(r => $"{r} RPM"))}"
+                    : MainWindow.Loc("Perf_LiveFansUnknown", "Live fans: -- RPM");
+
+                ServiceStatusBannerText.Text = string.IsNullOrWhiteSpace(state.LastWmiError)
+                    ? MainWindow.Loc("Vitals_ServiceConnected", "Hardware service: connected")
+                    : state.LastWmiError;
+            }
+            else
+            {
+                ThermalFanReadoutText.Text = MainWindow.Loc("Perf_LiveFansUnknown", "Live fans: -- RPM");
+                ServiceStatusBannerText.Text = MainWindow.Loc("Perf_ServiceOffline", "Service offline");
+            }
+
+            if (!_isDraggingNode)
+            {
+                RedrawFanCurve();
+            }
+        }
+        catch
+        {
+            // Keep UI alive if telemetry sampling fails transiently.
+        }
+    }
+
+    private async void PowerModeCard_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string tag)
+        {
+            return;
+        }
+
+        _powerMode = tag switch
+        {
+            "Eco" => OmenPowerMode.Eco,
+            "Performance" => OmenPowerMode.Performance,
+            _ => OmenPowerMode.Balanced
+        };
+
+        UpdatePowerCardVisuals();
+        await SendPowerModeAsync();
+    }
+
+    private async void DynamicPowerToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        await SendPowerModeAsync();
+    }
+
+    private async void AutoPolicyToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        await SendPowerModeAsync();
+    }
+
+    private async Task SendPowerModeAsync()
+    {
+        SetPowerModeRequest req = new()
+        {
+            PowerMode = _powerMode,
+            DynamicPowerEnabled = DynamicPowerToggle.IsOn,
+            AutoEcoOnBattery = AutoEcoBatteryToggle.IsOn,
+            AutoPerformanceOnGame = AutoPerfGameToggle.IsOn,
+            Win11PowerModeSync = Win11PowerSyncToggle.IsOn
+        };
+
+        (bool success, string? error) = await AppServiceLocator.PipeClient.SetPowerModeAsync(req);
+        if (!success && !string.IsNullOrWhiteSpace(error))
+        {
+            ServiceStatusBannerText.Text = error;
+        }
+    }
+
+    private async void ThermalModeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string tag)
+        {
+            return;
+        }
+
+        _thermalMode = tag switch
+        {
+            "Max" => OmenThermalMode.Max,
+            "Manual" => OmenThermalMode.Manual,
+            _ => OmenThermalMode.Auto
+        };
+
+        if (_thermalMode != OmenThermalMode.Manual && _dynamicFanCurveEnabled)
+        {
+            _suppressUiEvents = true;
+            _dynamicFanCurveEnabled = false;
+            DynamicFanCurveCheckBox.IsChecked = false;
+            _suppressUiEvents = false;
+        }
+
+        UpdateThermalControlVisuals();
+        RedrawFanCurve();
+        await SendThermalControlAsync();
+    }
+
+    private void ManualFanSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        _manualFanPercent = (int)Math.Round(e.NewValue);
+        if (FanSliderValueText is not null)
+        {
+            FanSliderValueText.Text = $"{_manualFanPercent}%";
+        }
+    }
+
+    private async void ManualFanSlider_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        _thermalMode = OmenThermalMode.Manual;
+        _dynamicFanCurveEnabled = false;
+        _suppressUiEvents = true;
+        DynamicFanCurveCheckBox.IsChecked = false;
+        _suppressUiEvents = false;
+
+        UpdateThermalControlVisuals();
+        RedrawFanCurve();
+        await SendThermalControlAsync();
+    }
+
+    private async void DynamicFanCurveCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        _dynamicFanCurveEnabled = DynamicFanCurveCheckBox.IsChecked == true;
+        if (_dynamicFanCurveEnabled)
+        {
+            _thermalMode = OmenThermalMode.Manual;
+        }
+
+        UpdateThermalControlVisuals();
+        RedrawFanCurve();
+        await SendThermalControlAsync();
+    }
+
+    private async void ReferenceTempButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string tag)
+        {
+            return;
+        }
+
+        _referenceTemp = tag switch
+        {
+            "Gpu" => FanReferenceTemp.Gpu,
+            "Ir" => FanReferenceTemp.Ir,
+            _ => FanReferenceTemp.Cpu
+        };
+
+        UpdateThermalControlVisuals();
+        RedrawFanCurve();
+        if (_dynamicFanCurveEnabled)
+        {
+            await SendThermalControlAsync();
+        }
+    }
+
+    private async void ResetDefaultButton_Click(object sender, RoutedEventArgs e)
+    {
+        LoadDefaultProfile();
+        _suppressUiEvents = true;
+        _powerMode = OmenPowerMode.Balanced;
+        _thermalMode = OmenThermalMode.Auto;
+        _dynamicFanCurveEnabled = false;
+        _manualFanPercent = 50;
+        ManualFanSlider.Value = 50;
+        FanSliderValueText.Text = "50%";
+        DynamicFanCurveCheckBox.IsChecked = false;
+        _suppressUiEvents = false;
+
+        UpdatePowerCardVisuals();
+        UpdateThermalControlVisuals();
+        RedrawFanCurve();
+
+        (bool success, string? error) = await AppServiceLocator.PipeClient.ResetToDefaultAsync("Performance");
+        if (!success && !string.IsNullOrWhiteSpace(error))
+        {
+            ServiceStatusBannerText.Text = error;
+        }
+        else
+        {
+            await SyncStateFromServiceAsync();
+        }
+    }
+
+    private async Task SendThermalControlAsync()
+    {
+        SetThermalControlRequest req = new()
+        {
+            ThermalMode = _thermalMode,
+            ManualFanPercent = _manualFanPercent,
+            DynamicFanCurveEnabled = _dynamicFanCurveEnabled,
+            ReferenceTemp = _referenceTemp,
+            CustomFanCurve = CloneCurveTable(_curveTable)
+        };
+
+        (bool success, string? error) = await AppServiceLocator.PipeClient.SetThermalControlAsync(req);
+        if (!success && !string.IsNullOrWhiteSpace(error))
+        {
+            ServiceStatusBannerText.Text = error;
+        }
+    }
+
+    private void FanCurveCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => RedrawFanCurve();
+
+    private void FanCurveCanvas_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        List<FanCurvePointDto> points = GetActiveCurvePoints();
+        if (points.Count == 0 || FanCurveCanvas.ActualWidth <= PlotLeft + PlotRightMargin)
+        {
+            return;
+        }
+
+        PointerPoint ptr = e.GetCurrentPoint(FanCurveCanvas);
+        if (!ptr.Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        Point pos = ptr.Position;
+        int closestIdx = FindClosestPointIndex(points, pos);
+        if (closestIdx < 0)
+        {
+            return;
+        }
+
+        _isDraggingNode = true;
+        _activeNodeIndex = closestIdx;
+        _hoveredNodeIndex = closestIdx;
+        FanCurveCanvas.CapturePointer(e.Pointer);
+
+        // Immediately ensure Manual + Dynamic fan curve is enabled when user edits the graph.
+        if (_thermalMode != OmenThermalMode.Manual || !_dynamicFanCurveEnabled)
+        {
+            _suppressUiEvents = true;
+            _thermalMode = OmenThermalMode.Manual;
+            _dynamicFanCurveEnabled = true;
+            DynamicFanCurveCheckBox.IsChecked = true;
+            _suppressUiEvents = false;
+            UpdateThermalControlVisuals();
+        }
+
+        UpdateNodeFromPointerY(points, _activeNodeIndex, pos.Y);
+        RedrawFanCurve();
+    }
+
+    private void FanCurveCanvas_PointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        List<FanCurvePointDto> points = GetActiveCurvePoints();
+        if (points.Count == 0)
+        {
+            return;
+        }
+
+        Point pos = e.GetCurrentPoint(FanCurveCanvas).Position;
+        if (_isDraggingNode && _activeNodeIndex >= 0 && _activeNodeIndex < points.Count)
+        {
+            UpdateNodeFromPointerY(points, _activeNodeIndex, pos.Y);
+            RedrawFanCurve();
+            return;
+        }
+
+        int hover = FindClosestPointIndex(points, pos, maxDistancePx: 20.0);
+        if (hover != _hoveredNodeIndex)
+        {
+            _hoveredNodeIndex = hover;
+            RedrawFanCurve();
+        }
+    }
+
+    private async void FanCurveCanvas_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_isDraggingNode)
+        {
+            return;
+        }
+
+        _isDraggingNode = false;
+        _activeNodeIndex = -1;
+        FanCurveCanvas.ReleasePointerCaptures();
+        RedrawFanCurve();
+        await SendThermalControlAsync();
+    }
+
+    private void FanCurveCanvas_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_isDraggingNode && _hoveredNodeIndex != -1)
+        {
+            _hoveredNodeIndex = -1;
+            HoveredNodeInfoText.Text = string.Empty;
+            RedrawFanCurve();
+        }
+    }
+
+    private void UpdateNodeFromPointerY(List<FanCurvePointDto> points, int index, double pointerY)
+    {
+        (int minKrpm, int maxKrpm) = GetPointBounds(index, points.Count);
+        (int axisMinKrpm, int axisMaxKrpm) = GetCurveAxisKrpmRange();
+
+        double plotHeight = Math.Max(40, FanCurveCanvas.ActualHeight - PlotTop - PlotBottomMargin);
+        double normalized = 1.0 - Math.Clamp((pointerY - PlotTop) / plotHeight, 0.0, 1.0);
+        int rawKrpm = (int)Math.Round(axisMinKrpm + normalized * (axisMaxKrpm - axisMinKrpm));
+        int clamped = Math.Clamp(rawKrpm, minKrpm, maxKrpm);
+
+        points[index] = new FanCurvePointDto(points[index].TemperatureC, clamped);
+    }
+
+    private int FindClosestPointIndex(List<FanCurvePointDto> points, Point pos, double maxDistancePx = 9999.0)
+    {
+        (int minTemp, int maxTemp) = GetCurveTempRange(points);
+        (int minKrpm, int maxKrpm) = GetCurveAxisKrpmRange();
+
+        int bestIdx = -1;
+        double bestDist = double.MaxValue;
+
+        for (int i = 0; i < points.Count; i++)
+        {
+            Point nodePos = CurvePointToCanvas(points[i], minTemp, maxTemp, minKrpm, maxKrpm);
+            double dx = nodePos.X - pos.X;
+            double dy = nodePos.Y - pos.Y;
+            double dist = Math.Sqrt(dx * dx + dy * dy);
+            if (dist < bestDist && dist <= maxDistancePx)
+            {
+                bestDist = dist;
+                bestIdx = i;
+            }
+        }
+
+        return bestIdx;
+    }
+
+    private void RedrawFanCurve()
+    {
+        if (FanCurveCanvas is null)
+        {
+            return;
+        }
+
+        double width = FanCurveCanvas.ActualWidth;
+        double height = FanCurveCanvas.ActualHeight;
+        if (width < PlotLeft + PlotRightMargin + 40 || height < PlotTop + PlotBottomMargin + 40)
+        {
+            return;
+        }
+
+        FanCurveCanvas.Children.Clear();
+
+        List<FanCurvePointDto> points = GetActiveCurvePoints();
+        if (points.Count == 0)
+        {
+            return;
+        }
+
+        (int minTemp, int maxTemp) = GetCurveTempRange(points);
+        (int minKrpm, int maxKrpm) = GetCurveAxisKrpmRange();
+
+        double plotWidth = width - PlotLeft - PlotRightMargin;
+        double plotHeight = height - PlotTop - PlotBottomMargin;
+
+        Brush gridBrush = ResolveBrush("OmenGridLineBrush", Color.FromArgb(40, 255, 255, 255));
+        Brush mutedTextBrush = ResolveBrush("OmenMutedTextBrush", Color.FromArgb(255, 130, 130, 148));
+        Brush accentBrush = ResolveBrush("OmenAccentSolidBrush", Color.FromArgb(255, 229, 36, 59));
+        Brush secondaryBrush = ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 170, 170, 185));
+
+        // Horizontal grid + Y-axis labels (Min .. Max krpm)
+        const int yTicks = 4;
+        for (int t = 0; t <= yTicks; t++)
+        {
+            double frac = t / (double)yTicks;
+            double y = PlotTop + plotHeight * (1.0 - frac);
+            double krpmVal = (minKrpm + (maxKrpm - minKrpm) * frac) / 10.0;
+
+            Line hLine = new()
+            {
+                X1 = PlotLeft,
+                Y1 = y,
+                X2 = PlotLeft + plotWidth,
+                Y2 = y,
+                Stroke = gridBrush,
+                StrokeThickness = 1
+            };
+            FanCurveCanvas.Children.Add(hLine);
+
+            string yText = t == 0
+                ? $"Min ({krpmVal:F1})"
+                : t == yTicks
+                    ? $"{MainWindow.Loc("Thermal_Max", "Max")} ({krpmVal:F1})"
+                    : $"{krpmVal:F1}k";
+
+            TextBlock label = new()
+            {
+                Text = yText,
+                FontSize = 10,
+                Foreground = mutedTextBrush
+            };
+            Canvas.SetLeft(label, 2);
+            Canvas.SetTop(label, y - 7);
+            FanCurveCanvas.Children.Add(label);
+        }
+
+        // Vertical grid + X-axis temperature labels
+        bool useF = AppServiceLocator.Preferences.UseFahrenheit;
+        foreach (FanCurvePointDto pt in points)
+        {
+            Point canvasPt = CurvePointToCanvas(pt, minTemp, maxTemp, minKrpm, maxKrpm);
+            Line vLine = new()
+            {
+                X1 = canvasPt.X,
+                Y1 = PlotTop,
+                X2 = canvasPt.X,
+                Y2 = PlotTop + plotHeight,
+                Stroke = gridBrush,
+                StrokeThickness = 1
+            };
+            FanCurveCanvas.Children.Add(vLine);
+
+            string xText = useF
+                ? $"{Math.Round((pt.TemperatureC * 9.0 / 5.0) + 32.0):F0}°F"
+                : $"{pt.TemperatureC}°C";
+
+            TextBlock xLabel = new()
+            {
+                Text = xText,
+                FontSize = 10,
+                Foreground = mutedTextBrush
+            };
+            Canvas.SetLeft(xLabel, canvasPt.X - 14);
+            Canvas.SetTop(xLabel, PlotTop + plotHeight + 8);
+            FanCurveCanvas.Children.Add(xLabel);
+        }
+
+        // Lower/Upper Safe Boundary Shading from Roaree JSON
+        Polygon boundPoly = new()
+        {
+            Fill = new SolidColorBrush(Color.FromArgb(24, 229, 36, 59))
+        };
+        for (int i = 0; i < points.Count; i++)
+        {
+            (_, int upper) = GetPointBounds(i, points.Count);
+            Point topPt = CurvePointToCanvas(new FanCurvePointDto(points[i].TemperatureC, upper), minTemp, maxTemp, minKrpm, maxKrpm);
+            boundPoly.Points.Add(topPt);
+        }
+        for (int i = points.Count - 1; i >= 0; i--)
+        {
+            (int lower, _) = GetPointBounds(i, points.Count);
+            Point botPt = CurvePointToCanvas(new FanCurvePointDto(points[i].TemperatureC, lower), minTemp, maxTemp, minKrpm, maxKrpm);
+            boundPoly.Points.Add(botPt);
+        }
+        FanCurveCanvas.Children.Add(boundPoly);
+
+        // Live Reference Temperature Vertical Marker
+        double? liveTemp = _referenceTemp switch
+        {
+            FanReferenceTemp.Gpu => _liveGpuTempC,
+            FanReferenceTemp.Ir => _liveIrTempC,
+            _ => _liveCpuTempC
+        };
+        if (liveTemp.HasValue && liveTemp.Value > 0)
+        {
+            double clampedTemp = Math.Clamp(liveTemp.Value, minTemp, maxTemp);
+            double xTemp = PlotLeft + ((clampedTemp - minTemp) / Math.Max(1, maxTemp - minTemp)) * plotWidth;
+            Line tempLine = new()
+            {
+                X1 = xTemp,
+                Y1 = PlotTop,
+                X2 = xTemp,
+                Y2 = PlotTop + plotHeight,
+                Stroke = ResolveBrush("OmenStatusNormalBrush", Color.FromArgb(255, 61, 213, 152)),
+                StrokeThickness = 1.5,
+                StrokeDashArray = new DoubleCollection { 4, 3 }
+            };
+            FanCurveCanvas.Children.Add(tempLine);
+        }
+
+        // Main Fan Curve Polyline
+        Polyline curveLine = new()
+        {
+            Stroke = _dynamicFanCurveEnabled ? accentBrush : secondaryBrush,
+            StrokeThickness = 2.5
+        };
+
+        for (int i = 0; i < points.Count; i++)
+        {
+            curveLine.Points.Add(CurvePointToCanvas(points[i], minTemp, maxTemp, minKrpm, maxKrpm));
+        }
+        FanCurveCanvas.Children.Add(curveLine);
+
+        // Interactive Node Handles
+        for (int i = 0; i < points.Count; i++)
+        {
+            Point nodePos = CurvePointToCanvas(points[i], minTemp, maxTemp, minKrpm, maxKrpm);
+            bool isHighlighted = i == _activeNodeIndex || i == _hoveredNodeIndex;
+            double radius = isHighlighted ? 7.0 : 5.5;
+
+            Ellipse dot = new()
+            {
+                Width = radius * 2,
+                Height = radius * 2,
+                Fill = _dynamicFanCurveEnabled ? accentBrush : secondaryBrush,
+                Stroke = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)),
+                StrokeThickness = isHighlighted ? 2.5 : 1.5
+            };
+            Canvas.SetLeft(dot, nodePos.X - radius);
+            Canvas.SetTop(dot, nodePos.Y - radius);
+            FanCurveCanvas.Children.Add(dot);
+
+            if (isHighlighted)
+            {
+                HoveredNodeInfoText.Text = $"{FormatTemp(points[i].TemperatureC, useF)} → {points[i].SpeedKrpm * 100} RPM ({points[i].SpeedKrpm / 10.0:F1} krpm)";
+            }
+        }
+    }
+
+    private Point CurvePointToCanvas(FanCurvePointDto pt, int minTemp, int maxTemp, int minKrpm, int maxKrpm)
+    {
+        double plotWidth = Math.Max(40, FanCurveCanvas.ActualWidth - PlotLeft - PlotRightMargin);
+        double plotHeight = Math.Max(40, FanCurveCanvas.ActualHeight - PlotTop - PlotBottomMargin);
+
+        double xFrac = (pt.TemperatureC - minTemp) / (double)Math.Max(1, maxTemp - minTemp);
+        double yFrac = (pt.SpeedKrpm - minKrpm) / (double)Math.Max(1, maxKrpm - minKrpm);
+
+        return new Point(
+            PlotLeft + Math.Clamp(xFrac, 0, 1) * plotWidth,
+            PlotTop + (1.0 - Math.Clamp(yFrac, 0, 1)) * plotHeight);
+    }
+
+    private List<FanCurvePointDto> GetActiveCurvePoints() => _referenceTemp switch
+    {
+        FanReferenceTemp.Gpu => _curveTable.GpuPoints,
+        FanReferenceTemp.Ir => _curveTable.IrPoints,
+        _ => _curveTable.CpuPoints
+    };
+
+    private (int MinTemp, int MaxTemp) GetCurveTempRange(List<FanCurvePointDto> points)
+    {
+        if (points.Count >= 2)
+        {
+            return (points[0].TemperatureC, points[^1].TemperatureC);
+        }
+
+        return _referenceTemp == FanReferenceTemp.Ir ? (40, 55) : (50, 90);
+    }
+
+    private (int MinKrpm, int MaxKrpm) GetCurveAxisKrpmRange() =>
+        _referenceTemp == FanReferenceTemp.Ir ? (0, 58) : (18, 58);
+
+    private (int MinKrpm, int MaxKrpm) GetPointBounds(int index, int count)
+    {
+        FanCurveBoundary? boundary = _roareeProfile?.SwFanControlCustomFanCurve.Boundary;
+        if (boundary is not null)
+        {
+            (List<int> lowerList, List<int> upperList) = _referenceTemp switch
+            {
+                FanReferenceTemp.Gpu => (boundary.GpuLowerBounds, boundary.GpuUpperBounds),
+                FanReferenceTemp.Ir => (boundary.IrLowerBounds, boundary.IrUpperBounds),
+                _ => (boundary.CpuLowerBounds, boundary.CpuUpperBounds)
+            };
+
+            if (index >= 0 && index < lowerList.Count && index < upperList.Count)
+            {
+                return (lowerList[index], upperList[index]);
+            }
+        }
+
+        return _referenceTemp == FanReferenceTemp.Ir ? (0, 58) : (18, 58);
+    }
+
+    private void UpdatePowerCardVisuals()
+    {
+        Brush accent = ResolveBrush("OmenAccentSolidBrush", Color.FromArgb(255, 229, 36, 59));
+        Brush normalBorder = ResolveBrush("OmenCardBorderBrush", Color.FromArgb(255, 42, 42, 54));
+
+        EcoModeCardButton.BorderBrush = _powerMode == OmenPowerMode.Eco ? accent : normalBorder;
+        BalancedModeCardButton.BorderBrush = _powerMode == OmenPowerMode.Balanced ? accent : normalBorder;
+        PerformanceModeCardButton.BorderBrush = _powerMode == OmenPowerMode.Performance ? accent : normalBorder;
+    }
+
+    private void UpdateThermalControlVisuals()
+    {
+        ApplySegmentState(ThermalMaxButton, _thermalMode == OmenThermalMode.Max);
+        ApplySegmentState(ThermalAutoButton, _thermalMode == OmenThermalMode.Auto);
+        ApplySegmentState(ThermalManualButton, _thermalMode == OmenThermalMode.Manual);
+
+        ApplySegmentState(RefCpuButton, _referenceTemp == FanReferenceTemp.Cpu);
+        ApplySegmentState(RefGpuButton, _referenceTemp == FanReferenceTemp.Gpu);
+        ApplySegmentState(RefIrButton, _referenceTemp == FanReferenceTemp.Ir);
+
+        ManualFanSlider.IsEnabled = !_dynamicFanCurveEnabled;
+    }
+
+    private static void ApplySegmentState(Button button, bool isActive)
+    {
+        if (isActive)
+        {
+            button.Background = ResolveBrush("OmenAccentSolidBrush", Color.FromArgb(255, 229, 36, 59));
+            button.Foreground = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255));
+        }
+        else
+        {
+            button.Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
+            button.Foreground = ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175));
+        }
+    }
+
+    private void ApplyLocalization()
+    {
+        PageTitleText.Text = MainWindow.Loc("Nav_PerformanceControl", "Performance Control");
+        PageSubtitleText.Text = MainWindow.Loc("Perf_Subtitle", "Power modes, dynamic power & custom thermal fan curves");
+        PowerModeSectionTitle.Text = MainWindow.Loc("Perf_PowerModeUpper", "POWER MODE");
+
+        string dynLabel = MainWindow.Loc("Perf_DynamicPower", "OMEN Dynamic Power");
+        DynamicPowerToggle.OnContent = dynLabel;
+        DynamicPowerToggle.OffContent = dynLabel;
+
+        AutoPowerSettingsButton.Content = MainWindow.Loc("Perf_AutoPowerSettings", "Auto Power Mode Settings");
+        FlyoutTitleText.Text = MainWindow.Loc("Perf_AutoPowerSettings", "Auto Power Mode Settings");
+        AutoEcoBatteryToggle.Header = MainWindow.Loc("Perf_AutoEcoBattery", "Auto ECO on Battery");
+        AutoPerfGameToggle.Header = MainWindow.Loc("Perf_AutoPerfGame", "Auto Performance on Game Launch");
+        Win11PowerSyncToggle.Header = MainWindow.Loc("Perf_Win11Sync", "Sync Windows 11 Power Mode");
+
+        EcoCardTitleText.Text = MainWindow.Loc("Mode_Eco_Upper", "ECO");
+        EcoCardDescText.Text = MainWindow.Loc("Perf_EcoDesc", "Prioritizes battery life, quiet acoustics and low power draw.");
+        BalancedCardTitleText.Text = MainWindow.Loc("Mode_Balanced_Upper", "BALANCED");
+        BalancedCardDescText.Text = MainWindow.Loc("Perf_BalancedDesc", "Balances thermal headroom (55W PL1 / 90°C) with acoustic comfort.");
+        PerformanceCardTitleText.Text = MainWindow.Loc("Mode_Performance_Upper", "PERFORMANCE");
+        PerformanceCardDescText.Text = MainWindow.Loc("Perf_PerformanceDesc", "Unlocks maximum CPU/GPU boost (up to 90W PL1 / 95°C) for gaming.");
+
+        ThermalControlTitle.Text = MainWindow.Loc("Perf_ThermalControlUpper", "THERMAL CONTROL");
+        ThermalMaxButton.Content = MainWindow.Loc("Thermal_Max_Upper", "MAX");
+        ThermalAutoButton.Content = MainWindow.Loc("Thermal_Auto_Upper", "AUTO");
+        ThermalManualButton.Content = MainWindow.Loc("Thermal_Manual_Upper", "MANUAL");
+        ResetDefaultButton.Content = MainWindow.Loc("Common_ResetDefault", "Reset to default");
+
+        SystemFanSliderLabel.Text = MainWindow.Loc("Perf_SystemFanRpm", "System fan (RPM)");
+        FanLowLabelText.Text = MainWindow.Loc("Common_Low", "LOW");
+        FanHighLabelText.Text = MainWindow.Loc("Common_High", "HIGH");
+        DynamicFanCurveCheckBox.Content = MainWindow.Loc("Perf_DynamicFanCurve", "Dynamic fan curve");
+        ReferenceTempLabelText.Text = MainWindow.Loc("Perf_ReferenceTemp", "Reference Temp");
+        CurveInstructionText.Text = MainWindow.Loc("Perf_CurveHint", "Click or drag nodes on the curve to customize fan speed (krpm) across temperatures.");
+
+        FooterCpuTempLabel.Text = MainWindow.Loc("Perf_FooterCpuTemp", "CPU Temp:");
+        FooterGpuTempLabel.Text = MainWindow.Loc("Perf_FooterGpuTemp", "GPU Temp:");
+        FooterCpuUtilLabel.Text = MainWindow.Loc("Perf_FooterCpuUtil", "CPU Utilization:");
+    }
+
+    private static FanCurveTableDto CloneCurveTable(FanCurveTableDto source) => new()
+    {
+        CpuPoints = source.CpuPoints.Select(p => new FanCurvePointDto(p.TemperatureC, p.SpeedKrpm)).ToList(),
+        GpuPoints = source.GpuPoints.Select(p => new FanCurvePointDto(p.TemperatureC, p.SpeedKrpm)).ToList(),
+        IrPoints = source.IrPoints.Select(p => new FanCurvePointDto(p.TemperatureC, p.SpeedKrpm)).ToList()
+    };
+
+    private static FanCurveTableDto CreateFallbackCurveTable() => new()
+    {
+        CpuPoints =
+        [
+            new(50, 18), new(55, 22), new(60, 23), new(65, 25),
+            new(70, 28), new(75, 32), new(80, 34), new(85, 37), new(90, 39)
+        ],
+        GpuPoints =
+        [
+            new(50, 18), new(55, 22), new(60, 23), new(65, 25),
+            new(70, 28), new(75, 32), new(80, 34), new(85, 37), new(90, 39)
+        ],
+        IrPoints = [new(40, 0), new(55, 39)]
+    };
+
+    private static string FormatTemp(double tempC, bool useFahrenheit)
+    {
+        if (useFahrenheit)
+        {
+            return $"{(tempC * 9.0 / 5.0) + 32.0:F0}°F";
+        }
+
+        return $"{tempC:F0}°C";
+    }
+
+    private static Brush ResolveTempBrush(double tempC, bool isCpu, string gpuName = "")
+    {
+        double warn = 85;
+        double hot = 95;
+        if (!isCpu)
+        {
+            GpuThermalThreshold? threshold = OmenDataLoader.GetGpuThreshold(
+                string.IsNullOrWhiteSpace(gpuName) ? "NVIDIA Default" : gpuName);
+            if (threshold is not null)
+            {
+                warn = threshold.Normal;
+                hot = threshold.Warning;
+            }
+        }
+
+        if (tempC >= hot)
+        {
+            return ResolveBrush("OmenStatusHotBrush", Color.FromArgb(255, 255, 77, 79));
+        }
+
+        if (tempC >= warn)
+        {
+            return ResolveBrush("OmenStatusWarningBrush", Color.FromArgb(255, 245, 166, 35));
+        }
+
+        return ResolveBrush("OmenStatusNormalBrush", Color.FromArgb(255, 61, 213, 152));
+    }
+
+    private static Brush ResolveBrush(string key, Color fallback)
+    {
+        if (Application.Current.Resources.TryGetValue(key, out object? res) && res is Brush brush)
+        {
+            return brush;
+        }
+
+        return new SolidColorBrush(fallback);
+    }
+}

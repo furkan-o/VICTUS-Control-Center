@@ -1,0 +1,54 @@
+[
+  {
+    "PeripheralType": "Mouse",
+    "button": "BUY NOW",
+    "buttonUrl": "https://pcb.inc.hp.com/webapp/#/us-en/contents/31344366?type=T&hierarchy=F&status=L",
+    "Description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Mauris vel scelerisque odio, at rutrum.",
+    "Model": "GX345",
+    "url": "http://product-images.www8-hp.com/digmedialib/prodimg/lowres/c06583414.png",
+    "ReasonDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aliquam pulvinar tellus non ex imperdiet volutpat. Donec in aliquam ex. Mauris.",
+    "ReasonImageUrl": "https://cdn.zeebiz.com/sites/default/files/styles/zeebiz_850x478/public/2021/02/05/140657-6.png?itok=4p8cd-5P&c=dd81d9cf1a19dd64b9bdb91586d6a947",
+    "ReasonTitle": "RECOMMENDED",
+    "ReasonTemplate": "Landscape",
+    "Title": "OMEN Gaming Mouse"
+  },
+  {
+    "PeripheralType" : "Keyboard",
+    "button" : "BUY NOW",
+    "buttonUrl": "https://pcb.inc.hp.com/webapp/#/us-en/contents/31344366?type=T&hierarchy=F&status=L",
+    "Description": "Lorem ipsum dolor sit amet, mauris vel scelerisque odio, at rutrum.",
+    "Model" : "GX345",
+    "url" : "http://product-images.www8-hp.com/digmedialib/prodimg/lowres/c06583414.png",
+    "ReasonDescription" : "Command a flawless symphony of keystrokes, with a mechanical keyboard crafted for high-caliber competition. Anti-ghosting with N-key rollover and ultra-responsive, CHERRY MX Red mechanical switches deliver the agility you need to maneuver ahead of the competition.",
+    "ReasonImageUrl" : "",
+    "ReasonTitle": "BEST SELLER",
+    "ReasonTemplate": "Text",
+    "Title" : "OMEN by HP Encoder Keyboard"
+  },
+  {
+    "PeripheralType": "Headset",
+    "button": "SHOP",
+    "buttonUrl": "https://pcb.inc.hp.com/webapp/#/us-en/contents/31344366?type=T&hierarchy=F&status=L",
+    "Description": "Consectetur adipiscing elit. Mauris vel scelerisque odio, at rutrum.",
+    "Model": "GX345",
+    "url": "https://mk0yesportsasia5hoov.kinstacdn.com/wp-content/uploads/2021/05/Kingston-HyperX-Cloud-Alpha.jpg",
+    "ReasonDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aliquam pulvinar tellus non ex imperdiet volutpat. Donec in aliquam ex. Mauris.",
+    "ReasonImageUrl": "https://cdn.zeebiz.com/sites/default/files/styles/zeebiz_850x478/public/2021/02/05/140657-6.png?itok=4p8cd-5P&c=dd81d9cf1a19dd64b9bdb91586d6a947",
+    "ReasonTitle": "Esthetics",
+    "ReasonTemplate": "Portrait",
+    "Title": "HyperX Cloud Alpha Gaming Headset"
+  },
+  {
+    "PeripheralType": "Monitor",
+    "button": "Shop",
+    "buttonUrl": "https://pcb.inc.hp.com/webapp/#/us-en/contents/31344366?type=T&hierarchy=F&status=L",
+    "Description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Mauris vel scelerisque odio, at rutrum.",
+    "Model": "GX345",
+    "url ": "http://product-images.www8-hp.com/digmedialib/prodimg/lowres/c06583414.png",
+    "ReasonDescription": "Aliquam pulvinar tellus non ex imperdiet volutpat. Donec in aliquam ex. Mauris.",
+    "ReasonImageUrl": "https://cdn.zeebiz.com/sites/default/files/styles/zeebiz_850x478/public/2021/02/05/140657-6.png?itok=4p8cd-5P&c=dd81d9cf1a19dd64b9bdb91586d6a947",
+    "ReasonTitle": "Esthetics",
+    "ReasonTemplate": "Landscape",
+    "Title": "OMEN X27 Monitor"
+  }
+]

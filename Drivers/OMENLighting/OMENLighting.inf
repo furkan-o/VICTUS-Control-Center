@@ -1,0 +1,96 @@
+;/*++
+;
+;Copyright (c) Microsoft Corporation All rights Reserved
+;
+;Module Name:
+;
+;    OMENLighting.inf
+;
+;Abstract:
+;    INF file for installing HID Injector minidriver
+;
+;--*/
+[Version]
+Signature="$WINDOWS NT$"
+Class=HIDClass
+ClassGuid={745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider=%ProviderString%
+DriverVer = 04/12/2026,18.39.5.0
+CatalogFile=OMENLighting.cat
+PnpLockdown=1
+
+; ================= Class section =====================
+
+;[ClassInstall32]
+;Addreg=OMENLightingClassReg
+
+;[OMENLightingClassReg]
+;HKR,,,0,%ClassName%
+;HKR,,Icon,,-5
+;HKR,,DeviceCharacteristics,0x10001,0x100 
+;HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;WD)"
+
+; ================= Device section =====================
+
+[Manufacturer]
+%ManufacturerString%=Microsoft,NTamd64.6.1
+
+; Works on Win7 and later because we use inbox HID-KMDF mapper
+[Microsoft.NTamd64.6.1]
+%DeviceDesc%=OMENLighting, root\OMENLighting
+
+[OMENLighting.NT]
+CopyFiles=KMDriverCopy
+
+[OMENLighting.NT.hw]
+AddReg=OMENLighting_AddReg
+
+[OMENLighting.NT.Services]
+AddService=OMENLighting,0x2,OMENLighting_Service_Inst ;flag 0x2 sets this as the service for the device
+
+[OMENLighting_AddReg]
+HKR,,"LowerFilters",0x00010000,"vhf"
+
+[OMENLighting_Service_Inst]
+DisplayName    = %ServiceDesc%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 1
+ServiceBinary  = %12%\OMENLighting.sys
+
+[OMENLighting.NT.Wdf]
+KmdfService=OMENLighting, OMENLighting_wdfsect
+
+[OMENLighting_wdfsect]
+KmdfLibraryVersion=1.15
+
+; ================= create device node ==============
+[DeviceInstall32]
+AddDevice = ROOT\OMENLighting\0,,OMENLighting_RootDevice_Inst
+
+[OMENLighting_RootDevice_Inst]
+HardwareIds = ROOT\OMENLighting
+
+; ================= copy files =====================
+
+[KMDriverCopy]
+OMENLighting.sys
+
+[SourceDisksNames]
+1=%DiskDesc%,,,
+
+[SourceDisksFiles]
+OMENLighting.sys=1
+
+[DestinationDirs]
+KMDriverCopy=12
+
+;---------------------------------------------------------------;
+
+[Strings]
+ProviderString		= "HP"
+ManufacturerString	= "HP Inc."
+ClassName			= "OMEN Lighting Class"
+DeviceDesc			= "HyperX Lighting"
+ServiceDesc			= "OMEN Lighting Service"
+DiskDesc			= "OMEN Lighting Installation Disk"

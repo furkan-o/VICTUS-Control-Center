@@ -1,0 +1,982 @@
+using System.Globalization;
+using System.IO;
+using System.Text.Json;
+using Microsoft.UI.Xaml;
+
+namespace OmenControlCenter.App.Services;
+
+/// <summary>
+/// Persists user preferences and provides instant runtime theme and EN/TR localization updates.
+/// </summary>
+public sealed class AppPreferencesService
+{
+    private sealed class PreferencesData
+    {
+        public string ThemeMode { get; set; } = "Dark";
+        public string LanguageCode { get; set; } = "en-US";
+        public bool UseFahrenheit { get; set; }
+        public bool ShowTrayIcon { get; set; } = true;
+        public bool MinimizeToTrayOnExit { get; set; } = true;
+        public string LightStudioTargetPath { get; set; } = DefaultTargetPath;
+        public string LightStudioHardlinkPath { get; set; } = DefaultHardlinkPath;
+    }
+
+    private const string DefaultTargetPath = @"C:\Program Files\WindowsApps\AD2F1837.OMENLightStudio_1.0.0.0_x64__v10z8vjag6ke6\LightStudio-ui\LightStudio-ui.exe";
+
+    private static readonly string DefaultHardlinkPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "OmenControlCenter",
+        "Links",
+        "LightStudio-ui.exe");
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    private readonly string _settingsFilePath;
+    private PreferencesData _data;
+
+    public event Action? PreferencesChanged;
+
+    public AppPreferencesService()
+    {
+        _settingsFilePath = ResolveSettingsPath();
+        _data = LoadFromDisk();
+        ApplyCulture(_data.LanguageCode);
+    }
+
+    public string ThemeMode
+    {
+        get => _data.ThemeMode;
+        set
+        {
+            string normalized = value is "Light" or "System" ? value : "Dark";
+            if (_data.ThemeMode != normalized)
+            {
+                _data.ThemeMode = normalized;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public string LanguageCode
+    {
+        get => _data.LanguageCode;
+        set => SetLanguage(value);
+    }
+
+    public bool UseFahrenheit
+    {
+        get => _data.UseFahrenheit;
+        set
+        {
+            if (_data.UseFahrenheit != value)
+            {
+                _data.UseFahrenheit = value;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public bool ShowTrayIcon
+    {
+        get => _data.ShowTrayIcon;
+        set
+        {
+            if (_data.ShowTrayIcon != value)
+            {
+                _data.ShowTrayIcon = value;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public bool MinimizeToTrayOnExit
+    {
+        get => _data.MinimizeToTrayOnExit;
+        set
+        {
+            if (_data.MinimizeToTrayOnExit != value)
+            {
+                _data.MinimizeToTrayOnExit = value;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public string LightStudioTargetPath
+    {
+        get => _data.LightStudioTargetPath;
+        set
+        {
+            string val = value?.Trim() ?? string.Empty;
+            if (_data.LightStudioTargetPath != val)
+            {
+                _data.LightStudioTargetPath = val;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public string LightStudioHardlinkPath
+    {
+        get => _data.LightStudioHardlinkPath;
+        set
+        {
+            string val = value?.Trim() ?? string.Empty;
+            if (_data.LightStudioHardlinkPath != val)
+            {
+                _data.LightStudioHardlinkPath = val;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public void ApplyTheme(FrameworkElement root)
+    {
+        if (root is null)
+        {
+            return;
+        }
+
+        root.RequestedTheme = _data.ThemeMode switch
+        {
+            "Light" => ElementTheme.Light,
+            "System" => ElementTheme.Default,
+            _ => ElementTheme.Dark
+        };
+    }
+
+    public void SetLanguage(string cultureCode)
+    {
+        string normalized = string.Equals(cultureCode, "tr-TR", StringComparison.OrdinalIgnoreCase)
+            ? "tr-TR"
+            : "en-US";
+
+        bool changed = !string.Equals(_data.LanguageCode, normalized, StringComparison.OrdinalIgnoreCase);
+        _data.LanguageCode = normalized;
+        ApplyCulture(normalized);
+
+        if (changed)
+        {
+            Save();
+            PreferencesChanged?.Invoke();
+        }
+    }
+
+    public string GetString(string key)
+    {
+        var dict = string.Equals(_data.LanguageCode, "tr-TR", StringComparison.OrdinalIgnoreCase)
+            ? TurkishStrings
+            : EnglishStrings;
+
+        if (dict.TryGetValue(key, out string? value))
+        {
+            return value;
+        }
+
+        return EnglishStrings.TryGetValue(key, out string? fallback) ? fallback : key;
+    }
+
+    public double ConvertTemp(double celsius)
+        => _data.UseFahrenheit ? (celsius * 9.0 / 5.0) + 32.0 : celsius;
+
+    public string FormatTemp(double? celsius)
+    {
+        if (!celsius.HasValue || double.IsNaN(celsius.Value))
+        {
+            return "--";
+        }
+
+        string unit = _data.UseFahrenheit ? "°F" : "°C";
+        return $"{Math.Round(ConvertTemp(celsius.Value)):0}{unit}";
+    }
+
+    private static void ApplyCulture(string cultureCode)
+    {
+        try
+        {
+            var culture = new CultureInfo(cultureCode);
+            CultureInfo.DefaultThreadCurrentCulture = culture;
+            CultureInfo.DefaultThreadCurrentUICulture = culture;
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = culture;
+        }
+        catch
+        {
+            // Ignore invalid culture setup on stripped hosts.
+        }
+
+        try
+        {
+            Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = cultureCode;
+        }
+        catch
+        {
+            // Throws when running unpackaged; in-memory dictionary handles instant switching.
+        }
+    }
+
+    private static string ResolveSettingsPath()
+    {
+        try
+        {
+            var localFolder = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+            return Path.Combine(localFolder, "prefs.json");
+        }
+        catch
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "OmenControlCenter");
+            Directory.CreateDirectory(dir);
+            return Path.Combine(dir, "prefs.json");
+        }
+    }
+
+    private PreferencesData LoadFromDisk()
+    {
+        try
+        {
+            if (File.Exists(_settingsFilePath))
+            {
+                string json = File.ReadAllText(_settingsFilePath);
+                var parsed = JsonSerializer.Deserialize<PreferencesData>(json, JsonOptions);
+                if (parsed is not null)
+                {
+                    if (string.IsNullOrWhiteSpace(parsed.LightStudioTargetPath))
+                    {
+                        parsed.LightStudioTargetPath = DefaultTargetPath;
+                    }
+                    if (string.IsNullOrWhiteSpace(parsed.LightStudioHardlinkPath))
+                    {
+                        parsed.LightStudioHardlinkPath = DefaultHardlinkPath;
+                    }
+                    return parsed;
+                }
+            }
+        }
+        catch
+        {
+            // Fall back to defaults on corrupt settings.
+        }
+
+        return new PreferencesData();
+    }
+
+    private void Save()
+    {
+        try
+        {
+            string? dir = Path.GetDirectoryName(_settingsFilePath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            File.WriteAllText(_settingsFilePath, JsonSerializer.Serialize(_data, JsonOptions));
+        }
+        catch
+        {
+            // Non-fatal persistence failure.
+        }
+    }
+
+    private static readonly Dictionary<string, string> EnglishStrings = new(StringComparer.Ordinal)
+    {
+        ["App_Title"] = "VICTUS Control Center",
+        ["App_BrandPrimary"] = "VICTUS",
+        ["App_BrandSubtitle"] = "Control Center",
+        ["Nav_SystemVitals"] = "System Vitals",
+        ["Nav_PerformanceControl"] = "Performance Control",
+        ["Nav_GraphicsSwitcher"] = "Graphics Switcher",
+        ["Nav_Lighting"] = "Lighting",
+        ["Nav_ChargeControl"] = "Charge Control",
+        ["Nav_Settings"] = "Settings",
+
+        ["Service_Connected"] = "Service Connected",
+        ["Service_Disconnected"] = "Service Offline",
+        ["Service_Offline"] = "Service Offline",
+        ["Theme_Dark"] = "Dark",
+        ["Theme_Light"] = "Light",
+        ["Tooltip_ThemeToggle"] = "Toggle Dark / Light theme",
+        ["Tooltip_LanguageToggle"] = "Switch language (EN / TR)",
+        ["Tooltip_Settings"] = "Settings",
+
+        ["Tray_Open"] = "Open VICTUS Control Center",
+        ["Tray_Exit"] = "Exit",
+
+        ["Common_ActiveUpper"] = "ACTIVE",
+        ["Common_ResetDefault"] = "Reset to default",
+        ["Common_ResetDefaultUpper"] = "RESET TO DEFAULT",
+        ["Common_Low"] = "LOW",
+        ["Common_High"] = "HIGH",
+        ["Common_None"] = "None",
+        ["Common_Unknown"] = "Unknown",
+        ["Common_UnknownError"] = "Unknown IPC error.",
+        ["Common_ServiceOfflineTitle"] = "Hardware service offline",
+
+        ["Mode_Eco"] = "Eco",
+        ["Mode_Balanced"] = "Balanced",
+        ["Mode_Performance"] = "Performance",
+        ["Mode_Cool"] = "Cool",
+        ["Mode_Quiet"] = "Quiet",
+        ["Mode_Extreme"] = "Extreme",
+        ["Mode_Eco_Upper"] = "ECO",
+        ["Mode_Balanced_Upper"] = "BALANCED",
+        ["Mode_Performance_Upper"] = "PERFORMANCE",
+
+        ["Thermal_Auto"] = "Auto",
+        ["Thermal_Max"] = "Max",
+        ["Thermal_Manual"] = "Manual",
+        ["Thermal_Max_Upper"] = "MAX",
+        ["Thermal_Auto_Upper"] = "AUTO",
+        ["Thermal_Manual_Upper"] = "MANUAL",
+
+        ["Vitals_ModeLabel"] = "Mode",
+        ["Vitals_DeviceSubtitle"] = "VICTUS by HP Gaming Laptop",
+        ["Vitals_Eco"] = "ECO",
+        ["Vitals_Balanced"] = "Balanced",
+        ["Vitals_Performance"] = "Performance",
+        ["Vitals_Temperature"] = "Temperature",
+        ["Vitals_Gpu"] = "GPU",
+        ["Vitals_Temp"] = "TEMP",
+        ["Vitals_Utilization"] = "UTILIZATION",
+        ["Vitals_Cpu"] = "CPU",
+        ["Vitals_Ram"] = "MEMORY (RAM)",
+        ["Vitals_SystemMemory"] = "System Memory",
+        ["Vitals_Storage"] = "STORAGE",
+        ["Vitals_DriveFreeFormat"] = "{0} free",
+        ["Vitals_DriveTotalFormat"] = "Total: {0}",
+        ["Vitals_YourSettings"] = "YOUR SETTINGS",
+        ["Vitals_Fans"] = "Fans",
+        ["Vitals_ClickConfigurePerf"] = "Click to configure Performance Control →",
+        ["Vitals_ServiceChecking"] = "Hardware service: checking...",
+        ["Vitals_ServiceConnected"] = "Hardware service: connected",
+        ["Vitals_ServiceWarning"] = "WMI notice:",
+        ["Vitals_ServiceOffline"] = "Hardware service offline (run OmenControlCenterService for WMI/fan control).",
+        ["Vitals_PerfControlTitle"] = "Performance Control",
+        ["Vitals_Network"] = "NETWORK",
+        ["Vitals_Download"] = "DOWNLOAD",
+        ["Vitals_Upload"] = "UPLOAD",
+        ["Vitals_UploadSpeed"] = "Upload Speed",
+        ["Vitals_DownloadSpeed"] = "Download Speed",
+        ["Vitals_TopProcesses"] = "TOP PROCESSES",
+        ["Vitals_OpenTaskManager"] = "Open Task Manager",
+        ["Vitals_ColName"] = "Name",
+        ["Vitals_ColProcess"] = "PROCESS",
+        ["Vitals_ColCpu"] = "CPU",
+        ["Vitals_ColGpu"] = "GPU",
+        ["Vitals_ColRam"] = "RAM",
+        ["Vitals_ColAction"] = "ACTION",
+        ["Vitals_EndProcess"] = "End",
+        ["Vitals_Kill"] = "Kill",
+        ["Vitals_KillFailed"] = "Unable to terminate process.",
+        ["Vitals_Active"] = "Active",
+        ["Vitals_Inactive"] = "Inactive",
+        ["Vitals_GpuActive"] = "ACTIVE",
+        ["Vitals_GpuIdle"] = "SLEEPING",
+        ["Vitals_FreeOf"] = "free of",
+
+        ["Perf_Subtitle"] = "Power modes, dynamic power & custom thermal fan curves",
+        ["Perf_PowerMode"] = "Power Mode",
+        ["Perf_PowerModeUpper"] = "POWER MODE",
+        ["Perf_AutoPowerSettings"] = "Auto Power Mode Settings",
+        ["Perf_AutoEcoBattery"] = "Auto ECO on battery",
+        ["Perf_AutoPerfGame"] = "Auto Performance on game launch",
+        ["Perf_Win11Sync"] = "Sync Windows 11 Power Mode",
+        ["Perf_DynamicPower"] = "VICTUS Dynamic Power",
+        ["Perf_EcoDesc"] = "Prioritizes battery life, quiet acoustics and low power draw.",
+        ["Perf_BalancedDesc"] = "Balances thermal headroom (55W PL1 / 90°C) with acoustic comfort.",
+        ["Perf_PerfDesc"] = "Unlocks maximum CPU/GPU boost (up to 90W PL1 / 95°C) for gaming.",
+        ["Perf_PerformanceDesc"] = "Unlocks maximum CPU/GPU boost (up to 90W PL1 / 95°C) for gaming.",
+        ["Perf_ThermalControl"] = "Thermal Control",
+        ["Perf_ThermalControlUpper"] = "THERMAL CONTROL",
+        ["Perf_FanMax"] = "MAX",
+        ["Perf_FanAuto"] = "AUTO",
+        ["Perf_FanManual"] = "MANUAL",
+        ["Perf_SystemFan"] = "System fan (RPM)",
+        ["Perf_SystemFanRpm"] = "System fan (RPM)",
+        ["Perf_DynamicFanCurve"] = "Dynamic fan curve",
+        ["Perf_ReferenceTemp"] = "Reference Temp",
+        ["Perf_CurveHint"] = "Click or drag nodes on the curve to customize fan speed (krpm) across temperatures.",
+        ["Perf_ResetDefault"] = "Reset to default",
+        ["Perf_FanCurveTitle"] = "Fan Speed Curve",
+        ["Perf_SystemTemps"] = "System Temperature",
+        ["Perf_CpuTemp"] = "CPU Temperature",
+        ["Perf_GpuTemp"] = "GPU Temperature",
+        ["Perf_CpuUtil"] = "CPU Utilization",
+        ["Perf_FooterCpuTemp"] = "CPU Temp:",
+        ["Perf_FooterGpuTemp"] = "GPU Temp:",
+        ["Perf_FooterCpuUtil"] = "CPU Utilization:",
+        ["Perf_LiveFans"] = "Live fans:",
+        ["Perf_LiveFansUnknown"] = "Live fans: -- RPM",
+        ["Perf_ServiceOffline"] = "Service offline",
+
+        ["Gpu_Title"] = "Select a GPU mode",
+        ["Gpu_Hybrid"] = "Hybrid",
+        ["Gpu_HybridDesc"] = "Routes display through integrated GPU for battery savings while keeping NVIDIA GPU ready for heavy workloads.",
+        ["Gpu_Discrete"] = "Discrete",
+        ["Gpu_DiscreteDesc"] = "Connects display directly to the dedicated NVIDIA GPU for maximum gaming performance and G-SYNC support.",
+        ["Gpu_Optimus"] = "Optimus",
+        ["Gpu_OptimusDesc"] = "Automatically switches active display pipeline dynamically without rebooting.",
+        ["Gpu_ResetDefault"] = "RESET TO DEFAULT",
+        ["Gpu_RebootPrompt"] = "A system restart is required for the GPU mode change to take effect.",
+        ["Gpu_RebootNow"] = "Restart Now",
+
+        ["Graphics_Subtitle"] = "Switch between Hybrid iGPU+dGPU routing and Discrete MUX bypass",
+        ["Graphics_RestartNow"] = "Restart Now",
+        ["Graphics_RestartLater"] = "Restart Later",
+        ["Graphics_HybridUpper"] = "HYBRID",
+        ["Graphics_HybridDesc"] = "Automatically switches between integrated Intel Iris Xe graphics for desktop/battery efficiency and the NVIDIA RTX 4060 discrete GPU for 3D workloads and games.",
+        ["Graphics_HybridBullet"] = "• Recommended for daily mixed use & battery life",
+        ["Graphics_DiscreteUpper"] = "DISCRETE",
+        ["Graphics_DiscreteDesc"] = "Routes the internal display directly to the NVIDIA discrete GPU via the MUX switch, eliminating Optimus copy overhead for maximum FPS, lowest latency, and full G-SYNC / NVIDIA Control Panel display features.",
+        ["Graphics_DiscreteBullet"] = "• Highest gaming performance; higher idle power draw",
+        ["Graphics_OptimusUpper"] = "OPTIMUS",
+        ["Graphics_OptimusDesc"] = "Enables Advanced Optimus dynamic display switching without requiring a system reboot when supported by the display panel.",
+        ["Graphics_AdaptersUpper"] = "DETECTED DISPLAY ADAPTERS",
+        ["Graphics_LoadingCapabilities"] = "Loading hardware capabilities...",
+        ["Graphics_RebootNote"] = "Note: Changing MUX state on Victus 16-r0xxx requires a Windows restart to rebind the display controller.",
+        ["Graphics_NoAdapters"] = "No GPU names reported by hardware service.",
+        ["Graphics_ServiceNoticeTitle"] = "Hardware Service Notice",
+        ["Graphics_ServiceOfflineDesc"] = "Start OmenControlCenterService (elevated) to read and change BIOS MUX graphics mode.",
+        ["Graphics_ResetFailed"] = "Reset Failed",
+        ["Graphics_SwitchFailed"] = "Graphics Switch Failed",
+        ["Graphics_AppliedTitle"] = "Graphics Mode Applied",
+        ["Graphics_AppliedNoReboot"] = "Display mode updated dynamically.",
+        ["Graphics_RestartDialogTitle"] = "Restart Required",
+        ["Graphics_RestartDialogBody"] = "Graphics MUX mode has been scheduled in BIOS. Your PC must restart for the change to take effect. Restart now?",
+        ["Graphics_RestartFailed"] = "Restart Failed",
+        ["Graphics_RestartPendingTitle"] = "Restart Pending",
+        ["Graphics_RestartPendingMsg"] = "A system restart is required to apply the selected MUX graphics mode.",
+
+        ["Lighting_Title"] = "Keyboard Lighting",
+        ["Lighting_Subtitle"] = "Use Windows Dynamic Lighting natively via OMENLighting VHF driver, or fall back to direct BIOS WMI 4-Zone control.",
+        ["Lighting_WdlStatusTitle"] = "Windows Dynamic Lighting (LampArray)",
+        ["Lighting_WdlEnabled"] = "Dynamic Lighting Active",
+        ["Lighting_WdlDisabled"] = "Dynamic Lighting Disabled",
+        ["Lighting_DeviceCount"] = "Detected LampArray Devices",
+        ["Lighting_VhfDriver"] = "OMENLighting VHF Driver",
+        ["Lighting_KeyboardLayout"] = "HID / Keyboard Layout",
+        ["Lighting_Installed"] = "Installed",
+        ["Lighting_NotInstalled"] = "Not Installed",
+        ["Lighting_LampsUnit"] = "lamps",
+        ["Lighting_NoLampArrayDetail"] = "No LampArray device active yet. Click 'Install / Enable OMENLighting Driver' if your 4-Zone keyboard is not listed.",
+        ["Lighting_InstallDriverBtn"] = "Install / Enable OMENLighting Driver",
+        ["Lighting_OpenWinSettingsBtn"] = "Open Windows Dynamic Lighting Settings",
+        ["Lighting_WdlApplyTitle"] = "Dynamic Lighting Quick Color",
+        ["Lighting_ApplyLampArrayBtn"] = "Send Color to LampArray",
+        ["Lighting_FallbackTitle"] = "Direct BIOS WMI 4-Zone Fallback (hpqBIntM 0x20009)",
+        ["Lighting_FallbackNote"] = "Used when Windows Dynamic Lighting is disabled. Controls keyboard zones directly through the elevated service.",
+        ["Lighting_KeyboardEnable"] = "Keyboard Backlight",
+        ["Lighting_Brightness"] = "Brightness",
+        ["Lighting_Zone1"] = "Zone 1 (Left)",
+        ["Lighting_Zone2"] = "Zone 2 (Center-Left)",
+        ["Lighting_Zone3"] = "Zone 3 (Center-Right)",
+        ["Lighting_Zone4"] = "Zone 4 (WASD / Right)",
+        ["Lighting_ApplyWmiBtn"] = "Apply 4-Zone Lighting",
+        ["Lighting_RefreshBtn"] = "Refresh",
+        ["Lighting_Presets"] = "Quick Presets",
+        ["Lighting_PresetRed"] = "VICTUS Crimson",
+        ["Lighting_PresetCyan"] = "Cyber Cyan",
+        ["Lighting_PresetSunset"] = "Sunset",
+        ["Lighting_PresetWhite"] = "White",
+        ["Lighting_DriverInstallSuccess"] = "OMENLighting VHF driver installed and LightingDevice configured.",
+        ["Lighting_DriverInstallFail"] = "Failed to install OMENLighting driver.",
+        ["Lighting_LampArraySuccess"] = "Colors sent via Windows Dynamic Lighting (LampArray).",
+        ["Lighting_LampArrayFail"] = "LampArray update failed.",
+        ["Lighting_WmiSuccess"] = "4-Zone BIOS WMI lighting applied.",
+        ["Lighting_WmiFail"] = "Failed to apply 4-Zone BIOS WMI lighting.",
+
+        ["Charge_Title"] = "Charge Control",
+        ["Charge_Subtitle"] = "Manage HP BIOS battery charge thresholds, temporary bypass, thermal guard, and live battery telemetry.",
+        ["Charge_SmartBypassTitle"] = "SMART CHARGE & BYPASS",
+        ["Charge_SmartBypassDesc"] = "Temporarily charge to 100% or for 1 hour before traveling without changing saved thresholds.",
+        ["Charge_BypassFullBtn"] = "Until 100% Full",
+        ["Charge_Bypass1HourBtn"] = "Charge 1 Hour",
+        ["Charge_BypassOffBtn"] = "Disable Bypass",
+        ["Charge_TempLabel"] = "TEMPERATURE",
+        ["Charge_HealthLabel"] = "BATTERY HEALTH",
+        ["Charge_CyclesLabel"] = "CYCLE COUNT",
+        ["Charge_PowerFlowLabel"] = "POWER FLOW",
+        ["Charge_VoltageLabel"] = "VOLTAGE",
+        ["Charge_EnergyLabel"] = "REMAINING ENERGY",
+        ["Charge_CapacityCompareLabel"] = "FULL / DESIGN CAPACITY",
+        ["Charge_FirmwareModeLabel"] = "BIOS / LIMITER MODE",
+        ["Charge_AboTitle"] = "HP Adaptive Battery Optimizer",
+        ["Charge_AboDesc"] = "HP BIOS built-in battery lifespan optimization and cell protection algorithm status.",
+        ["Charge_LimitsTitle"] = "Charge Thresholds (Dynamic Limiting)",
+        ["Charge_LimitsDesc"] = "Configure the upper stop threshold where charging stops and lower start threshold where charging resumes.",
+        ["Charge_Preset60"] = "60% Max Lifespan",
+        ["Charge_Preset80"] = "80% Balanced",
+        ["Charge_Preset90"] = "90% Travel",
+        ["Charge_StopLabel"] = "Stop Threshold (Upper)",
+        ["Charge_StartLabel"] = "Start Threshold (Lower)",
+        ["Charge_ApplyLimitsBtn"] = "Apply Thresholds",
+        ["Charge_AdvTitle"] = "Advanced HP BIOS / Firmware Settings",
+        ["Charge_AdvDesc"] = "Configure HP SBCC/GBCC commands while running, during sleep/shutdown, and on service stop.",
+        ["Charge_RunModeLabel"] = "Active Limiting Mode (Run Mode)",
+        ["Charge_RunModeDesc"] = "Inhibit (SBIS): stops charge immediately | Hold (SBTC): preserves lock",
+        ["Charge_OffModeLabel"] = "Shutdown & Sleep Mode (Off Mode)",
+        ["Charge_OffModeDesc"] = "Firmware mode applied before shutdown, sleep, or Fast Startup hibernate.",
+        ["Charge_OffMinLabel"] = "Shutdown Auto-Charge Floor (Off Min %)",
+        ["Charge_OffMinDesc"] = "Allows Auto charging at shutdown if battery is at or below this level.",
+        ["Charge_StopModeLabel"] = "Service Stop Mode",
+        ["Charge_PollIntervalLabel"] = "Polling Interval (Seconds)",
+        ["Charge_ThermalGuardLabel"] = "Thermal Guard (Pause Charge Above Threshold)",
+        ["Charge_ManualFwLabel"] = "Direct Write:",
+        ["Charge_SaveAdvBtn"] = "Save Advanced Settings",
+        ["Charge_ServiceUpgradeNeeded"] = "Charge Control IPC is unavailable. Please reinstall/update OmenControlCenterService as Administrator.",
+        ["Charge_BypassStatusLabel"] = "Bypass Status",
+        ["Charge_BypassOff"] = "Disabled",
+        ["Charge_BypassUntilFull"] = "Active (Until 100%)",
+        ["Charge_BypassTimedFormat"] = "Active ({0} min remaining)",
+        ["Charge_BypassManual"] = "Active (Manual)",
+        ["Charge_CyclesZero"] = "0 (BMS N/A)",
+        ["Charge_LimitsAppliedFormat"] = "Charge thresholds applied: Stop {0}% / Start {1}%",
+        ["Charge_AdvSaved"] = "Advanced charge control settings saved and applied.",
+        ["Charge_BypassUpdated"] = "Smart bypass state updated.",
+        ["Charge_ManualModeAppliedFormat"] = "Firmware mode set to {0}.",
+        ["Charge_CommandFailed"] = "Charge control command failed.",
+        ["Charge_StateThermal"] = "Thermal Limit Active",
+        ["Charge_StateBypass"] = "Bypass Active",
+        ["Charge_StateCharging"] = "Charging",
+        ["Charge_StateFull"] = "Fully Charged",
+        ["Charge_StateLimiting"] = "Limit Active (Protected)",
+        ["Charge_StateBattery"] = "On Battery",
+        ["Charge_AcCharging"] = "Plugged In • Charging",
+        ["Charge_AcFull"] = "Plugged In • Fully Charged",
+        ["Charge_AcStopped"] = "Plugged In • Charge Stopped (Protection Active)",
+        ["Charge_AcBattery"] = "Running on Battery Power",
+        ["Charge_FlowCharging"] = "Charging",
+        ["Charge_FlowDischarging"] = "Discharging",
+        ["Charge_FlowHeld"] = "AC Held",
+        ["Charge_FlowIdle"] = "Idle",
+        ["Charge_LimiterCharging"] = "Charging",
+        ["Charge_LimiterLimiting"] = "Limiting",
+        ["Charge_LimiterThermal"] = "Thermal Guard",
+        ["Charge_LimiterBattery"] = "On Battery",
+        ["Charge_LimiterBypass"] = "Bypassing",
+        ["Charge_AboEnabledActivated"] = "Enabled • Activated",
+        ["Charge_AboEnabledStandby"] = "Enabled • Standby",
+        ["Charge_AboDisabled"] = "Disabled",
+        ["Charge_AboActivated"] = "Activated",
+        ["Charge_SvcTitle"] = "Background Windows Service & Integration",
+        ["Charge_SvcDesc"] = "HP BIOS WMI (0x2B / 0x07) runs inside OmenControlCenterService (LocalSystem). Manage service state and legacy conflict status here.",
+        ["Charge_SvcCheckBtn"] = "Check Status",
+        ["Charge_SvcMainLabel"] = "OMEN SERVICE",
+        ["Charge_SvcPipeLabel"] = "IPC PIPE",
+        ["Charge_SvcLegacyLabel"] = "LEGACY CHARGE SERVICE",
+        ["Charge_SvcStartBtn"] = "Start (UAC)",
+        ["Charge_SvcStopBtn"] = "Stop (UAC)",
+        ["Charge_SvcRestartBtn"] = "Restart (UAC)",
+        ["Charge_SvcUpdateBtn"] = "Update / Reinstall Service (UAC)",
+        ["Charge_SvcDisableLegacyBtn"] = "Disable hp-charge-limit-rs (UAC)",
+        ["Charge_SvcLegacyConflict"] = "Running (Conflict!)",
+        ["Charge_SvcNoConflict"] = "No Conflict",
+        ["Charge_SvcNotInstalled"] = "Not Installed",
+        ["Charge_SvcStateRunning"] = "Running",
+        ["Charge_SvcStateStopped"] = "Stopped",
+        ["Charge_SvcStateStarting"] = "Starting",
+        ["Charge_SvcStateStopping"] = "Stopping",
+        ["Charge_SvcActionOkFormat"] = "Service action completed: {0}",
+        ["Charge_SvcActionFailFormat"] = "Service action failed ({0}): {1}",
+        ["Charge_TermTitle"] = "Debug & WMI Diagnostics Terminal",
+        ["Charge_TermDesc"] = "Inspect live BIOS GBCC (0x2B), GBTI (0x07), HP_BIOSSetting (ABO), service state, and test commands.",
+        ["Charge_TermCopyBtn"] = "Copy Log",
+        ["Charge_TermClearBtn"] = "Clear",
+        ["Charge_TermCheckBtn"] = "Run Full Check",
+        ["Charge_TermSvcBtn"] = "Service Check",
+        ["Charge_TermRunBtn"] = "Run",
+        ["Charge_TermPlaceholder"] = "check | status | gbcc | gbti | abo | service | set auto|inhibit|hold | clear | help",
+        ["Charge_TermReady"] = "Debug terminal ready. Type 'help' or 'check' and press Enter.",
+        ["Charge_TermCopied"] = "Terminal output copied to clipboard.",
+
+        ["Settings_Title"] = "Settings",
+        ["Settings_Appearance"] = "Appearance & Language",
+        ["Settings_ThemeMode"] = "Theme",
+        ["Settings_ThemeDark"] = "Dark",
+        ["Settings_ThemeLight"] = "Light",
+        ["Settings_ThemeSystem"] = "System",
+        ["Settings_Language"] = "Language",
+        ["Settings_LangEn"] = "English (en-US)",
+        ["Settings_LangTr"] = "Türkçe (tr-TR)",
+        ["Settings_TempUnit"] = "Temperature Unit (°F)",
+        ["Settings_TraySection"] = "System Tray & Window Behavior",
+        ["Settings_ShowTrayIcon"] = "Show system tray icon",
+        ["Settings_ShowTrayIconDesc"] = "Keep a VICTUS Control Center icon in the Windows notification area for quick access.",
+        ["Settings_MinimizeToTray"] = "Minimize to tray on exit",
+        ["Settings_MinimizeToTrayDesc"] = "When closing the window, hide VICTUS Control Center to the system tray instead of exiting.",
+        ["Settings_ServiceSection"] = "Background Admin Service",
+        ["Settings_ServiceDesc"] = "Hardware BIOS WMI, fan curves, GPU MUX switching, and driver installation run in an elevated local Windows service.",
+        ["Settings_InstallHint"] = "Run as Administrator in PowerShell: .\\Scripts\\Install-All.ps1 -InstallLightingDriver",
+        ["Settings_CheckServiceBtn"] = "Check Connection",
+        ["Settings_PipeFormat"] = "Pipe: {0} | SystemId: {1} | Model: {2} | Fans: {3} | ThermalVer: {4} | WMI Error: {5}",
+        ["Settings_PipeNotResponding"] = "Pipe: {0} (not responding)",
+        ["Settings_HardlinkSection"] = "Optional OMEN Light Studio Hardlink",
+        ["Settings_HardlinkDesc"] = "Create an NTFS hardlink to LightStudio-ui.exe if you prefer launching OMEN Light Studio directly.",
+        ["Settings_TargetPath"] = "Target LightStudio-ui.exe Path",
+        ["Settings_HardlinkPath"] = "Hardlink Output Path",
+        ["Settings_CreateHardlinkBtn"] = "Create Hardlink",
+        ["Settings_LaunchHardlinkBtn"] = "Launch Light Studio",
+        ["Settings_HardlinkReady"] = "Hardlink exists and is ready.",
+        ["Settings_HardlinkMissing"] = "Hardlink does not exist yet.",
+        ["Settings_HardlinkCreated"] = "NTFS hardlink created successfully.",
+        ["Settings_HardlinkFailed"] = "Hardlink creation failed.",
+        ["Settings_HardlinkLaunchFailed"] = "Failed to launch Light Studio.",
+
+        ["Error_ServiceUnreachable"] = "Background control service is not running or unreachable."
+    };
+
+    private static readonly Dictionary<string, string> TurkishStrings = new(StringComparer.Ordinal)
+    {
+        ["App_Title"] = "VICTUS Control Center",
+        ["App_BrandPrimary"] = "VICTUS",
+        ["App_BrandSubtitle"] = "Control Center",
+        ["Nav_SystemVitals"] = "Sistem Değerleri",
+        ["Nav_PerformanceControl"] = "Performans Kontrolü",
+        ["Nav_GraphicsSwitcher"] = "Grafik Değiştirici",
+        ["Nav_Lighting"] = "Aydınlatma",
+        ["Nav_ChargeControl"] = "Şarj Kontrol",
+        ["Nav_Settings"] = "Ayarlar",
+
+        ["Service_Connected"] = "Servis Bağlı",
+        ["Service_Disconnected"] = "Servis Çevrimdışı",
+        ["Service_Offline"] = "Servis Çevrimdışı",
+        ["Theme_Dark"] = "Koyu",
+        ["Theme_Light"] = "Açık",
+        ["Tooltip_ThemeToggle"] = "Koyu / Açık temayı değiştir",
+        ["Tooltip_LanguageToggle"] = "Dili değiştir (EN / TR)",
+        ["Tooltip_Settings"] = "Ayarlar",
+
+        ["Tray_Open"] = "VICTUS Control Center'ı Aç",
+        ["Tray_Exit"] = "Çıkış",
+
+        ["Common_ActiveUpper"] = "AKTİF",
+        ["Common_ResetDefault"] = "Varsayılana sıfırla",
+        ["Common_ResetDefaultUpper"] = "VARSAYILANA SIFIRLA",
+        ["Common_Low"] = "DÜŞÜK",
+        ["Common_High"] = "YÜKSEK",
+        ["Common_None"] = "Yok",
+        ["Common_Unknown"] = "Bilinmiyor",
+        ["Common_UnknownError"] = "Bilinmeyen IPC hatası.",
+        ["Common_ServiceOfflineTitle"] = "Donanım servisi çevrimdışı",
+
+        ["Mode_Eco"] = "Eco",
+        ["Mode_Balanced"] = "Dengeli",
+        ["Mode_Performance"] = "Performans",
+        ["Mode_Cool"] = "Serin",
+        ["Mode_Quiet"] = "Sessiz",
+        ["Mode_Extreme"] = "Ekstrem",
+        ["Mode_Eco_Upper"] = "ECO",
+        ["Mode_Balanced_Upper"] = "DENGELİ",
+        ["Mode_Performance_Upper"] = "PERFORMANS",
+
+        ["Thermal_Auto"] = "Otomatik",
+        ["Thermal_Max"] = "Maks",
+        ["Thermal_Manual"] = "Manuel",
+        ["Thermal_Max_Upper"] = "MAKS",
+        ["Thermal_Auto_Upper"] = "OTO",
+        ["Thermal_Manual_Upper"] = "MANUEL",
+
+        ["Vitals_ModeLabel"] = "Mod",
+        ["Vitals_DeviceSubtitle"] = "VICTUS by HP Oyun Dizüstü Bilgisayarı",
+        ["Vitals_Eco"] = "ECO",
+        ["Vitals_Balanced"] = "Dengeli",
+        ["Vitals_Performance"] = "Performans",
+        ["Vitals_Temperature"] = "Sıcaklık",
+        ["Vitals_Gpu"] = "GPU",
+        ["Vitals_Temp"] = "SICAKLIK",
+        ["Vitals_Utilization"] = "KULLANIM",
+        ["Vitals_Cpu"] = "CPU",
+        ["Vitals_Ram"] = "BELLEK (RAM)",
+        ["Vitals_SystemMemory"] = "Sistem Belleği",
+        ["Vitals_Storage"] = "DEPOLAMA",
+        ["Vitals_DriveFreeFormat"] = "{0} boş",
+        ["Vitals_DriveTotalFormat"] = "Toplam: {0}",
+        ["Vitals_YourSettings"] = "AYARLARINIZ",
+        ["Vitals_Fans"] = "Fanlar",
+        ["Vitals_ClickConfigurePerf"] = "Performans Kontrolünü yapılandırmak için tıklayın →",
+        ["Vitals_ServiceChecking"] = "Donanım servisi: kontrol ediliyor...",
+        ["Vitals_ServiceConnected"] = "Donanım servisi: bağlı",
+        ["Vitals_ServiceWarning"] = "WMI uyarısı:",
+        ["Vitals_ServiceOffline"] = "Donanım servisi çevrimdışı (WMI/fan kontrolü için OmenControlCenterService servisini çalıştırın).",
+        ["Vitals_PerfControlTitle"] = "Performans Kontrolü",
+        ["Vitals_Network"] = "AĞ",
+        ["Vitals_Download"] = "İNDİRME",
+        ["Vitals_Upload"] = "YÜKLEME",
+        ["Vitals_UploadSpeed"] = "Yükleme Hızı",
+        ["Vitals_DownloadSpeed"] = "İndirme Hızı",
+        ["Vitals_TopProcesses"] = "EN ÇOK KAYNAK KULLANAN İŞLEMLER",
+        ["Vitals_OpenTaskManager"] = "Görev Yöneticisini Aç",
+        ["Vitals_ColName"] = "Ad",
+        ["Vitals_ColProcess"] = "İŞLEM",
+        ["Vitals_ColCpu"] = "CPU",
+        ["Vitals_ColGpu"] = "GPU",
+        ["Vitals_ColRam"] = "RAM",
+        ["Vitals_ColAction"] = "EYLEM",
+        ["Vitals_EndProcess"] = "Sonlandır",
+        ["Vitals_Kill"] = "Sonlandır",
+        ["Vitals_KillFailed"] = "İşlem sonlandırılamadı.",
+        ["Vitals_Active"] = "Aktif",
+        ["Vitals_Inactive"] = "Pasif",
+        ["Vitals_GpuActive"] = "AKTİF",
+        ["Vitals_GpuIdle"] = "UYKUDA",
+        ["Vitals_FreeOf"] = "boş / toplam",
+
+        ["Perf_Subtitle"] = "Güç modları, dinamik güç ve özel termal fan eğrileri",
+        ["Perf_PowerMode"] = "Güç Modu",
+        ["Perf_PowerModeUpper"] = "GÜÇ MODU",
+        ["Perf_AutoPowerSettings"] = "Otomatik Güç Modu Ayarları",
+        ["Perf_AutoEcoBattery"] = "Pilde otomatik ECO",
+        ["Perf_AutoPerfGame"] = "Oyun açılışında otomatik Performans",
+        ["Perf_Win11Sync"] = "Windows 11 Güç Modu Eşitle",
+        ["Perf_DynamicPower"] = "VICTUS Dinamik Güç",
+        ["Perf_EcoDesc"] = "Pil ömrüne, sessiz çalışmaya ve düşük güç tüketimine öncelik verir.",
+        ["Perf_BalancedDesc"] = "Termal payı (55W PL1 / 90°C) akustik konforla dengeler.",
+        ["Perf_PerfDesc"] = "Oyunlar için maksimum CPU/GPU artışını (90W PL1 / 95°C'ye kadar) açar.",
+        ["Perf_PerformanceDesc"] = "Oyunlar için maksimum CPU/GPU artışını (90W PL1 / 95°C'ye kadar) açar.",
+        ["Perf_ThermalControl"] = "Termal Kontrol",
+        ["Perf_ThermalControlUpper"] = "TERMAL KONTROL",
+        ["Perf_FanMax"] = "MAKS",
+        ["Perf_FanAuto"] = "OTO",
+        ["Perf_FanManual"] = "MANUEL",
+        ["Perf_SystemFan"] = "Sistem fanı (RPM)",
+        ["Perf_SystemFanRpm"] = "Sistem fanı (RPM)",
+        ["Perf_DynamicFanCurve"] = "Dinamik fan eğrisi",
+        ["Perf_ReferenceTemp"] = "Referans Sıcaklık",
+        ["Perf_CurveHint"] = "Sıcaklıklara göre fan hızını (krpm) özelleştirmek için eğrideki noktaları tıklayın veya sürükleyin.",
+        ["Perf_ResetDefault"] = "Varsayılana sıfırla",
+        ["Perf_FanCurveTitle"] = "Fan Hız Eğrisi",
+        ["Perf_SystemTemps"] = "Sistem Sıcaklığı",
+        ["Perf_CpuTemp"] = "CPU Sıcaklığı",
+        ["Perf_GpuTemp"] = "GPU Sıcaklığı",
+        ["Perf_CpuUtil"] = "CPU Kullanımı",
+        ["Perf_FooterCpuTemp"] = "CPU Sıcaklığı:",
+        ["Perf_FooterGpuTemp"] = "GPU Sıcaklığı:",
+        ["Perf_FooterCpuUtil"] = "CPU Kullanımı:",
+        ["Perf_LiveFans"] = "Anlık fanlar:",
+        ["Perf_LiveFansUnknown"] = "Anlık fanlar: -- RPM",
+        ["Perf_ServiceOffline"] = "Servis çevrimdışı",
+
+        ["Gpu_Title"] = "Bir GPU modu seçin",
+        ["Gpu_Hybrid"] = "Hibrit",
+        ["Gpu_HybridDesc"] = "Pil tasarrufu için görüntüyü dahili GPU üzerinden yönlendirir, ağır işlerde NVIDIA GPU'yu hazır tutar.",
+        ["Gpu_Discrete"] = "Ayrık (Discrete)",
+        ["Gpu_DiscreteDesc"] = "Maksimum oyun performansı ve G-SYNC desteği için ekranı doğrudan NVIDIA GPU'ya bağlar.",
+        ["Gpu_Optimus"] = "Optimus",
+        ["Gpu_OptimusDesc"] = "Yeniden başlatma gerektirmeden etkin görüntü hattını dinamik olarak değiştirir.",
+        ["Gpu_ResetDefault"] = "VARSAYILANA SIFIRLA",
+        ["Gpu_RebootPrompt"] = "GPU modu değişikliğinin geçerli olması için sistemin yeniden başlatılması gerekiyor.",
+        ["Gpu_RebootNow"] = "Şimdi Yeniden Başlat",
+
+        ["Graphics_Subtitle"] = "Hibrit iGPU+dGPU yönlendirmesi ile Ayrık (Discrete) MUX bypass arasında geçiş yapın",
+        ["Graphics_RestartNow"] = "Şimdi Yeniden Başlat",
+        ["Graphics_RestartLater"] = "Daha Sonra Başlat",
+        ["Graphics_HybridUpper"] = "HİBRİT",
+        ["Graphics_HybridDesc"] = "Masaüstü ve pil verimliliği için dahili Intel Iris Xe grafikleri ile 3D iş yükleri ve oyunlar için NVIDIA RTX 4060 ayrık GPU arasında otomatik geçiş yapar.",
+        ["Graphics_HybridBullet"] = "• Günlük karma kullanım ve pil ömrü için önerilir",
+        ["Graphics_DiscreteUpper"] = "AYRIK (DISCRETE)",
+        ["Graphics_DiscreteDesc"] = "Dahili ekranı MUX anahtarı üzerinden doğrudan NVIDIA ayrık GPU'ya yönlendirir; Optimus kopyalama yükünü ortadan kaldırarak maksimum FPS, en düşük gecikme ve tam G-SYNC / NVIDIA Denetim Masası desteği sağlar.",
+        ["Graphics_DiscreteBullet"] = "• En yüksek oyun performansı; boşta daha yüksek güç tüketimi",
+        ["Graphics_OptimusUpper"] = "OPTIMUS",
+        ["Graphics_OptimusDesc"] = "Ekran paneli desteklediğinde sistem yeniden başlatması gerektirmeden Advanced Optimus dinamik ekran geçişini etkinleştirir.",
+        ["Graphics_AdaptersUpper"] = "ALGILANAN GÖRÜNTÜ BAĞDAŞTIRICILARI",
+        ["Graphics_LoadingCapabilities"] = "Donanım yetenekleri yükleniyor...",
+        ["Graphics_RebootNote"] = "Not: Victus 16-r0xxx modelinde MUX durumunu değiştirmek ekran denetleyicisini yeniden bağlamak için Windows'un yeniden başlatılmasını gerektirir.",
+        ["Graphics_NoAdapters"] = "Donanım servisi tarafından GPU adı bildirilmedi.",
+        ["Graphics_ServiceNoticeTitle"] = "Donanım Servisi Uyarısı",
+        ["Graphics_ServiceOfflineDesc"] = "BIOS MUX grafik modunu okumak ve değiştirmek için yükseltilmiş OmenControlCenterService servisini başlatın.",
+        ["Graphics_ResetFailed"] = "Sıfırlama Başarısız",
+        ["Graphics_SwitchFailed"] = "Grafik Geçişi Başarısız",
+        ["Graphics_AppliedTitle"] = "Grafik Modu Uygulandı",
+        ["Graphics_AppliedNoReboot"] = "Görüntü modu dinamik olarak güncellendi.",
+        ["Graphics_RestartDialogTitle"] = "Yeniden Başlatma Gerekli",
+        ["Graphics_RestartDialogBody"] = "Grafik MUX modu BIOS'ta planlandı. Değişikliğin geçerli olması için bilgisayarınızın yeniden başlatılması gerekiyor. Şimdi yeniden başlatılsın mı?",
+        ["Graphics_RestartFailed"] = "Yeniden Başlatma Başarısız",
+        ["Graphics_RestartPendingTitle"] = "Yeniden Başlatma Bekleniyor",
+        ["Graphics_RestartPendingMsg"] = "Seçilen MUX grafik modunu uygulamak için sistemin yeniden başlatılması gerekiyor.",
+
+        ["Lighting_Title"] = "Klavye Aydınlatması",
+        ["Lighting_Subtitle"] = "OMENLighting VHF sürücüsü ile Windows Dinamik Aydınlatma'yı yerel olarak kullanın veya doğrudan BIOS WMI 4-Bölge kontrole geçin.",
+        ["Lighting_WdlStatusTitle"] = "Windows Dinamik Aydınlatma (LampArray)",
+        ["Lighting_WdlEnabled"] = "Dinamik Aydınlatma Etkin",
+        ["Lighting_WdlDisabled"] = "Dinamik Aydınlatma Kapalı",
+        ["Lighting_DeviceCount"] = "Algılanan LampArray Cihazları",
+        ["Lighting_VhfDriver"] = "OMENLighting VHF Sürücüsü",
+        ["Lighting_KeyboardLayout"] = "HID / Klavye Düzeni",
+        ["Lighting_Installed"] = "Yüklü",
+        ["Lighting_NotInstalled"] = "Yüklü Değil",
+        ["Lighting_LampsUnit"] = "lamba",
+        ["Lighting_NoLampArrayDetail"] = "Henüz etkin LampArray cihazı yok. 4 bölgeli klavyeniz listelenmiyorsa 'OMENLighting Sürücüsünü Kur / Etkinleştir' düğmesine tıklayın.",
+        ["Lighting_InstallDriverBtn"] = "OMENLighting Sürücüsünü Kur / Etkinleştir",
+        ["Lighting_OpenWinSettingsBtn"] = "Windows Dinamik Aydınlatma Ayarlarını Aç",
+        ["Lighting_WdlApplyTitle"] = "Dinamik Aydınlatma Hızlı Renk",
+        ["Lighting_ApplyLampArrayBtn"] = "LampArray'e Renk Gönder",
+        ["Lighting_FallbackTitle"] = "Doğrudan BIOS WMI 4-Bölge Yedek Kontrol (hpqBIntM 0x20009)",
+        ["Lighting_FallbackNote"] = "Windows Dinamik Aydınlatma kapalıyken kullanılır. Klavye bölgelerini yönetici servisi üzerinden doğrudan kontrol eder.",
+        ["Lighting_KeyboardEnable"] = "Klavye Arka Işığı",
+        ["Lighting_Brightness"] = "Parlaklık",
+        ["Lighting_Zone1"] = "Bölge 1 (Sol)",
+        ["Lighting_Zone2"] = "Bölge 2 (Orta-Sol)",
+        ["Lighting_Zone3"] = "Bölge 3 (Orta-Sağ)",
+        ["Lighting_Zone4"] = "Bölge 4 (WASD / Sağ)",
+        ["Lighting_ApplyWmiBtn"] = "4-Bölge Aydınlatmayı Uygula",
+        ["Lighting_RefreshBtn"] = "Yenile",
+        ["Lighting_Presets"] = "Hızlı Önayarlar",
+        ["Lighting_PresetRed"] = "VICTUS Kızıl",
+        ["Lighting_PresetCyan"] = "Siber Camgöbeği",
+        ["Lighting_PresetSunset"] = "Gün Batımı",
+        ["Lighting_PresetWhite"] = "Beyaz",
+        ["Lighting_DriverInstallSuccess"] = "OMENLighting VHF sürücüsü kuruldu ve LightingDevice yapılandırıldı.",
+        ["Lighting_DriverInstallFail"] = "OMENLighting sürücüsü kurulamadı.",
+        ["Lighting_LampArraySuccess"] = "Renkler Windows Dinamik Aydınlatma (LampArray) üzerinden gönderildi.",
+        ["Lighting_LampArrayFail"] = "LampArray güncellemesi başarısız oldu.",
+        ["Lighting_WmiSuccess"] = "4-Bölge BIOS WMI aydınlatması uygulandı.",
+        ["Lighting_WmiFail"] = "4-Bölge BIOS WMI aydınlatması uygulanamadı.",
+
+        ["Charge_Title"] = "Şarj Kontrol",
+        ["Charge_Subtitle"] = "HP BIOS batarya şarj eşiklerini, geçici bypass'ı, termal korumayı ve canlı batarya verilerini yönetin.",
+        ["Charge_SmartBypassTitle"] = "AKILLI ŞARJ VE GEÇİCİ BYPASS",
+        ["Charge_SmartBypassDesc"] = "Seyahat öncesinde kayıtlı sınırları değiştirmeden tek seferlik %100 doldurun veya 1 saat şarj edin.",
+        ["Charge_BypassFullBtn"] = "%100 Dolana Kadar",
+        ["Charge_Bypass1HourBtn"] = "1 Saat Şarj Et",
+        ["Charge_BypassOffBtn"] = "Bypass'ı Kapat",
+        ["Charge_TempLabel"] = "SICAKLIK",
+        ["Charge_HealthLabel"] = "BATARYA SAĞLIĞI",
+        ["Charge_CyclesLabel"] = "ŞARJ DÖNGÜSÜ",
+        ["Charge_PowerFlowLabel"] = "GÜÇ AKIŞI",
+        ["Charge_VoltageLabel"] = "VOLTAJ",
+        ["Charge_EnergyLabel"] = "KALAN ENERJİ",
+        ["Charge_CapacityCompareLabel"] = "TAM / TASARIM KAPASİTESİ",
+        ["Charge_FirmwareModeLabel"] = "BIOS / SINIRLAYICI MODU",
+        ["Charge_AboTitle"] = "HP Adaptive Battery Optimizer",
+        ["Charge_AboDesc"] = "HP BIOS yerleşik batarya ömrü optimizasyonu ve hücre koruma algoritması durumu.",
+        ["Charge_LimitsTitle"] = "Şarj Eşikleri (Dinamik Sınırlandırma)",
+        ["Charge_LimitsDesc"] = "Şarjın durdurulacağı üst sınırı ve tekrar başlayacağı alt sınırı yapılandırın.",
+        ["Charge_Preset60"] = "%60 Maks. Ömür",
+        ["Charge_Preset80"] = "%80 Dengeli",
+        ["Charge_Preset90"] = "%90 Seyahat",
+        ["Charge_StopLabel"] = "Durdurma Eşiği (Üst)",
+        ["Charge_StartLabel"] = "Başlatma Eşiği (Alt)",
+        ["Charge_ApplyLimitsBtn"] = "Eşikleri Uygula",
+        ["Charge_AdvTitle"] = "Gelişmiş HP BIOS / Firmware Ayarları",
+        ["Charge_AdvDesc"] = "HP SBCC/GBCC komutlarının çalışma, uyku/kapanış ve servis durdurma davranışlarını ayarlayın.",
+        ["Charge_RunModeLabel"] = "Çalışma Sınırlama Modu (Run Mode)",
+        ["Charge_RunModeDesc"] = "Inhibit (SBIS): şarjı anında keser | Hold (SBTC): kilidi korur",
+        ["Charge_OffModeLabel"] = "Kapanış ve Uyku Modu (Off Mode)",
+        ["Charge_OffModeDesc"] = "Kapanış, uyku veya Hızlı Başlatma öncesinde uygulanan firmware modu.",
+        ["Charge_OffMinLabel"] = "Kapanış Alt Şarj Sınırı (Off Min %)",
+        ["Charge_OffMinDesc"] = "Kapanışta batarya bu değerin altındaysa otomatik şarja izin verir.",
+        ["Charge_StopModeLabel"] = "Servis Durdurma Modu",
+        ["Charge_PollIntervalLabel"] = "Kontrol Aralığı (Saniye)",
+        ["Charge_ThermalGuardLabel"] = "Termal Koruma (Eşik Üzerinde Şarjı Durdur)",
+        ["Charge_ManualFwLabel"] = "Doğrudan Yaz:",
+        ["Charge_SaveAdvBtn"] = "Gelişmiş Ayarları Kaydet",
+        ["Charge_ServiceUpgradeNeeded"] = "Şarj Kontrol IPC yanıt vermiyor. Lütfen OmenControlCenterService servisini Yönetici olarak güncelleyin/yeniden başlatın.",
+        ["Charge_BypassStatusLabel"] = "Bypass Durumu",
+        ["Charge_BypassOff"] = "Devre Dışı",
+        ["Charge_BypassUntilFull"] = "Etkin (%100'e Kadar)",
+        ["Charge_BypassTimedFormat"] = "Etkin ({0} dk kaldı)",
+        ["Charge_BypassManual"] = "Etkin (Manuel)",
+        ["Charge_CyclesZero"] = "0 (BMS Bildirmiyor)",
+        ["Charge_LimitsAppliedFormat"] = "Şarj eşikleri uygulandı: Üst %{0} / Alt %{1}",
+        ["Charge_AdvSaved"] = "Gelişmiş şarj kontrol ayarları kaydedildi ve uygulandı.",
+        ["Charge_BypassUpdated"] = "Akıllı bypass durumu güncellendi.",
+        ["Charge_ManualModeAppliedFormat"] = "Firmware modu {0} olarak ayarlandı.",
+        ["Charge_CommandFailed"] = "Şarj kontrol komutu başarısız oldu.",
+        ["Charge_StateThermal"] = "Termal Koruma Aktif",
+        ["Charge_StateBypass"] = "Bypass Aktif",
+        ["Charge_StateCharging"] = "Şarj Oluyor",
+        ["Charge_StateFull"] = "Tam Dolu",
+        ["Charge_StateLimiting"] = "Sınır Aktif (Korunuyor)",
+        ["Charge_StateBattery"] = "Pilde Çalışıyor",
+        ["Charge_AcCharging"] = "Prize Takılı • Şarj Oluyor",
+        ["Charge_AcFull"] = "Prize Takılı • Tam Dolu",
+        ["Charge_AcStopped"] = "Prize Takılı • Şarj Durduruldu (Koruma Aktif)",
+        ["Charge_AcBattery"] = "Pilde Çalışıyor",
+        ["Charge_FlowCharging"] = "Şarj",
+        ["Charge_FlowDischarging"] = "Deşarj",
+        ["Charge_FlowHeld"] = "Prizde Korunuyor",
+        ["Charge_FlowIdle"] = "Boşta",
+        ["Charge_LimiterCharging"] = "Şarj Oluyor",
+        ["Charge_LimiterLimiting"] = "Sınırlandırılıyor",
+        ["Charge_LimiterThermal"] = "Termal Koruma",
+        ["Charge_LimiterBattery"] = "Pilde",
+        ["Charge_LimiterBypass"] = "Bypass",
+        ["Charge_AboEnabledActivated"] = "Açık • Devrede",
+        ["Charge_AboEnabledStandby"] = "Açık • Beklemede",
+        ["Charge_AboDisabled"] = "Kapalı",
+        ["Charge_AboActivated"] = "Devrede",
+        ["Charge_SvcTitle"] = "Windows Arka Plan Servisi ve Durumu",
+        ["Charge_SvcDesc"] = "HP BIOS WMI (0x2B / 0x07) komutları OmenControlCenterService (LocalSystem) içinde çalışır. Servis durumunu ve eski servis çakışmalarını buradan yönetin.",
+        ["Charge_SvcCheckBtn"] = "Durumu Kontrol Et",
+        ["Charge_SvcMainLabel"] = "OMEN SERVİSİ",
+        ["Charge_SvcPipeLabel"] = "IPC KANALI",
+        ["Charge_SvcLegacyLabel"] = "ESKİ ŞARJ SERVİSİ",
+        ["Charge_SvcStartBtn"] = "Başlat (UAC)",
+        ["Charge_SvcStopBtn"] = "Durdur (UAC)",
+        ["Charge_SvcRestartBtn"] = "Yeniden Başlat (UAC)",
+        ["Charge_SvcUpdateBtn"] = "Servisi Kur / Güncelle (UAC)",
+        ["Charge_SvcDisableLegacyBtn"] = "hp-charge-limit-rs'i Devre Dışı Bırak (UAC)",
+        ["Charge_SvcLegacyConflict"] = "Çalışıyor (Çakışma!)",
+        ["Charge_SvcNoConflict"] = "Çakışma Yok",
+        ["Charge_SvcNotInstalled"] = "Kurulu Değil",
+        ["Charge_SvcStateRunning"] = "Çalışıyor",
+        ["Charge_SvcStateStopped"] = "Durduruldu",
+        ["Charge_SvcStateStarting"] = "Başlatılıyor",
+        ["Charge_SvcStateStopping"] = "Durduruluyor",
+        ["Charge_SvcActionOkFormat"] = "Servis işlemi tamamlandı: {0}",
+        ["Charge_SvcActionFailFormat"] = "Servis işlemi başarısız ({0}): {1}",
+        ["Charge_TermTitle"] = "Hata Ayıklama ve WMI Tanılama Terminali",
+        ["Charge_TermDesc"] = "Canlı BIOS GBCC (0x2B), GBTI (0x07), HP_BIOSSetting (ABO), servis durumu ve test komutlarını çalıştırın.",
+        ["Charge_TermCopyBtn"] = "Günlüğü Kopyala",
+        ["Charge_TermClearBtn"] = "Temizle",
+        ["Charge_TermCheckBtn"] = "Tam Kontrol Çalıştır",
+        ["Charge_TermSvcBtn"] = "Servis Kontrolü",
+        ["Charge_TermRunBtn"] = "Çalıştır",
+        ["Charge_TermPlaceholder"] = "check | status | gbcc | gbti | abo | service | set auto|inhibit|hold | clear | help",
+        ["Charge_TermReady"] = "Debug terminali hazır. 'help' veya 'check' yazıp Enter'a basın.",
+        ["Charge_TermCopied"] = "Terminal çıktısı panoya kopyalandı.",
+
+        ["Settings_Title"] = "Ayarlar",
+        ["Settings_Appearance"] = "Görünüm ve Dil",
+        ["Settings_ThemeMode"] = "Tema",
+        ["Settings_ThemeDark"] = "Koyu",
+        ["Settings_ThemeLight"] = "Açık",
+        ["Settings_ThemeSystem"] = "Sistem",
+        ["Settings_Language"] = "Dil",
+        ["Settings_LangEn"] = "English (en-US)",
+        ["Settings_LangTr"] = "Türkçe (tr-TR)",
+        ["Settings_TempUnit"] = "Sıcaklık Birimi (°F)",
+        ["Settings_TraySection"] = "Sistem Tepsisi ve Pencere Davranışı",
+        ["Settings_ShowTrayIcon"] = "Sistem tepsisi simgesini göster",
+        ["Settings_ShowTrayIconDesc"] = "Hızlı erişim için Windows bildirim alanında VICTUS Control Center simgesini gösterir.",
+        ["Settings_MinimizeToTray"] = "Kapatınca sistem tepsisine küçült",
+        ["Settings_MinimizeToTrayDesc"] = "Pencere kapatıldığında uygulamadan çıkmak yerine sistem tepsisine gizler.",
+        ["Settings_ServiceSection"] = "Arka Plan Yönetici Servisi",
+        ["Settings_ServiceDesc"] = "BIOS WMI, fan eğrileri, GPU MUX geçişi ve sürücü kurulumu yetkili bir yerel Windows servisinde çalışır.",
+        ["Settings_InstallHint"] = "PowerShell'de Yönetici olarak çalıştırın: .\\Scripts\\Install-All.ps1 -InstallLightingDriver",
+        ["Settings_CheckServiceBtn"] = "Bağlantıyı Kontrol Et",
+        ["Settings_PipeFormat"] = "Kanal: {0} | Sistem: {1} | Model: {2} | Fan: {3} | TermalSürüm: {4} | WMI Hatası: {5}",
+        ["Settings_PipeNotResponding"] = "Kanal: {0} (yanıt vermiyor)",
+        ["Settings_HardlinkSection"] = "İsteğe Bağlı OMEN Light Studio Hardlink",
+        ["Settings_HardlinkDesc"] = "OMEN Light Studio'yu doğrudan başlatmak isterseniz LightStudio-ui.exe için NTFS hardlink oluşturun.",
+        ["Settings_TargetPath"] = "Hedef LightStudio-ui.exe Yolu",
+        ["Settings_HardlinkPath"] = "Hardlink Çıktı Yolu",
+        ["Settings_CreateHardlinkBtn"] = "Hardlink Oluştur",
+        ["Settings_LaunchHardlinkBtn"] = "Light Studio'yu Başlat",
+        ["Settings_HardlinkReady"] = "Hardlink mevcut ve hazır.",
+        ["Settings_HardlinkMissing"] = "Hardlink henüz oluşturulmadı.",
+        ["Settings_HardlinkCreated"] = "NTFS hardlink başarıyla oluşturuldu.",
+        ["Settings_HardlinkFailed"] = "Hardlink oluşturma başarısız oldu.",
+        ["Settings_HardlinkLaunchFailed"] = "Light Studio başlatılamadı.",
+
+        ["Error_ServiceUnreachable"] = "Arka plan kontrol servisi çalışmıyor veya erişilemiyor."
+    };
+}

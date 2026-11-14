@@ -1,0 +1,69 @@
+[
+  {
+    "CPUPackage": [ 2, 5 ],
+    "CPUTypeName": "SummitRidge",
+    "CPUIDs": [ "0x00800F00", "0x00800F10", "0x00800F11", "0x00800F12" ],
+    "IsAPUSupport": 0
+  },
+  {
+    "CPUPackage": [ 2, 5 ],
+    "CPUTypeName": "RavenRidge",
+    "CPUIDs": [ "0x00810F10", "0x00810F11" ],
+    "IsAPUSupport": 1
+  },
+  {
+    "CPUPackage": [ 2, 5 ],
+    "CPUTypeName": "PinnacleRidge",
+    "CPUIDs": [ "0x00800F82", "0x00800F83" ],
+    "IsAPUSupport": 0
+  },
+  {
+    "CPUPackage": [ 2, 5 ],
+    "CPUTypeName": "Vermeer",
+    "CPUIDs": [ "0x00A20F00", "0x00A20F10", "0x00A20F12" ],
+    "IsAPUSupport": 0
+  },
+  {
+    "CPUPackage": [ 0, 2, 5 ],
+    "CPUTypeName": "Cezanne",
+    "CPUIDs": [ "0x00A50F00", "0x00A50F01" ],
+    "IsAPUSupport": 1
+  },
+  {
+    "CPUPackage": [ 1, 2, 4, 5 ],
+    "CPUTypeName": "Rembrandt",
+    "CPUIDs": [ "0x00A40F00", "0x00A40F40", "0x00A40F41" ],
+    "IsAPUSupport": 1
+  },
+  {
+    "CPUPackage": [ 0 ],
+    "CPUTypeName": "Raphael", //AMD 23C1 DT CPU ID
+    "CPUIDs": [ "0x00A60F00", "0x00A60F01", "0x00A60F10", "0x00A60F11", "0x00A60F12" ],
+    "IsAPUSupport": 0
+  },
+  {
+    "CPUPackage": [ 0, 5 ],
+    "CPUTypeName": "Phoenix", //AMD 23C1 NB CPU ID
+    "CPUIDs": [ "0x00A70F00", "0x00A70F40", "0x00A70F41", "0x00A70F42", "0x00A70F80", "0x00A70F52", "0x00A70FC0" ],
+    "IsAPUSupport": 0
+  },
+  {
+    "CPUPackage": [ 4 ],
+    "CPUTypeName": "StrixPoint", //AMD 25C1 NB CPU ID
+    "CPUIDs": [ "0x00B20F40" ],
+    "IsAPUSupport": 0
+  },
+  {
+    "CPUPackage": [ 4 ],
+    "CPUTypeName": "Krackan", //AMD 25C1 NB CPU ID
+    "CPUIDs": [ "0x00B60F00" ],
+    "IsAPUSupport": 0
+  },
+  {
+    "CPUPackage": [ 0, 4 ],
+    "CPUTypeName": "GraniteRidge", //AMD 25C1 DT CPU ID
+    "CPUIDs": [ "0x00B40F40" ],
+    "IsAPUSupport": 0
+  }
+]
+

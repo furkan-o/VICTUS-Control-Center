@@ -1,0 +1,348 @@
+[
+  // Notebook GPUs
+  {
+    "Platform": "Notebook",
+    "GPU": "Default",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "NVIDIA Default",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RTX 2080",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RTX 2070",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RTX 2060",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "GTX 1660 Ti",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "GTX 1650",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "GTX 1080",
+    "Normal": 91,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "GTX 1070",
+    "Normal": 91,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "GTX 1060",
+    "Normal": 91,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "GTX 1050",
+    "Normal": 91,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RTX 3050",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RTX 3050 Ti",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RTX 3060",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RTX 3070",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RTX 3070 Ti",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RTX 3080",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RTX 3080 Ti",
+    "Normal": 87,
+    "Warning": 99
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "AMD Default",
+    "Normal": 102,
+    "Warning": 109
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RX 6600M",
+    "Normal": 102,
+    "Warning": 109
+  },
+  {
+    "Platform": "Notebook",
+    "GPU": "RX 6650M",
+    "Normal": 102,
+    "Warning": 109
+  },
+
+  // Desktop GPUs
+  {
+    "Platform": "Desktop",
+    "GPU": "Default",
+    "Normal": 89,
+    "Warning": 93
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "NVIDIA Default",
+    "Normal": 89,
+    "Warning": 93
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "GT 1030",
+    "Normal": 98,
+    "Warning": 101
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "GTX 1050 Ti",
+    "Normal": 98,
+    "Warning": 101
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "GTX 1070",
+    "Normal": 94,
+    "Warning": 98
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "GTX 1080 Ti",
+    "Normal": 91,
+    "Warning": 95
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "GTX 1080",
+    "Normal": 94,
+    "Warning": 98
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "GTX 1650",
+    "Normal": 96,
+    "Warning": 99
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "GTX 1650 Super",
+    "Normal": 96,
+    "Warning": 99
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "GTX 1660",
+    "Normal": 92,
+    "Warning": 95
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "GTX 1660 Super",
+    "Normal": 92,
+    "Warning": 95
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "GTX 1660 Ti",
+    "Normal": 92,
+    "Warning": 95
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 2060",
+    "Normal": 89,
+    "Warning": 93
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 2060 Super",
+    "Normal": 89,
+    "Warning": 95
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 2070",
+    "Normal": 89,
+    "Warning": 93
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 2070 Super",
+    "Normal": 88,
+    "Warning": 94
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 2080",
+    "Normal": 88,
+    "Warning": 100
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 2080 Super",
+    "Normal": 89,
+    "Warning": 95
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 2080 Ti",
+    "Normal": 89,
+    "Warning": 96
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 3050",
+    "Normal": 94,
+    "Warning": 97
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 3060",
+    "Normal": 94,
+    "Warning": 97
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 3060 Ti",
+    "Normal": 94,
+    "Warning": 97
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 3070",
+    "Normal": 94,
+    "Warning": 97
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 3070 Ti",
+    "Normal": 94,
+    "Warning": 97
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 3080",
+    "Normal": 94,
+    "Warning": 97
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 3080 Ti",
+    "Normal": 94,
+    "Warning": 97
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RTX 3090",
+    "Normal": 94,
+    "Warning": 97
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "AMD Default",
+    "Normal": 116,
+    "Warning": 119
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RX 550",
+    "Normal": 106,
+    "Warning": 114
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RX 5500",
+    "Normal": 106,
+    "Warning": 114
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RX 5700",
+    "Normal": 110,
+    "Warning": 118
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RX 5700XT",
+    "Normal": 106,
+    "Warning": 114
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RX 6400",
+    "Normal": 108,
+    "Warning": 114
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RX 6500XT",
+    "Normal": 111,
+    "Warning": 114
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RX 6600XT",
+    "Normal": 116,
+    "Warning": 119
+  },
+  {
+    "Platform": "Desktop",
+    "GPU": "RX 6700XT",
+    "Normal": 116,
+    "Warning": 119
+  }
+
+]
