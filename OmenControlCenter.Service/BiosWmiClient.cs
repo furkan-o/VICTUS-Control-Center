@@ -45,69 +45,59 @@ public sealed class BiosWmiClient
     };
 
     private readonly object _wmiLock = new();
+    private readonly Queue<string> _recentTraces = new();
+    private readonly Queue<string> _writeTraces = new();
 
     public string? LastWmiError { get; private set; }
 
-    public WmiCommandResult InvokeBios(int command, int commandType, byte[]? inputData = null)
+    public IReadOnlyList<string> GetRecentWmiLogs()
     {
         lock (_wmiLock)
         {
-            try
+            var lines = new List<string>(_writeTraces.Count + _recentTraces.Count + 4);
+            lines.Add("=== WRITE / NON-POLL WMI CALLS ===");
+            if (_writeTraces.Count == 0)
             {
-                byte[] payload = inputData ?? [];
-                var scope = new ManagementScope(WmiNamespace);
-                scope.Connect();
-
-                using var wmiObj = new ManagementObject(scope, new ManagementPath(InstancePath), null);
-                using var inParams = wmiObj.GetMethodParameters("hpqBIOSInt128");
-                using var inDataClass = new ManagementClass(scope, new ManagementPath("hpqBDataIn"), null);
-                using var inData = inDataClass.CreateInstance();
-
-                inData["Sign"] = SecuSignature;
-                inData["Command"] = command;
-                inData["CommandType"] = commandType;
-                inData["Size"] = payload.Length;
-                inData["hpqBData"] = payload;
-                inParams["InData"] = inData;
-
-                var invokeOpts = new InvokeMethodOptions { Timeout = TimeSpan.FromSeconds(10) };
-                using ManagementBaseObject? outParams = wmiObj.InvokeMethod("hpqBIOSInt128", inParams, invokeOpts);
-                if (outParams?["OutData"] is not ManagementBaseObject outData)
-                {
-                    string err = $"BIOS WMI 0x{command:X}/0x{commandType:X2} returned null OutData.";
-                    LastWmiError = err;
-                    return new WmiCommandResult(false, -1, [], err);
-                }
-
-                int returnCode = Convert.ToInt32(outData["rwReturnCode"]);
-                byte[] data = outData["Data"] as byte[] ?? [];
-
-                if (returnCode != 0)
-                {
-                    string err = $"BIOS WMI 0x{command:X}/0x{commandType:X2} returned code {returnCode}.";
-                    LastWmiError = err;
-                    return new WmiCommandResult(false, returnCode, data, err);
-                }
-
-                LastWmiError = null;
-                return new WmiCommandResult(true, returnCode, data, null);
+                lines.Add("(none)");
             }
-            catch (Exception ex)
+            else
             {
-                string err = $"BIOS WMI 0x{command:X}/0x{commandType:X2} failed: {ex.Message}";
-                LastWmiError = err;
-                return new WmiCommandResult(false, -1, [], err);
+                lines.AddRange(_writeTraces);
             }
+
+            lines.Add("=== RECENT WMI CALLS ===");
+            if (_recentTraces.Count == 0)
+            {
+                lines.Add("(none)");
+            }
+            else
+            {
+                lines.AddRange(_recentTraces);
+            }
+
+            return lines;
         }
     }
+
+    public void ClearWmiLogs()
+    {
+        lock (_wmiLock)
+        {
+            _recentTraces.Clear();
+            _writeTraces.Clear();
+        }
+    }
+
+    public WmiCommandResult InvokeBios(int command, int commandType, byte[]? inputData = null) =>
+        InvokeBiosMethod((uint)command, (uint)commandType, inputData, "hpqBIOSInt128");
 
     public WmiCommandResult InvokeBiosMethod(uint command, uint commandType, byte[]? inputData, string methodName)
     {
         lock (_wmiLock)
         {
+            byte[] payload = inputData ?? [];
             try
             {
-                byte[] payload = inputData ?? [];
                 var scope = new ManagementScope(WmiNamespace);
                 scope.Connect();
 
@@ -138,6 +128,7 @@ public sealed class BiosWmiClient
                 {
                     const string notFound = "No hpqBIntM WMI instance available.";
                     LastWmiError = notFound;
+                    RecordTrace(methodName, command, commandType, payload, false, -1, [], notFound);
                     return new WmiCommandResult(false, -1, [], notFound);
                 }
 
@@ -146,16 +137,12 @@ public sealed class BiosWmiClient
                     using var inClass = new ManagementClass(scope, new ManagementPath("hpqBDataIn"), null);
                     using var reqInstance = inClass.CreateInstance();
                     reqInstance["Sign"] = SecuSignature;
-                    reqInstance["Command"] = command;
-                    reqInstance["CommandType"] = commandType;
-                    reqInstance["Size"] = (uint)payload.Length;
-                    if (payload.Length > 0)
-                    {
-                        reqInstance["hpqBData"] = payload;
-                    }
+                    reqInstance["Command"] = (int)command;
+                    reqInstance["CommandType"] = (int)commandType;
+                    reqInstance["Size"] = payload.Length;
+                    reqInstance["hpqBData"] = payload;
 
-                    using var interfaceClass = new ManagementClass(scope, new ManagementPath("hpqBIntM"), null);
-                    using var inParams = interfaceClass.GetMethodParameters(methodName);
+                    using var inParams = targetInstance.GetMethodParameters(methodName);
                     inParams["InData"] = reqInstance;
 
                     var invokeOpts = new InvokeMethodOptions { Timeout = TimeSpan.FromSeconds(10) };
@@ -164,22 +151,25 @@ public sealed class BiosWmiClient
                     {
                         string err = $"BIOS WMI {methodName} 0x{command:X}/0x{commandType:X2} returned null OutData.";
                         LastWmiError = err;
+                        RecordTrace(methodName, command, commandType, payload, false, -1, [], err);
                         return new WmiCommandResult(false, -1, [], err);
                     }
 
                     int returnCode = Convert.ToInt32(reply["rwReturnCode"] ?? 0);
-                    if (returnCode != 0)
-                    {
-                        string err = $"BIOS WMI {methodName} 0x{command:X}/0x{commandType:X2} returned code {returnCode}.";
-                        LastWmiError = err;
-                        return new WmiCommandResult(false, returnCode, [], err);
-                    }
-
                     byte[] data = string.Equals(methodName, "hpqBIOSInt0", StringComparison.Ordinal)
                         ? []
                         : (reply["Data"] as byte[] ?? []);
 
+                    if (returnCode != 0)
+                    {
+                        string err = $"BIOS WMI {methodName} 0x{command:X}/0x{commandType:X2} returned code {returnCode}.";
+                        LastWmiError = err;
+                        RecordTrace(methodName, command, commandType, payload, false, returnCode, data, err);
+                        return new WmiCommandResult(false, returnCode, data, err);
+                    }
+
                     LastWmiError = null;
+                    RecordTrace(methodName, command, commandType, payload, true, returnCode, data, null);
                     return new WmiCommandResult(true, returnCode, data, null);
                 }
             }
@@ -187,9 +177,59 @@ public sealed class BiosWmiClient
             {
                 string err = $"BIOS WMI {methodName} 0x{command:X}/0x{commandType:X2} failed: {ex.Message}";
                 LastWmiError = err;
+                RecordTrace(methodName, command, commandType, payload, false, -1, [], err);
                 return new WmiCommandResult(false, -1, [], err);
             }
         }
+    }
+
+    private void RecordTrace(
+        string methodName,
+        uint command,
+        uint commandType,
+        byte[] input,
+        bool success,
+        int returnCode,
+        byte[] output,
+        string? error)
+    {
+        string inHex = FormatHexPreview(input, 12);
+        string outHex = FormatHexPreview(output, 16);
+        string line = $"{DateTime.Now:HH:mm:ss.fff} {methodName} 0x{command:X}/0x{commandType:X2} in({input.Length})=[{inHex}] => ok={success} rc={returnCode} out({output.Length})=[{outHex}]"
+            + (string.IsNullOrEmpty(error) ? string.Empty : $" err={error}");
+
+        _recentTraces.Enqueue(line);
+        while (_recentTraces.Count > 100)
+        {
+            _recentTraces.Dequeue();
+        }
+
+        bool isWriteOrMutation =
+            command == CommandGraphicsSet ||
+            (command == CommandPerformance && commandType is SubSetFanMode or SubSetMaxFan or SubSetSwFanControlLevel) ||
+            (command == CommandLighting && commandType is SubLightingSetZoneColors or SubLightingSetBrightness) ||
+            !success;
+
+        if (isWriteOrMutation)
+        {
+            _writeTraces.Enqueue(line);
+            while (_writeTraces.Count > 60)
+            {
+                _writeTraces.Dequeue();
+            }
+        }
+    }
+
+    private static string FormatHexPreview(byte[] data, int maxBytes)
+    {
+        if (data.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        int count = Math.Min(data.Length, maxBytes);
+        string hex = BitConverter.ToString(data, 0, count).Replace("-", " ");
+        return data.Length > maxBytes ? $"{hex} ..." : hex;
     }
 
     public int GetNumOfFan()
@@ -262,6 +302,24 @@ public sealed class BiosWmiClient
         return value;
     }
 
+    public double? ReadHpWmiCpuTempC(out byte[]? rawBytes)
+    {
+        WmiCommandResult res = InvokeBiosMethod(CommandLighting, SubLightingPlatformInfo, [], "hpqBIOSInt4");
+        if (!res.Success || res.Data.Length < 2)
+        {
+            res = InvokeBios(CommandLighting, SubLightingPlatformInfo, []);
+        }
+
+        rawBytes = res.Success ? res.Data : null;
+        if (!res.Success || res.Data.Length < 2)
+        {
+            return null;
+        }
+
+        int temp = res.Data[1];
+        return temp >= 15 && temp <= 125 ? temp : null;
+    }
+
     public bool? GetMaxFan()
     {
         WmiCommandResult res = InvokeBios(CommandPerformance, SubGetMaxFan, new byte[4]);
@@ -270,8 +328,30 @@ public sealed class BiosWmiClient
 
     public bool SetMaxFan(bool enabled)
     {
-        byte[] input = [(byte)(enabled ? 1 : 0)];
-        return InvokeBiosMethod(CommandPerformance, SubSetMaxFan, input, "hpqBIOSInt4").Success;
+        byte flag = (byte)(enabled ? 1 : 0);
+        WmiCommandResult res = InvokeBiosMethod(CommandPerformance, SubSetMaxFan, [flag], "hpqBIOSInt4");
+        if (res.Success)
+        {
+            bool? readback = GetMaxFan();
+            if (readback == enabled || readback is null)
+            {
+                return true;
+            }
+
+            Thread.Sleep(40);
+            if (GetMaxFan() == enabled)
+            {
+                return true;
+            }
+        }
+
+        WmiCommandResult fallback4 = InvokeBiosMethod(CommandPerformance, SubSetMaxFan, [flag, 0, 0, 0], "hpqBIOSInt4");
+        if (fallback4.Success)
+        {
+            return true;
+        }
+
+        return InvokeBios(CommandPerformance, SubSetMaxFan, [flag, 0, 0, 0]).Success;
     }
 
     public KeyboardLightingType GetKeyboardType()

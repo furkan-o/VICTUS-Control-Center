@@ -17,6 +17,7 @@ public sealed class PersistedServiceSettings
     public FanReferenceTemp ReferenceTemp { get; set; } = FanReferenceTemp.Cpu;
     public FanCurveTableDto? CustomFanCurve { get; set; }
     public bool DynamicPowerEnabled { get; set; }
+    public bool BypassIrSensor { get; set; }
     public bool AutoEcoOnBattery { get; set; }
     public bool AutoPerformanceOnGame { get; set; }
     public bool Win11PowerModeSync { get; set; } = true;

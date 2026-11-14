@@ -160,6 +160,30 @@ public sealed class IpcPipeServer : IDisposable
                     return new IpcResponse(ok, err);
                 }
 
+                case IpcConstants.CommandSetIrSensorBypass:
+                {
+                    bool enabled = false;
+                    if (!string.IsNullOrWhiteSpace(request.PayloadJson))
+                    {
+                        string trimmed = request.PayloadJson.Trim();
+                        if (bool.TryParse(trimmed, out bool parsedBool))
+                        {
+                            enabled = parsedBool;
+                        }
+                        else
+                        {
+                            var powerReq = DeserializePayload<SetPowerModeRequest>(trimmed);
+                            if (powerReq?.BypassIrSensor is not null)
+                            {
+                                enabled = powerReq.BypassIrSensor.Value;
+                            }
+                        }
+                    }
+
+                    var (ok, err) = _engine.SetIrSensorBypass(enabled);
+                    return new IpcResponse(ok, err);
+                }
+
                 case IpcConstants.CommandSetThermalControl:
                 {
                     var req = DeserializePayload<SetThermalControlRequest>(request.PayloadJson);
@@ -225,6 +249,13 @@ public sealed class IpcPipeServer : IDisposable
                 {
                     ChargeDiagnosticsReportDto report = _engine.RunChargeDiagnostics();
                     return new IpcResponse(true, null, JsonSerializer.Serialize(report, JsonOptions));
+                }
+
+                case IpcConstants.CommandRunDebugCommand:
+                {
+                    DebugCommandRequest? req = DeserializePayload<DebugCommandRequest>(request.PayloadJson);
+                    DebugCommandResponse result = _engine.RunDebugCommand(req?.CommandLine ?? string.Empty);
+                    return new IpcResponse(result.Success, result.Error, JsonSerializer.Serialize(result, JsonOptions));
                 }
 
                 case "InstallOmenLightingDriver":

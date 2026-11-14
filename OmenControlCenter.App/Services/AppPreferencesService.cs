@@ -393,6 +393,11 @@ public sealed class AppPreferencesService
         ["Perf_DynamicPowerInfoTooltip"] = "About VICTUS Dynamic Power",
         ["Perf_DynamicPowerInfoTitle"] = "VICTUS Dynamic Power",
         ["Perf_DynamicPowerInfoDesc"] = "When fan control is set to Auto, Dynamic Power monitors CPU and chassis (IR) surface temperatures. Under heavy heat (chassis >= 57°C or CPU >= 93°C), it temporarily applies Cool thermal policy to reduce surface heat and thermal throttling, then restores your selected power mode once cooled (chassis <= 47°C and CPU <= 85°C).",
+        ["Perf_IrBypass"] = "IR Sensor Bypass (Hall-Effect Cable Removed)",
+        ["Perf_IrBypassInfoTooltip"] = "About IR Sensor Bypass",
+        ["Perf_IrBypassInfoTitle"] = "IR Sensor Bypass (Hall-Effect Fix)",
+        ["Perf_IrBypassInfoDesc"] = "On HP Victus/OMEN models where the Hall-effect sensor board cable has been disconnected to prevent black-screen or keyboard dropouts, the chassis IR surface sensor is also disconnected and reports invalid readings. Enabling this bypass ignores the IR sensor across CPU fallback telemetry, VICTUS Dynamic Power thresholds, and custom fan curves, and locks fan curve reference temperature to CPU/GPU.",
+        ["Perf_RefIrBypassedTooltip"] = "Disabled while IR Sensor Bypass is enabled.",
         ["Perf_EcoDesc"] = "Prioritizes battery life, quiet acoustics and low power draw.",
         ["Perf_BalancedDesc"] = "Balances thermal headroom (55W PL1 / 90°C) with acoustic comfort.",
         ["Perf_PerfDesc"] = "Unlocks maximum CPU/GPU boost (up to 90W PL1 / 95°C) for gaming.",
@@ -635,6 +640,14 @@ public sealed class AppPreferencesService
         ["Settings_HardlinkCreated"] = "NTFS hardlink created successfully.",
         ["Settings_HardlinkFailed"] = "Hardlink creation failed.",
         ["Settings_HardlinkLaunchFailed"] = "Failed to launch Light Studio.",
+        ["Settings_DebugTermTitle"] = "Debug Terminal",
+        ["Settings_DebugTermDesc"] = "Run live LocalSystem service probes (BIOS WMI, thermal sensors, fan RPMs) or local PowerShell diagnostics.",
+        ["Settings_DebugTermPlaceholder"] = "Type a command (temps, fan-status, state, wmi-log, test-max 1, ps <cmd>)...",
+        ["Settings_DebugTermReady"] = "Ready. Service commands: help, state, caps, temps, sensors, fan-status, wmi-log, test-max, test-sw, wmi. Any other command runs via PowerShell.",
+        ["Settings_DebugTermRunBtn"] = "Run",
+        ["Settings_DebugTermClearBtn"] = "Clear",
+        ["Settings_DebugTermCopyBtn"] = "Copy",
+        ["Settings_DebugTermCopied"] = "Terminal output copied to clipboard.",
 
         ["Error_ServiceUnreachable"] = "Background control service is not running or unreachable."
     };
@@ -746,6 +759,11 @@ public sealed class AppPreferencesService
         ["Perf_DynamicPowerInfoTooltip"] = "VICTUS Dinamik Güç Hakkında",
         ["Perf_DynamicPowerInfoTitle"] = "VICTUS Dinamik Güç",
         ["Perf_DynamicPowerInfoDesc"] = "Fan kontrolü Otomatik (AUTO) moddayken CPU ve kasa (IR) yüzey sıcaklıklarını izler. Aşırı ısınma durumunda (kasa >= 57°C veya CPU >= 93°C), yüzey ısısını ve termal kısılmayı azaltmak için geçici olarak Serin (Cool) termal politikasını uygular; sıcaklıklar düştüğünde (kasa <= 47°C ve CPU <= 85°C) seçtiğiniz güç modunu otomatik olarak geri yükler.",
+        ["Perf_IrBypass"] = "IR Sensör Bypass (Hall-Effect Kablosu Sökülü)",
+        ["Perf_IrBypassInfoTooltip"] = "IR Sensör Bypass Hakkında",
+        ["Perf_IrBypassInfoTitle"] = "IR Sensör Bypass (Hall-Effect Çözümü)",
+        ["Perf_IrBypassInfoDesc"] = "Ekran veya klavye kesintilerini önlemek için Hall-effect sensör kartı kablosu sökülen HP Victus/OMEN modellerinde kasa IR yüzey sensörü de devre dışı kalır ve hatalı sıcaklık bildirir. Bu bypass açıldığında IR sensörü CPU yedek telemetrisinde, VICTUS Dinamik Güç eşiklerinde ve özel fan eğrisinde yoksayılır; fan eğrisi referans sıcaklığı CPU/GPU ile sınırlandırılır.",
+        ["Perf_RefIrBypassedTooltip"] = "IR Sensör Bypass etkinken devre dışıdır.",
         ["Perf_EcoDesc"] = "Pil ömrüne, sessiz çalışmaya ve düşük güç tüketimine öncelik verir.",
         ["Perf_BalancedDesc"] = "Termal payı (55W PL1 / 90°C) akustik konforla dengeler.",
         ["Perf_PerfDesc"] = "Oyunlar için maksimum CPU/GPU artışını (90W PL1 / 95°C'ye kadar) açar.",
@@ -988,6 +1006,14 @@ public sealed class AppPreferencesService
         ["Settings_HardlinkCreated"] = "NTFS hardlink başarıyla oluşturuldu.",
         ["Settings_HardlinkFailed"] = "Hardlink oluşturma başarısız oldu.",
         ["Settings_HardlinkLaunchFailed"] = "Light Studio başlatılamadı.",
+        ["Settings_DebugTermTitle"] = "Hata Ayıklama Terminali",
+        ["Settings_DebugTermDesc"] = "Canlı LocalSystem servis taramalarını (BIOS WMI, sıcaklık sensörleri, fan RPM) veya yerel PowerShell komutlarını çalıştırın.",
+        ["Settings_DebugTermPlaceholder"] = "Komut yazın (temps, fan-status, state, wmi-log, test-max 1, ps <komut>)...",
+        ["Settings_DebugTermReady"] = "Hazır. Servis komutları: help, state, caps, temps, sensors, fan-status, wmi-log, test-max, test-sw, wmi. Diğer komutlar PowerShell ile çalışır.",
+        ["Settings_DebugTermRunBtn"] = "Çalıştır",
+        ["Settings_DebugTermClearBtn"] = "Temizle",
+        ["Settings_DebugTermCopyBtn"] = "Kopyala",
+        ["Settings_DebugTermCopied"] = "Terminal çıktısı panoya kopyalandı.",
 
         ["Error_ServiceUnreachable"] = "Arka plan kontrol servisi çalışmıyor veya erişilemiyor."
     };

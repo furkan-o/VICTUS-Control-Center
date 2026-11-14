@@ -14,13 +14,19 @@ public static class IpcConstants
     public const string CommandSetGraphicsMode = "SetGraphicsMode";
     public const string CommandSetFourZoneLighting = "SetFourZoneLighting";
     public const string CommandSetDynamicPower = "SetDynamicPower";
+    public const string CommandSetIrSensorBypass = "SetIrSensorBypass";
     public const string CommandResetToDefault = "ResetToDefault";
     public const string CommandGetChargeStatus = "GetChargeStatus";
     public const string CommandSetChargeConfig = "SetChargeConfig";
     public const string CommandSetChargeBypass = "SetChargeBypass";
     public const string CommandSetChargeMode = "SetChargeMode";
     public const string CommandRunChargeDiagnostics = "RunChargeDiagnostics";
+    public const string CommandRunDebugCommand = "RunDebugCommand";
 }
+
+public sealed record DebugCommandRequest(string CommandLine);
+
+public sealed record DebugCommandResponse(bool Success, string Output, string? Error = null);
 
 /// <summary>
 /// Envelope sent over the named pipe from client to service.
@@ -67,6 +73,7 @@ public sealed class ServiceStateDto
     public FanReferenceTemp ReferenceTemp { get; set; } = FanReferenceTemp.Cpu;
     public FanCurveTableDto CustomFanCurve { get; set; } = new();
     public bool DynamicPowerEnabled { get; set; }
+    public bool BypassIrSensor { get; set; }
     public bool AutoEcoOnBattery { get; set; }
     public bool AutoPerformanceOnGame { get; set; }
     public bool Win11PowerModeSync { get; set; } = true;
@@ -90,6 +97,7 @@ public sealed class SetPowerModeRequest
 {
     public OmenPowerMode PowerMode { get; set; } = OmenPowerMode.Balanced;
     public bool? DynamicPowerEnabled { get; set; }
+    public bool? BypassIrSensor { get; set; }
     public bool? AutoEcoOnBattery { get; set; }
     public bool? AutoPerformanceOnGame { get; set; }
     public bool? Win11PowerModeSync { get; set; }
@@ -106,6 +114,7 @@ public sealed class SetThermalControlRequest
     public int ManualFan2Percent { get; set; } = 50;
     public bool DynamicFanCurveEnabled { get; set; }
     public FanReferenceTemp ReferenceTemp { get; set; } = FanReferenceTemp.Cpu;
+    public bool? BypassIrSensor { get; set; }
     public FanCurveTableDto? CustomFanCurve { get; set; }
 }
 

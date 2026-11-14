@@ -203,16 +203,19 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 IndependentFanControl = _settings.IndependentFanControl,
                 ManualFan2Percent = _settings.ManualFan2Percent,
                 DynamicFanCurveEnabled = _settings.DynamicFanCurveEnabled,
-                ReferenceTemp = _settings.ReferenceTemp,
+                ReferenceTemp = (_settings.BypassIrSensor && _settings.ReferenceTemp == FanReferenceTemp.Ir)
+                    ? FanReferenceTemp.Cpu
+                    : _settings.ReferenceTemp,
                 CustomFanCurve = CloneCurve(_settings.CustomFanCurve),
                 DynamicPowerEnabled = _settings.DynamicPowerEnabled,
+                BypassIrSensor = _settings.BypassIrSensor,
                 AutoEcoOnBattery = _settings.AutoEcoOnBattery,
                 AutoPerformanceOnGame = _settings.AutoPerformanceOnGame,
                 Win11PowerModeSync = _settings.Win11PowerModeSync,
                 CurrentFanRpms = [.. _latestFanRpms],
                 FanTableLevels = [.. _fanTable.Levels],
                 CpuTempC = _latestCpuTempC,
-                IrTempC = _latestIrTempC,
+                IrTempC = _settings.BypassIrSensor ? null : _latestIrTempC,
                 AmbientTempC = _latestAmbientTempC,
                 CurrentGpuMuxMode = _latestMuxMode,
                 PendingRebootForMux = _pendingRebootForMux,
@@ -234,6 +237,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             _settings.PowerMode = req.PowerMode;
 
             if (req.DynamicPowerEnabled.HasValue) _settings.DynamicPowerEnabled = req.DynamicPowerEnabled.Value;
+            if (req.BypassIrSensor.HasValue) ApplyIrSensorBypassInternal(req.BypassIrSensor.Value, applyImmediateThermal: false);
             if (req.AutoEcoOnBattery.HasValue) _settings.AutoEcoOnBattery = req.AutoEcoOnBattery.Value;
             if (req.AutoPerformanceOnGame.HasValue) _settings.AutoPerformanceOnGame = req.AutoPerformanceOnGame.Value;
             if (req.Win11PowerModeSync.HasValue) _settings.Win11PowerModeSync = req.Win11PowerModeSync.Value;
@@ -260,10 +264,52 @@ public sealed class ThermalAndPowerEngine : IDisposable
         }
     }
 
+    public (bool Success, string? Error) SetIrSensorBypass(bool enabled)
+    {
+        lock (_stateLock)
+        {
+            ApplyIrSensorBypassInternal(enabled, applyImmediateThermal: true);
+            _settingsStore.Save(_settings);
+            return (true, null);
+        }
+    }
+
+    private void ApplyIrSensorBypassInternal(bool enabled, bool applyImmediateThermal)
+    {
+        _settings.BypassIrSensor = enabled;
+        if (!enabled)
+        {
+            return;
+        }
+
+        _latestIrTempC = null;
+        if (_settings.ReferenceTemp == FanReferenceTemp.Ir)
+        {
+            _settings.ReferenceTemp = FanReferenceTemp.Cpu;
+        }
+
+        if (applyImmediateThermal && _settings.ThermalMode == OmenThermalMode.Manual && _settings.DynamicFanCurveEnabled)
+        {
+            _lastAppliedCurveKrpm = 0;
+            EvaluateDynamicFanCurve(_latestCpuTempC, _latestGpuTempC, null);
+        }
+
+        if (_settings.DynamicPowerEnabled && _settings.ThermalMode == OmenThermalMode.Auto && _dynamicBoostActive)
+        {
+            int cpuThrottlePerf = _roareeProfile?.TemperatureThrottlingPerformance is > 0 and var p ? p : 93;
+            if (!_latestCpuTempC.HasValue || _latestCpuTempC.Value <= cpuThrottlePerf - 8)
+            {
+                _dynamicBoostActive = false;
+                _bios.SetFanMode(_settings.PowerMode, _capabilities.ThermalPolicyVersion);
+            }
+        }
+    }
+
     public (bool Success, string? Error) SetThermalControl(SetThermalControlRequest req)
     {
         lock (_stateLock)
         {
+            OmenThermalMode previousMode = _settings.ThermalMode;
             _settings.ThermalMode = req.ThermalMode;
             _settings.IndependentFanControl = req.IndependentFanControl;
             _settings.ManualFanPercent = Math.Clamp(req.ManualFanPercent, 0, 100);
@@ -271,13 +317,24 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 ? Math.Clamp(req.ManualFan2Percent, 0, 100)
                 : _settings.ManualFanPercent;
             _settings.DynamicFanCurveEnabled = req.DynamicFanCurveEnabled;
-            _settings.ReferenceTemp = req.ReferenceTemp;
+            if (req.BypassIrSensor.HasValue)
+            {
+                _settings.BypassIrSensor = req.BypassIrSensor.Value;
+                if (req.BypassIrSensor.Value)
+                {
+                    _latestIrTempC = null;
+                }
+            }
+            _settings.ReferenceTemp = (_settings.BypassIrSensor && req.ReferenceTemp == FanReferenceTemp.Ir)
+                ? FanReferenceTemp.Cpu
+                : req.ReferenceTemp;
             if (req.CustomFanCurve is not null)
             {
                 _settings.CustomFanCurve = CloneCurve(req.CustomFanCurve);
             }
 
-            bool ok = ApplyThermalControlInternal(out string? error);
+            bool enteredManual = previousMode != OmenThermalMode.Manual && _settings.ThermalMode == OmenThermalMode.Manual;
+            bool ok = ApplyThermalControlInternal(out string? error, enteredManual);
             _settingsStore.Save(_settings);
             return (ok, error);
         }
@@ -430,6 +487,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 _settings.CustomFanCurve = GetDefaultCurve();
             }
 
+            if (_settings.BypassIrSensor && _settings.ReferenceTemp == FanReferenceTemp.Ir)
+            {
+                _settings.ReferenceTemp = FanReferenceTemp.Cpu;
+            }
+
             if (_settings.FourZoneColors.Count == 0)
             {
                 _settings.FourZoneColors = _bios.GetZoneColors() ?? [0xFFE5223E, 0xFFE5223E, 0xFFE5223E, 0xFFFFFFFF];
@@ -521,27 +583,34 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
     private void PeriodicTick()
     {
-        double? cpuTemp = _cpuTempReader.ReadCpuTempC();
+        bool bypassIr;
+        lock (_stateLock)
+        {
+            bypassIr = _settings.BypassIrSensor;
+        }
+
+        double? cpuTemp = _cpuTempReader.ReadCpuTempC(bypassIr);
         double? gpuTemp = _nvidiaTempReader.ReadGpuTempC();
-        double? irTemp = _bios.GetSensorValue(0);
+        double? irTemp = bypassIr ? null : _bios.GetSensorValue(0);
         double? ambientTemp = _bios.GetSensorValue(1);
         double cpuUsage = SampleCpuUsagePercent();
 
         lock (_stateLock)
         {
+            double? effectiveIrTemp = _settings.BypassIrSensor ? null : irTemp;
             _latestCpuTempC = cpuTemp;
             _latestGpuTempC = gpuTemp;
-            _latestIrTempC = irTemp;
+            _latestIrTempC = effectiveIrTemp;
             _latestAmbientTempC = ambientTemp;
             _latestFanRpms = _bios.GetFanRpms(_capabilities.NumFans);
 
             EvaluatePowerAutomation(cpuUsage, gpuTemp);
-            EvaluateDynamicPowerCoordination(cpuTemp, irTemp);
-            EvaluateDynamicFanCurve(cpuTemp, gpuTemp, irTemp);
+            EvaluateDynamicPowerCoordination(cpuTemp, effectiveIrTemp);
+            EvaluateDynamicFanCurve(cpuTemp, gpuTemp, effectiveIrTemp);
 
             if (_settings.ThermalMode == OmenThermalMode.Manual &&
                 !_settings.DynamicFanCurveEnabled &&
-                (DateTime.UtcNow - _lastManualFanHeartbeatUtc) >= TimeSpan.FromSeconds(30))
+                (DateTime.UtcNow - _lastManualFanHeartbeatUtc) >= TimeSpan.FromSeconds(20))
             {
                 int fan2Pct = _settings.IndependentFanControl ? _settings.ManualFan2Percent : _settings.ManualFanPercent;
                 byte level1Krpm = _fanTable.PercentToFanKrpm(_settings.ManualFanPercent, 0);
@@ -615,13 +684,14 @@ public sealed class ThermalAndPowerEngine : IDisposable
             return;
         }
 
+        double? effectiveIrTemp = _settings.BypassIrSensor ? null : irTemp;
         int irOverheat = _roareeProfile?.IrOverheatThreshold.FirstOrDefault() is > 0 and var o ? o : 57;
         int irRelease = _roareeProfile?.IrReleaseThreshold.FirstOrDefault() is > 0 and var r ? r : 47;
         int cpuThrottlePerf = _roareeProfile?.TemperatureThrottlingPerformance is > 0 and var p ? p : 93;
 
-        bool hot = (irTemp.HasValue && irTemp.Value >= irOverheat) ||
+        bool hot = (effectiveIrTemp.HasValue && effectiveIrTemp.Value >= irOverheat) ||
                    (cpuTemp.HasValue && cpuTemp.Value >= cpuThrottlePerf);
-        bool cooled = (!irTemp.HasValue || irTemp.Value <= irRelease) &&
+        bool cooled = (!effectiveIrTemp.HasValue || effectiveIrTemp.Value <= irRelease) &&
                       (!cpuTemp.HasValue || cpuTemp.Value <= cpuThrottlePerf - 8);
 
         if (hot && !_dynamicBoostActive)
@@ -644,15 +714,20 @@ public sealed class ThermalAndPowerEngine : IDisposable
             return;
         }
 
-        double refTemp = _settings.ReferenceTemp switch
+        FanReferenceTemp effectiveRef = (_settings.BypassIrSensor && _settings.ReferenceTemp == FanReferenceTemp.Ir)
+            ? FanReferenceTemp.Cpu
+            : _settings.ReferenceTemp;
+        double? effectiveIrTemp = _settings.BypassIrSensor ? null : irTemp;
+
+        double refTemp = effectiveRef switch
         {
             FanReferenceTemp.Gpu => gpuTemp ?? cpuTemp ?? 50.0,
-            FanReferenceTemp.Ir => irTemp ?? cpuTemp ?? 40.0,
+            FanReferenceTemp.Ir => effectiveIrTemp ?? cpuTemp ?? 40.0,
             _ => cpuTemp ?? gpuTemp ?? 50.0
         };
 
         FanCurveTableDto curve = _settings.CustomFanCurve ?? GetDefaultCurve();
-        List<FanCurvePointDto> points = _settings.ReferenceTemp switch
+        List<FanCurvePointDto> points = effectiveRef switch
         {
             FanReferenceTemp.Gpu when curve.GpuPoints.Count > 0 => curve.GpuPoints,
             FanReferenceTemp.Ir when curve.IrPoints.Count > 0 => curve.IrPoints,
@@ -692,6 +767,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
         bool biosOk = _bios.SetFanMode(mode, _capabilities.ThermalPolicyVersion);
         error = biosOk ? null : _bios.LastWmiError;
 
+        if (biosOk && _settings.ThermalMode != OmenThermalMode.Auto)
+        {
+            ApplyThermalControlInternal(out _, enteredManual: _settings.ThermalMode == OmenThermalMode.Manual);
+        }
+
         if (_settings.Win11PowerModeSync)
         {
             if (!_winPower.TryApplyPowerMode(mode, out string? winErr))
@@ -703,7 +783,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
         return biosOk;
     }
 
-    private bool ApplyThermalControlInternal(out string? error)
+    private bool ApplyThermalControlInternal(out string? error, bool enteredManual = false)
     {
         error = null;
         switch (_settings.ThermalMode)
@@ -715,15 +795,23 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 return maxOk;
 
             case OmenThermalMode.Manual:
-                if (_bios.GetMaxFan() == true)
+                bool hadMax = _bios.GetMaxFan() == true;
+                if (hadMax)
                 {
                     _bios.SetMaxFan(false);
                     Thread.Sleep(50);
                 }
+
+                if (enteredManual || hadMax)
+                {
+                    _bios.SetFanMode(_settings.PowerMode, _capabilities.ThermalPolicyVersion);
+                    Thread.Sleep(30);
+                }
+
                 if (_settings.DynamicFanCurveEnabled)
                 {
                     _lastAppliedCurveKrpm = 0;
-                    EvaluateDynamicFanCurve(_latestCpuTempC, _latestGpuTempC, _latestIrTempC);
+                    EvaluateDynamicFanCurve(_latestCpuTempC, _latestGpuTempC, _settings.BypassIrSensor ? null : _latestIrTempC);
                     error = _bios.LastWmiError;
                     return error is null;
                 }
@@ -745,6 +833,229 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 error = autoOk ? null : _bios.LastWmiError;
                 return autoOk;
         }
+    }
+
+    public DebugCommandResponse RunDebugCommand(string commandLine)
+    {
+        string trimmed = (commandLine ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return new DebugCommandResponse(true, FormatDebugHelp());
+        }
+
+        string[] parts = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        string cmd = parts[0].ToLowerInvariant();
+
+        switch (cmd)
+        {
+            case "help":
+            case "?":
+                return new DebugCommandResponse(true, FormatDebugHelp());
+
+            case "state":
+            {
+                ServiceStateDto s = GetState();
+                double? gpuTemp;
+                lock (_stateLock)
+                {
+                    gpuTemp = _latestGpuTempC;
+                }
+
+                var sb = new StringBuilder();
+                sb.AppendLine($"PowerMode={s.PowerMode} ThermalMode={s.ThermalMode} ManualFan={s.ManualFanPercent}% (Indep={s.IndependentFanControl}, Fan2={s.ManualFan2Percent}%)");
+                sb.AppendLine($"DynCurve={s.DynamicFanCurveEnabled} RefTemp={s.ReferenceTemp} DynPower={s.DynamicPowerEnabled} BypassIr={s.BypassIrSensor}");
+                sb.AppendLine($"CpuTemp={s.CpuTempC?.ToString("0.0") ?? "null"}C GpuTemp={gpuTemp?.ToString("0.0") ?? "null"}C IrTemp={s.IrTempC?.ToString("0.0") ?? "null"}C Ambient={s.AmbientTempC?.ToString("0.0") ?? "null"}C");
+                sb.AppendLine($"FanRpms=[{string.Join(", ", s.CurrentFanRpms)}] Mux={s.CurrentGpuMuxMode} PendingReboot={s.PendingRebootForMux}");
+                sb.AppendLine($"LastWmiError={s.LastWmiError ?? "(none)"}");
+                return new DebugCommandResponse(true, sb.ToString().TrimEnd());
+            }
+
+            case "caps":
+            {
+                HardwareCapabilitiesDto c = GetCapabilities();
+                var sb = new StringBuilder();
+                sb.AppendLine($"SystemId={c.SystemId} Model={c.ModelName} Cpu={c.CpuName}");
+                sb.AppendLine($"Gpus=[{string.Join(", ", c.GpuNames)}]");
+                sb.AppendLine($"NumFans={c.NumFans} ThermalVer={c.ThermalPolicyVersion} Is3Fan={c.Is3Fan} SupportedPower=[{string.Join(", ", c.SupportedPowerModes)}]");
+                sb.AppendLine($"FanTableLevels ({_fanTable.Levels.Count}): min={_fanTable.MinLevelKrpm}k max={_fanTable.MaxLevelKrpm}k");
+                if (_fanTable.Levels.Count > 0)
+                {
+                    FanTableLevelDto first = _fanTable.Levels[0];
+                    FanTableLevelDto last = _fanTable.Levels[^1];
+                    sb.AppendLine($"  First L{first.LevelIndex}: [{string.Join(", ", first.FanRpms)}] ({first.NoiseDb} dB)");
+                    sb.AppendLine($"  Last  L{last.LevelIndex}: [{string.Join(", ", last.FanRpms)}] ({last.NoiseDb} dB)");
+                }
+                return new DebugCommandResponse(true, sb.ToString().TrimEnd());
+            }
+
+            case "temps":
+            case "sensors":
+            {
+                bool bypassIr;
+                lock (_stateLock)
+                {
+                    bypassIr = _settings.BypassIrSensor;
+                }
+
+                var sb = new StringBuilder();
+                sb.AppendLine($"BypassIrSensor={bypassIr}");
+                sb.AppendLine(_cpuTempReader.ProbeAllSources(bypassIr));
+                double? gpuTemp = _nvidiaTempReader.ReadGpuTempC();
+                sb.AppendLine($"[NVIDIA GPU] TempC={(gpuTemp.HasValue ? gpuTemp.Value.ToString("0.0") : "null")}");
+                return new DebugCommandResponse(true, sb.ToString().TrimEnd());
+            }
+
+            case "fan-status":
+            {
+                var sb = new StringBuilder();
+                AppendProbe(sb, "0x26 GetMaxFan", _bios.InvokeBios(BiosWmiClient.CommandPerformance, BiosWmiClient.SubGetMaxFan, new byte[4]));
+                AppendProbe(sb, "0x2D GetFanLevel", _bios.InvokeBios(BiosWmiClient.CommandPerformance, BiosWmiClient.SubGetFanLevel, new byte[4]));
+                AppendProbe(sb, "0x20 GetFanSpeed", _bios.InvokeBios(BiosWmiClient.CommandPerformance, 0x20, new byte[4]));
+                AppendProbe(sb, "0x2C GetFanType", _bios.InvokeBios(BiosWmiClient.CommandPerformance, 0x2C, new byte[4]));
+                AppendProbe(sb, "0x28 SysDesignData", _bios.InvokeBios(BiosWmiClient.CommandPerformance, BiosWmiClient.SubSystemDesignData, new byte[4]));
+                AppendProbe(sb, "0x2F GetFanTable", _bios.InvokeBios(BiosWmiClient.CommandPerformance, BiosWmiClient.SubGetFanTable, new byte[4]), maxBytes: 32);
+                sb.AppendLine($"Parsed Rpms=[{string.Join(", ", _bios.GetFanRpms(_capabilities.NumFans))}] MaxFan={_bios.GetMaxFan()?.ToString() ?? "null"}");
+                return new DebugCommandResponse(true, sb.ToString().TrimEnd());
+            }
+
+            case "wmi-log":
+            {
+                if (parts.Length > 1 && parts[1].Equals("clear", StringComparison.OrdinalIgnoreCase))
+                {
+                    _bios.ClearWmiLogs();
+                    return new DebugCommandResponse(true, "WMI trace logs cleared.");
+                }
+
+                return new DebugCommandResponse(true, string.Join(Environment.NewLine, _bios.GetRecentWmiLogs()));
+            }
+
+            case "test-max":
+            {
+                byte flag = parts.Length > 1 && parts[1] == "0" ? (byte)0 : (byte)1;
+                string method = parts.Length > 2 ? parts[2] : "hpqBIOSInt4";
+                var sb = new StringBuilder();
+                WmiCommandResult res = _bios.InvokeBiosMethod((uint)BiosWmiClient.CommandPerformance, (uint)BiosWmiClient.SubSetMaxFan, [flag], method);
+                sb.AppendLine($"Invoke {method} 0x20008/0x27 [{flag}] => ok={res.Success} rc={res.ReturnCode} err={res.Error ?? "none"}");
+                sb.AppendLine($"Immediate: GetMaxFan={_bios.GetMaxFan()?.ToString() ?? "null"} Rpms=[{string.Join(", ", _bios.GetFanRpms(_capabilities.NumFans))}]");
+                Thread.Sleep(500);
+                sb.AppendLine($"After 0.5s: GetMaxFan={_bios.GetMaxFan()?.ToString() ?? "null"} Rpms=[{string.Join(", ", _bios.GetFanRpms(_capabilities.NumFans))}]");
+                Thread.Sleep(1000);
+                sb.AppendLine($"After 1.5s: GetMaxFan={_bios.GetMaxFan()?.ToString() ?? "null"} Rpms=[{string.Join(", ", _bios.GetFanRpms(_capabilities.NumFans))}]");
+                return new DebugCommandResponse(res.Success, sb.ToString().TrimEnd(), res.Error);
+            }
+
+            case "test-sw":
+            {
+                if (parts.Length < 3 ||
+                    !byte.TryParse(parts[1], out byte k0) ||
+                    !byte.TryParse(parts[2], out byte k1))
+                {
+                    return new DebugCommandResponse(false, string.Empty, "Usage: test-sw <krpm0> <krpm1> [with-mode]");
+                }
+
+                bool withMode = parts.Length > 3 && parts[3].Equals("with-mode", StringComparison.OrdinalIgnoreCase);
+                var sb = new StringBuilder();
+                if (withMode)
+                {
+                    bool modeOk = _bios.SetFanMode(_settings.PowerMode, _capabilities.ThermalPolicyVersion);
+                    sb.AppendLine($"SetFanMode({_settings.PowerMode}) => ok={modeOk}");
+                    Thread.Sleep(30);
+                }
+
+                byte[] input = new byte[128];
+                input[0] = k0;
+                input[1] = k1;
+                WmiCommandResult res = _bios.InvokeBiosMethod((uint)BiosWmiClient.CommandPerformance, (uint)BiosWmiClient.SubSetSwFanControlLevel, input, "hpqBIOSInt4");
+                sb.AppendLine($"Invoke hpqBIOSInt4 0x20008/0x2E [{k0}, {k1}, ...] (128B) => ok={res.Success} rc={res.ReturnCode} err={res.Error ?? "none"}");
+                sb.AppendLine($"Immediate: Rpms=[{string.Join(", ", _bios.GetFanRpms(_capabilities.NumFans))}]");
+                Thread.Sleep(500);
+                sb.AppendLine($"After 0.5s: Rpms=[{string.Join(", ", _bios.GetFanRpms(_capabilities.NumFans))}]");
+                Thread.Sleep(1000);
+                sb.AppendLine($"After 1.5s: Rpms=[{string.Join(", ", _bios.GetFanRpms(_capabilities.NumFans))}]");
+                return new DebugCommandResponse(res.Success, sb.ToString().TrimEnd(), res.Error);
+            }
+
+            case "wmi":
+            {
+                if (parts.Length < 4 ||
+                    !TryParseHexOrDec(parts[1], out uint biosCmd) ||
+                    !TryParseHexOrDec(parts[2], out uint biosSub))
+                {
+                    return new DebugCommandResponse(false, string.Empty, "Usage: wmi <cmdHex> <subHex> <hpqBIOSInt0|hpqBIOSInt4|hpqBIOSInt128> [hexBytes...]");
+                }
+
+                string method = NormalizeBiosMethodName(parts[3]);
+                byte[] payload = ParseHexBytes(parts.Skip(4));
+                WmiCommandResult res = _bios.InvokeBiosMethod(biosCmd, biosSub, payload, method);
+                string outHex = res.Data.Length > 0 ? BitConverter.ToString(res.Data).Replace("-", " ") : "(empty)";
+                string output = $"{method} 0x{biosCmd:X}/0x{biosSub:X2} in({payload.Length})=[{BitConverter.ToString(payload).Replace("-", " ")}]\nok={res.Success} rc={res.ReturnCode} out({res.Data.Length})=[{outHex}]"
+                    + (string.IsNullOrEmpty(res.Error) ? string.Empty : $"\nerr={res.Error}");
+                return new DebugCommandResponse(res.Success, output, res.Error);
+            }
+
+            default:
+                return new DebugCommandResponse(false, string.Empty, $"Unknown service debug command '{cmd}'. Type 'help'.");
+        }
+    }
+
+    private static string FormatDebugHelp() =>
+        """
+        Service Debug Commands (runs in LocalSystem Service):
+          state                         Current settings, modes, live temps & fan RPMs
+          caps                          Hardware capabilities & fan curve table summary
+          temps | sensors               Probe HPWMI (0x20009/1), ACPI zones, PDH zones, BIOS sensors 0..15 & NVIDIA GPU
+          fan-status                    Raw BIOS WMI fan registers (0x26, 0x2D, 0x20, 0x2C, 0x28, 0x2F)
+          wmi-log [clear]               Show or clear recent BIOS WMI call traces
+          test-max [1|0] [method]       Probe 0x20008/0x27 MaxFan + poll RPMs at 0s / 0.5s / 1.5s
+          test-sw <k0> <k1> [with-mode] Probe 0x20008/0x2E 128B [k0,k1,...] + poll RPMs at 0s / 0.5s / 1.5s
+          wmi <cmd> <sub> <int0|int4|int128> [hex...]  Execute raw hpqBIntM BIOS WMI call
+        """;
+
+    private static void AppendProbe(StringBuilder sb, string label, WmiCommandResult res, int maxBytes = 64)
+    {
+        int count = Math.Min(maxBytes, res.Data.Length);
+        string hex = count > 0 ? BitConverter.ToString(res.Data, 0, count).Replace("-", " ") : "(empty)";
+        if (res.Data.Length > count) hex += " ...";
+        sb.AppendLine($"{label}: ok={res.Success} rc={res.ReturnCode} len={res.Data.Length} [{hex}]"
+            + (string.IsNullOrEmpty(res.Error) ? string.Empty : $" err={res.Error}"));
+    }
+
+    private static bool TryParseHexOrDec(string token, out uint value)
+    {
+        if (token.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+        {
+            return uint.TryParse(token[2..], System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out value);
+        }
+
+        return uint.TryParse(token, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out value);
+    }
+
+    private static string NormalizeBiosMethodName(string raw) => raw.ToLowerInvariant() switch
+    {
+        "int0" or "0" or "hpqbiosint0" => "hpqBIOSInt0",
+        "int4" or "4" or "hpqbiosint4" => "hpqBIOSInt4",
+        "int128" or "128" or "hpqbiosint128" => "hpqBIOSInt128",
+        _ => raw
+    };
+
+    private static byte[] ParseHexBytes(IEnumerable<string> tokens)
+    {
+        var list = new List<byte>();
+        foreach (string t in tokens)
+        {
+            string clean = t.Replace(",", "").Replace("-", "").Trim();
+            if (clean.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+            {
+                clean = clean[2..];
+            }
+
+            if (clean.Length == 0) continue;
+            if (byte.TryParse(clean, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out byte b))
+            {
+                list.Add(b);
+            }
+        }
+        return [.. list];
     }
 
     private void LoadProfileData()

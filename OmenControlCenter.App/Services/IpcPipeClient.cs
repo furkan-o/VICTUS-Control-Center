@@ -47,6 +47,9 @@ public sealed class IpcPipeClient
     public Task<(bool Success, string? Error)> SetPowerModeAsync(SetPowerModeRequest req, CancellationToken ct = default)
         => SendCommandAsync(IpcConstants.CommandSetPowerMode, req, ct);
 
+    public Task<(bool Success, string? Error)> SetIrSensorBypassAsync(bool enabled, CancellationToken ct = default)
+        => SendCommandAsync(IpcConstants.CommandSetIrSensorBypass, enabled, ct);
+
     public Task<(bool Success, string? Error)> SetThermalControlAsync(SetThermalControlRequest req, CancellationToken ct = default)
         => SendCommandAsync(IpcConstants.CommandSetThermalControl, req, ct);
 
@@ -88,6 +91,34 @@ public sealed class IpcPipeClient
         }
 
         return JsonSerializer.Deserialize<ChargeDiagnosticsReportDto>(resp.PayloadJson, JsonOptions);
+    }
+
+    public async Task<DebugCommandResponse> RunDebugCommandAsync(string commandLine, CancellationToken ct = default)
+    {
+        string json = JsonSerializer.Serialize(new DebugCommandRequest(commandLine), JsonOptions);
+        var resp = await SendAsync(IpcConstants.CommandRunDebugCommand, json, ct).ConfigureAwait(false);
+        if (resp is null)
+        {
+            return new DebugCommandResponse(false, string.Empty, "Service pipe is unavailable.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(resp.PayloadJson))
+        {
+            try
+            {
+                var parsed = JsonSerializer.Deserialize<DebugCommandResponse>(resp.PayloadJson, JsonOptions);
+                if (parsed is not null)
+                {
+                    return parsed;
+                }
+            }
+            catch
+            {
+                // Fall back to top-level IpcResponse error.
+            }
+        }
+
+        return new DebugCommandResponse(resp.Success, string.Empty, resp.Error);
     }
 
     public Task<(bool Success, string? Error)> InstallOmenLightingDriverAsync(CancellationToken ct = default)

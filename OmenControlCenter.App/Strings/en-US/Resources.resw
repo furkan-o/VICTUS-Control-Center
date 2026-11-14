@@ -352,6 +352,21 @@
   <data name="Perf_DynamicPowerInfoDesc" xml:space="preserve">
     <value>When fan control is set to Auto, Dynamic Power monitors CPU and chassis (IR) surface temperatures. Under heavy heat (chassis &gt;= 57°C or CPU &gt;= 93°C), it temporarily applies Cool thermal policy to reduce surface heat and thermal throttling, then restores your selected power mode once cooled (chassis &lt;= 47°C and CPU &lt;= 85°C).</value>
   </data>
+  <data name="Perf_IrBypass" xml:space="preserve">
+    <value>IR Sensor Bypass (Hall-Effect Cable Removed)</value>
+  </data>
+  <data name="Perf_IrBypassInfoTooltip" xml:space="preserve">
+    <value>About IR Sensor Bypass</value>
+  </data>
+  <data name="Perf_IrBypassInfoTitle" xml:space="preserve">
+    <value>IR Sensor Bypass (Hall-Effect Fix)</value>
+  </data>
+  <data name="Perf_IrBypassInfoDesc" xml:space="preserve">
+    <value>On HP Victus/OMEN models where the Hall-effect sensor board cable has been disconnected to prevent black-screen or keyboard dropouts, the chassis IR surface sensor is also disconnected and reports invalid readings. Enabling this bypass ignores the IR sensor across CPU fallback telemetry, VICTUS Dynamic Power thresholds, and custom fan curves, and locks fan curve reference temperature to CPU/GPU.</value>
+  </data>
+  <data name="Perf_RefIrBypassedTooltip" xml:space="preserve">
+    <value>Disabled while IR Sensor Bypass is enabled.</value>
+  </data>
   <data name="Perf_EcoDesc" xml:space="preserve">
     <value>Prioritizes battery life, quiet acoustics and low power draw.</value>
   </data>
@@ -1056,5 +1071,29 @@
   </data>
   <data name="Error_ServiceUnreachable" xml:space="preserve">
     <value>Background control service is not running or unreachable.</value>
+  </data>
+  <data name="Settings_DebugTermTitle" xml:space="preserve">
+    <value>Debug Terminal</value>
+  </data>
+  <data name="Settings_DebugTermDesc" xml:space="preserve">
+    <value>Run live LocalSystem service probes (BIOS WMI, thermal sensors, fan RPMs) or local PowerShell diagnostics.</value>
+  </data>
+  <data name="Settings_DebugTermPlaceholder" xml:space="preserve">
+    <value>Type a command (temps, fan-status, state, wmi-log, test-max 1, ps &lt;cmd&gt;)...</value>
+  </data>
+  <data name="Settings_DebugTermReady" xml:space="preserve">
+    <value>Ready. Service commands: help, state, caps, temps, sensors, fan-status, wmi-log, test-max, test-sw, wmi. Any other command runs via PowerShell.</value>
+  </data>
+  <data name="Settings_DebugTermRunBtn" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="Settings_DebugTermClearBtn" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Settings_DebugTermCopyBtn" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Settings_DebugTermCopied" xml:space="preserve">
+    <value>Terminal output copied to clipboard.</value>
   </data>
 </root>

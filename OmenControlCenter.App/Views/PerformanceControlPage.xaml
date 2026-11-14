@@ -241,6 +241,58 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
+
+                        <!-- Hall-Effect / IR Sensor Bypass -->
+                        <Border
+                            Padding="0,12,0,0"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="0,1,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <ToggleSwitch
+                                    x:Name="IrBypassToggle"
+                                    MinWidth="0"
+                                    OffContent="IR Sensor Bypass (Hall-Effect Cable Removed)"
+                                    OnContent="IR Sensor Bypass (Hall-Effect Cable Removed)"
+                                    Toggled="IrBypassToggle_Toggled" />
+
+                                <Button
+                                    x:Name="IrBypassInfoButton"
+                                    Width="20"
+                                    Height="20"
+                                    MinWidth="20"
+                                    MinHeight="20"
+                                    Margin="0,-4,0,0"
+                                    Padding="0"
+                                    VerticalAlignment="Top"
+                                    Background="{ThemeResource OmenControlSurfaceBrush}"
+                                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    ToolTipService.ToolTip="About IR Sensor Bypass">
+                                    <FontIcon
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Glyph="&#xE946;" />
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedLeft">
+                                            <StackPanel MaxWidth="360" Padding="4" Spacing="6">
+                                                <TextBlock
+                                                    x:Name="IrBypassInfoTitleText"
+                                                    FontSize="13"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                    Text="IR Sensor Bypass (Hall-Effect Fix)" />
+                                                <TextBlock
+                                                    x:Name="IrBypassInfoDescText"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 

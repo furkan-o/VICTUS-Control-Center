@@ -124,6 +124,83 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+
+            <!-- Debug Terminal -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20">
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="DebugTermHeaderText" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock x:Name="DebugTermDescText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                            <Button x:Name="DebugTermCopyButton" Click="DebugTermCopyButton_Click" />
+                            <Button x:Name="DebugTermClearButton" Click="DebugTermClearButton_Click" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Quick diagnostic command pills -->
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Button Content="temps" Tag="temps" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="fan-status" Tag="fan-status" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="state" Tag="state" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="caps" Tag="caps" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="wmi-log" Tag="wmi-log" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="test-max 1" Tag="test-max 1" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="test-sw 58 61" Tag="test-sw 58 61" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="help" Tag="help" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                    </StackPanel>
+
+                    <Border Background="#0D0F14"
+                            BorderBrush="#252A36"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12">
+                        <ScrollViewer x:Name="DebugTermScrollViewer"
+                                      Height="260"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="DebugTermOutputText"
+                                       FontFamily="Consolas"
+                                       FontSize="12"
+                                       Foreground="#E6EDF3"
+                                       IsTextSelectionEnabled="True"
+                                       TextWrapping="Wrap" />
+                        </ScrollViewer>
+                    </Border>
+
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="$"
+                                   FontFamily="Consolas"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   Foreground="#60A5FA"
+                                   VerticalAlignment="Center" />
+                        <TextBox x:Name="DebugTermInputBox"
+                                 Grid.Column="1"
+                                 FontFamily="Consolas"
+                                 FontSize="13"
+                                 PreviewKeyDown="DebugTermInputBox_PreviewKeyDown" />
+                        <Button x:Name="DebugTermRunButton"
+                                Grid.Column="2"
+                                Style="{ThemeResource AccentButtonStyle}"
+                                Click="DebugTermRunButton_Click" />
+                    </Grid>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

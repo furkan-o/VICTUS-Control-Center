@@ -352,6 +352,21 @@
   <data name="Perf_DynamicPowerInfoDesc" xml:space="preserve">
     <value>Fan kontrolü Otomatik (AUTO) moddayken CPU ve kasa (IR) yüzey sıcaklıklarını izler. Aşırı ısınma durumunda (kasa &gt;= 57°C veya CPU &gt;= 93°C), yüzey ısısını ve termal kısılmayı azaltmak için geçici olarak Serin (Cool) termal politikasını uygular; sıcaklıklar düştüğünde (kasa &lt;= 47°C ve CPU &lt;= 85°C) seçtiğiniz güç modunu otomatik olarak geri yükler.</value>
   </data>
+  <data name="Perf_IrBypass" xml:space="preserve">
+    <value>IR Sensör Bypass (Hall-Effect Kablosu Sökülü)</value>
+  </data>
+  <data name="Perf_IrBypassInfoTooltip" xml:space="preserve">
+    <value>IR Sensör Bypass Hakkında</value>
+  </data>
+  <data name="Perf_IrBypassInfoTitle" xml:space="preserve">
+    <value>IR Sensör Bypass (Hall-Effect Çözümü)</value>
+  </data>
+  <data name="Perf_IrBypassInfoDesc" xml:space="preserve">
+    <value>Ekran veya klavye kesintilerini önlemek için Hall-effect sensör kartı kablosu sökülen HP Victus/OMEN modellerinde kasa IR yüzey sensörü de devre dışı kalır ve hatalı sıcaklık bildirir. Bu bypass açıldığında IR sensörü CPU yedek telemetrisinde, VICTUS Dinamik Güç eşiklerinde ve özel fan eğrisinde yoksayılır; fan eğrisi referans sıcaklığı CPU/GPU ile sınırlandırılır.</value>
+  </data>
+  <data name="Perf_RefIrBypassedTooltip" xml:space="preserve">
+    <value>IR Sensör Bypass etkinken devre dışıdır.</value>
+  </data>
   <data name="Perf_EcoDesc" xml:space="preserve">
     <value>Pil ömrüne, sessiz çalışmaya ve düşük güç tüketimine öncelik verir.</value>
   </data>
@@ -1056,5 +1071,29 @@
   </data>
   <data name="Error_ServiceUnreachable" xml:space="preserve">
     <value>Arka plan kontrol servisi çalışmıyor veya erişilemiyor.</value>
+  </data>
+  <data name="Settings_DebugTermTitle" xml:space="preserve">
+    <value>Hata Ayıklama Terminali</value>
+  </data>
+  <data name="Settings_DebugTermDesc" xml:space="preserve">
+    <value>Canlı LocalSystem servis taramalarını (BIOS WMI, sıcaklık sensörleri, fan RPM) veya yerel PowerShell komutlarını çalıştırın.</value>
+  </data>
+  <data name="Settings_DebugTermPlaceholder" xml:space="preserve">
+    <value>Komut yazın (temps, fan-status, state, wmi-log, test-max 1, ps &lt;komut&gt;)...</value>
+  </data>
+  <data name="Settings_DebugTermReady" xml:space="preserve">
+    <value>Hazır. Servis komutları: help, state, caps, temps, sensors, fan-status, wmi-log, test-max, test-sw, wmi. Diğer komutlar PowerShell ile çalışır.</value>
+  </data>
+  <data name="Settings_DebugTermRunBtn" xml:space="preserve">
+    <value>Çalıştır</value>
+  </data>
+  <data name="Settings_DebugTermClearBtn" xml:space="preserve">
+    <value>Temizle</value>
+  </data>
+  <data name="Settings_DebugTermCopyBtn" xml:space="preserve">
+    <value>Kopyala</value>
+  </data>
+  <data name="Settings_DebugTermCopied" xml:space="preserve">
+    <value>Terminal çıktısı panoya kopyalandı.</value>
   </data>
 </root>

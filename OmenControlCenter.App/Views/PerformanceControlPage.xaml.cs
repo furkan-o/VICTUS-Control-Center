@@ -31,6 +31,7 @@ public sealed partial class PerformanceControlPage : Page
     private OmenPowerMode _powerMode = OmenPowerMode.Balanced;
     private OmenThermalMode _thermalMode = OmenThermalMode.Auto;
     private FanReferenceTemp _referenceTemp = FanReferenceTemp.Cpu;
+    private bool _bypassIrSensor;
     private bool _dynamicFanCurveEnabled;
     private bool _independentFanControl;
     private int _manualFanPercent = 50;
@@ -152,13 +153,18 @@ public sealed partial class PerformanceControlPage : Page
         {
             _powerMode = state.PowerMode;
             _thermalMode = state.ThermalMode;
-            _referenceTemp = state.ReferenceTemp;
+            _bypassIrSensor = state.BypassIrSensor;
+            _referenceTemp = (_bypassIrSensor && state.ReferenceTemp == FanReferenceTemp.Ir)
+                ? FanReferenceTemp.Cpu
+                : state.ReferenceTemp;
             _dynamicFanCurveEnabled = state.DynamicFanCurveEnabled;
             _independentFanControl = state.IndependentFanControl;
             _manualFanPercent = Math.Clamp(state.ManualFanPercent, 0, 100);
             _manualFan2Percent = Math.Clamp(state.ManualFan2Percent, 0, 100);
 
             DynamicPowerToggle.IsOn = state.DynamicPowerEnabled;
+            IrBypassToggle.IsOn = _bypassIrSensor;
+            _liveIrTempC = _bypassIrSensor ? null : state.IrTempC;
             AutoEcoBatteryToggle.IsOn = state.AutoEcoOnBattery;
             AutoPerfGameToggle.IsOn = state.AutoPerformanceOnGame;
             Win11PowerSyncToggle.IsOn = state.Win11PowerModeSync;
@@ -201,7 +207,8 @@ public sealed partial class PerformanceControlPage : Page
 
             _liveCpuTempC = snapshot.CpuTempC;
             _liveGpuTempC = snapshot.DiscreteGpuTempC;
-            _liveIrTempC = state?.IrTempC;
+            bool bypassFromService = state?.BypassIrSensor ?? _bypassIrSensor;
+            _liveIrTempC = bypassFromService ? null : state?.IrTempC;
             if (!string.IsNullOrWhiteSpace(snapshot.DiscreteGpuName))
             {
                 _gpuName = snapshot.DiscreteGpuName;
@@ -226,6 +233,19 @@ public sealed partial class PerformanceControlPage : Page
 
             if (state is not null)
             {
+                if (state.BypassIrSensor != _bypassIrSensor)
+                {
+                    _suppressUiEvents = true;
+                    _bypassIrSensor = state.BypassIrSensor;
+                    if (IrBypassToggle is not null) IrBypassToggle.IsOn = _bypassIrSensor;
+                    if (_bypassIrSensor && _referenceTemp == FanReferenceTemp.Ir)
+                    {
+                        _referenceTemp = FanReferenceTemp.Cpu;
+                    }
+                    _suppressUiEvents = false;
+                    UpdateThermalControlVisuals();
+                }
+
                 ThermalFanReadoutText.Text = state.CurrentFanRpms.Count > 0
                     ? $"{MainWindow.Loc("Perf_LiveFans", "Live fans:")} {string.Join(" / ", state.CurrentFanRpms.Select(r => $"{r} RPM"))}"
                     : MainWindow.Loc("Perf_LiveFansUnknown", "Live fans: -- RPM");
@@ -279,6 +299,41 @@ public sealed partial class PerformanceControlPage : Page
         await SendPowerModeAsync();
     }
 
+    private async void IrBypassToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        _bypassIrSensor = IrBypassToggle.IsOn;
+        bool switchedFromIr = false;
+        if (_bypassIrSensor)
+        {
+            _liveIrTempC = null;
+            if (_referenceTemp == FanReferenceTemp.Ir)
+            {
+                _referenceTemp = FanReferenceTemp.Cpu;
+                switchedFromIr = true;
+            }
+        }
+
+        UpdateThermalControlVisuals();
+        RedrawFanCurve();
+
+        (bool success, string? error) = await AppServiceLocator.PipeClient.SetIrSensorBypassAsync(_bypassIrSensor);
+        if (!success && !string.IsNullOrWhiteSpace(error))
+        {
+            ServiceStatusBannerText.Text = error;
+            return;
+        }
+
+        if (switchedFromIr && _dynamicFanCurveEnabled)
+        {
+            await SendThermalControlAsync();
+        }
+    }
+
     private async void AutoPolicyToggle_Toggled(object sender, RoutedEventArgs e)
     {
         if (_suppressUiEvents)
@@ -295,6 +350,7 @@ public sealed partial class PerformanceControlPage : Page
         {
             PowerMode = _powerMode,
             DynamicPowerEnabled = DynamicPowerToggle.IsOn,
+            BypassIrSensor = IrBypassToggle.IsOn,
             AutoEcoOnBattery = AutoEcoBatteryToggle.IsOn,
             AutoPerformanceOnGame = AutoPerfGameToggle.IsOn,
             Win11PowerModeSync = Win11PowerSyncToggle.IsOn
@@ -502,12 +558,18 @@ public sealed partial class PerformanceControlPage : Page
             return;
         }
 
-        _referenceTemp = tag switch
+        FanReferenceTemp requested = tag switch
         {
             "Gpu" => FanReferenceTemp.Gpu,
             "Ir" => FanReferenceTemp.Ir,
             _ => FanReferenceTemp.Cpu
         };
+        if (requested == FanReferenceTemp.Ir && _bypassIrSensor)
+        {
+            return;
+        }
+
+        _referenceTemp = requested;
 
         UpdateThermalControlVisuals();
         RedrawFanCurve();
@@ -559,7 +621,8 @@ public sealed partial class PerformanceControlPage : Page
             IndependentFanControl = _independentFanControl,
             ManualFan2Percent = _independentFanControl ? _manualFan2Percent : _manualFanPercent,
             DynamicFanCurveEnabled = _dynamicFanCurveEnabled,
-            ReferenceTemp = _referenceTemp,
+            ReferenceTemp = (_bypassIrSensor && _referenceTemp == FanReferenceTemp.Ir) ? FanReferenceTemp.Cpu : _referenceTemp,
+            BypassIrSensor = _bypassIrSensor,
             CustomFanCurve = CloneCurveTable(_curveTable)
         };
 
@@ -958,9 +1021,21 @@ public sealed partial class PerformanceControlPage : Page
         ApplySegmentState(ThermalAutoButton, _thermalMode == OmenThermalMode.Auto);
         ApplySegmentState(ThermalManualButton, _thermalMode == OmenThermalMode.Manual);
 
+        if (_bypassIrSensor && _referenceTemp == FanReferenceTemp.Ir)
+        {
+            _referenceTemp = FanReferenceTemp.Cpu;
+        }
+
         ApplySegmentState(RefCpuButton, _referenceTemp == FanReferenceTemp.Cpu);
         ApplySegmentState(RefGpuButton, _referenceTemp == FanReferenceTemp.Gpu);
-        ApplySegmentState(RefIrButton, _referenceTemp == FanReferenceTemp.Ir);
+        ApplySegmentState(RefIrButton, !_bypassIrSensor && _referenceTemp == FanReferenceTemp.Ir);
+        RefIrButton.IsEnabled = !_bypassIrSensor;
+        RefIrButton.Opacity = _bypassIrSensor ? 0.45 : 1.0;
+        ToolTipService.SetToolTip(
+            RefIrButton,
+            _bypassIrSensor
+                ? MainWindow.Loc("Perf_RefIrBypassedTooltip", "Disabled while IR Sensor Bypass is enabled.")
+                : null);
 
         ManualFanSlider.IsEnabled = !_dynamicFanCurveEnabled;
         ManualFan2Slider.IsEnabled = !_dynamicFanCurveEnabled;
@@ -1001,6 +1076,22 @@ public sealed partial class PerformanceControlPage : Page
         DynamicPowerInfoDescText.Text = MainWindow.Loc(
             "Perf_DynamicPowerInfoDesc",
             "When fan control is set to Auto, Dynamic Power monitors CPU and chassis (IR) surface temperatures. Under heavy heat (chassis >= 57°C or CPU >= 93°C), it temporarily applies Cool thermal policy to reduce surface heat and thermal throttling, then restores your selected power mode once cooled (chassis <= 47°C and CPU <= 85°C).");
+
+        string irBypassLabel = MainWindow.Loc("Perf_IrBypass", "IR Sensor Bypass (Hall-Effect Cable Removed)");
+        IrBypassToggle.OnContent = irBypassLabel;
+        IrBypassToggle.OffContent = irBypassLabel;
+        ToolTipService.SetToolTip(
+            IrBypassInfoButton,
+            MainWindow.Loc("Perf_IrBypassInfoTooltip", "About IR Sensor Bypass"));
+        IrBypassInfoTitleText.Text = MainWindow.Loc("Perf_IrBypassInfoTitle", "IR Sensor Bypass (Hall-Effect Fix)");
+        IrBypassInfoDescText.Text = MainWindow.Loc(
+            "Perf_IrBypassInfoDesc",
+            "On HP Victus/OMEN models where the Hall-effect sensor board cable has been disconnected to prevent black-screen or keyboard dropouts, the chassis IR surface sensor is also disconnected and reports invalid readings. Enabling this bypass ignores the IR sensor across CPU fallback telemetry, VICTUS Dynamic Power thresholds, and custom fan curves, and locks fan curve reference temperature to CPU/GPU.");
+        ToolTipService.SetToolTip(
+            RefIrButton,
+            _bypassIrSensor
+                ? MainWindow.Loc("Perf_RefIrBypassedTooltip", "Disabled while IR Sensor Bypass is enabled.")
+                : null);
 
         AutoPowerSettingsButton.Content = MainWindow.Loc("Perf_AutoPowerSettings", "Auto Power Mode Settings");
         FlyoutTitleText.Text = MainWindow.Loc("Perf_AutoPowerSettings", "Auto Power Mode Settings");

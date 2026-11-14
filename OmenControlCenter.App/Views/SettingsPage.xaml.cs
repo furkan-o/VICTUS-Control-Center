@@ -1,18 +1,32 @@
+using System.Diagnostics;
+using System.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using OmenControlCenter.App.Services;
 using OmenControlCenter.Contracts;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.System;
 using Windows.UI;
 
 namespace OmenControlCenter.App.Views;
 
 /// <summary>
-/// Configures appearance theme, live localization, temperature unit, service diagnostics, and Light Studio hardlink.
+/// Configures appearance theme, live localization, temperature unit, service diagnostics, Light Studio hardlink, and debug terminal.
 /// </summary>
 public sealed partial class SettingsPage : Page
 {
+    private static readonly HashSet<string> ServiceDebugCommands = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "help", "?", "state", "caps", "temps", "sensors", "fan-status", "wmi-log", "test-max", "test-sw", "wmi"
+    };
+
     private bool _isInitializing = true;
+    private readonly List<string> _termHistory = [];
+    private int _termHistoryIndex = -1;
+    private readonly StringBuilder _termBuffer = new();
+    private bool _isExecutingTerminal;
 
     public SettingsPage()
     {
@@ -26,6 +40,10 @@ public sealed partial class SettingsPage : Page
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
         LoadControlValues();
         ApplyLocalization();
+        if (_termBuffer.Length == 0)
+        {
+            AppendTerminalLine(AppServiceLocator.Preferences.GetString("Settings_DebugTermReady"));
+        }
         UpdateHardlinkStatus();
         await CheckServiceAsync();
     }
@@ -102,6 +120,13 @@ public sealed partial class SettingsPage : Page
         HardlinkPathBox.Header = p.GetString("Settings_HardlinkPath");
         CreateHardlinkButton.Content = p.GetString("Settings_CreateHardlinkBtn");
         LaunchHardlinkButton.Content = p.GetString("Settings_LaunchHardlinkBtn");
+
+        DebugTermHeaderText.Text = p.GetString("Settings_DebugTermTitle");
+        DebugTermDescText.Text = p.GetString("Settings_DebugTermDesc");
+        DebugTermInputBox.PlaceholderText = p.GetString("Settings_DebugTermPlaceholder");
+        DebugTermRunButton.Content = p.GetString("Settings_DebugTermRunBtn");
+        DebugTermClearButton.Content = p.GetString("Settings_DebugTermClearBtn");
+        DebugTermCopyButton.Content = p.GetString("Settings_DebugTermCopyBtn");
     }
 
     private async Task CheckServiceAsync()
@@ -235,5 +260,224 @@ public sealed partial class SettingsPage : Page
             StatusInfoBar.Severity = InfoBarSeverity.Error;
             StatusInfoBar.IsOpen = true;
         }
+    }
+
+    private async void QuickDebugCommand_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string cmd })
+        {
+            await ExecuteDebugCommandAsync(cmd);
+        }
+    }
+
+    private async void DebugTermRunButton_Click(object sender, RoutedEventArgs e)
+    {
+        string cmd = DebugTermInputBox.Text;
+        DebugTermInputBox.Text = string.Empty;
+        await ExecuteDebugCommandAsync(cmd);
+    }
+
+    private async void DebugTermInputBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            string cmd = DebugTermInputBox.Text;
+            DebugTermInputBox.Text = string.Empty;
+            await ExecuteDebugCommandAsync(cmd);
+            return;
+        }
+
+        if (_termHistory.Count == 0)
+        {
+            return;
+        }
+
+        if (e.Key == VirtualKey.Up)
+        {
+            e.Handled = true;
+            _termHistoryIndex = _termHistoryIndex <= 0 ? 0 : _termHistoryIndex - 1;
+            DebugTermInputBox.Text = _termHistory[_termHistoryIndex];
+            DebugTermInputBox.SelectionStart = DebugTermInputBox.Text.Length;
+        }
+        else if (e.Key == VirtualKey.Down)
+        {
+            e.Handled = true;
+            if (_termHistoryIndex < _termHistory.Count - 1)
+            {
+                _termHistoryIndex++;
+                DebugTermInputBox.Text = _termHistory[_termHistoryIndex];
+                DebugTermInputBox.SelectionStart = DebugTermInputBox.Text.Length;
+            }
+            else
+            {
+                _termHistoryIndex = _termHistory.Count;
+                DebugTermInputBox.Text = string.Empty;
+            }
+        }
+    }
+
+    private void DebugTermClearButton_Click(object sender, RoutedEventArgs e)
+    {
+        _termBuffer.Clear();
+        AppendTerminalLine(AppServiceLocator.Preferences.GetString("Settings_DebugTermReady"));
+    }
+
+    private void DebugTermCopyButton_Click(object sender, RoutedEventArgs e)
+    {
+        var pkg = new DataPackage();
+        pkg.SetText(_termBuffer.ToString());
+        Clipboard.SetContent(pkg);
+        StatusInfoBar.Message = AppServiceLocator.Preferences.GetString("Settings_DebugTermCopied");
+        StatusInfoBar.Severity = InfoBarSeverity.Informational;
+        StatusInfoBar.IsOpen = true;
+    }
+
+    private async Task ExecuteDebugCommandAsync(string rawCommand)
+    {
+        string trimmed = (rawCommand ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(trimmed) || _isExecutingTerminal)
+        {
+            return;
+        }
+
+        if (_termHistory.Count == 0 || !string.Equals(_termHistory[^1], trimmed, StringComparison.Ordinal))
+        {
+            _termHistory.Add(trimmed);
+        }
+        _termHistoryIndex = _termHistory.Count;
+
+        if (trimmed.Equals("clear", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("cls", StringComparison.OrdinalIgnoreCase))
+        {
+            _termBuffer.Clear();
+            AppendTerminalLine(AppServiceLocator.Preferences.GetString("Settings_DebugTermReady"));
+            return;
+        }
+
+        _isExecutingTerminal = true;
+        DebugTermRunButton.IsEnabled = false;
+        AppendTerminalLine($"$ {trimmed}");
+
+        try
+        {
+            string[] tokens = trimmed.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            string first = tokens[0];
+            bool explicitSvc = first.Equals("svc", StringComparison.OrdinalIgnoreCase);
+            bool explicitPs = first.Equals("ps", StringComparison.OrdinalIgnoreCase);
+
+            if (explicitSvc || (!explicitPs && ServiceDebugCommands.Contains(first)))
+            {
+                string svcCommand = explicitSvc ? (tokens.Length > 1 ? tokens[1] : "help") : trimmed;
+                DebugCommandResponse resp = await AppServiceLocator.PipeClient.RunDebugCommandAsync(svcCommand);
+                if (!string.IsNullOrWhiteSpace(resp.Output))
+                {
+                    AppendTerminalLine(resp.Output);
+                }
+
+                if (!resp.Success && !string.IsNullOrWhiteSpace(resp.Error))
+                {
+                    AppendTerminalLine($"[ERR] {resp.Error}");
+                }
+            }
+            else
+            {
+                string psCommand = explicitPs ? (tokens.Length > 1 ? tokens[1] : string.Empty) : trimmed;
+                if (string.IsNullOrWhiteSpace(psCommand))
+                {
+                    AppendTerminalLine("[ERR] Empty PowerShell command.");
+                }
+                else
+                {
+                    string psOutput = await RunLocalPowerShellAsync(psCommand);
+                    if (!string.IsNullOrWhiteSpace(psOutput))
+                    {
+                        AppendTerminalLine(psOutput);
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppendTerminalLine($"[ERR] {ex.Message}");
+        }
+        finally
+        {
+            _isExecutingTerminal = false;
+            DebugTermRunButton.IsEnabled = true;
+        }
+    }
+
+    private static async Task<string> RunLocalPowerShellAsync(string command)
+    {
+        string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(command));
+        var psi = new ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            Arguments = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encoded}",
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+
+        using var proc = Process.Start(psi);
+        if (proc is null)
+        {
+            return "[ERR] Failed to start powershell.exe.";
+        }
+
+        Task<string> stdoutTask = proc.StandardOutput.ReadToEndAsync();
+        Task<string> stderrTask = proc.StandardError.ReadToEndAsync();
+        using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        try
+        {
+            await proc.WaitForExitAsync(timeoutCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try
+            {
+                proc.Kill(entireProcessTree: true);
+            }
+            catch
+            {
+                // Ignore kill errors on timed-out child process.
+            }
+            return "[ERR] Command timed out after 15 seconds.";
+        }
+
+        string stdout = (await stdoutTask).TrimEnd();
+        string stderr = (await stderrTask).TrimEnd();
+        if (!string.IsNullOrEmpty(stderr))
+        {
+            return string.IsNullOrEmpty(stdout) ? $"[STDERR]\n{stderr}" : $"{stdout}\n[STDERR]\n{stderr}";
+        }
+
+        return string.IsNullOrEmpty(stdout) ? $"(exit {proc.ExitCode})" : stdout;
+    }
+
+    private void AppendTerminalLine(string text)
+    {
+        if (_termBuffer.Length > 0)
+        {
+            _termBuffer.AppendLine();
+        }
+        _termBuffer.Append(text);
+
+        if (_termBuffer.Length > 32768)
+        {
+            string trimmedTail = _termBuffer.ToString(_termBuffer.Length - 24576, 24576);
+            _termBuffer.Clear();
+            _termBuffer.Append(trimmedTail);
+        }
+
+        DebugTermOutputText.Text = _termBuffer.ToString();
+        _ = DispatcherQueue.TryEnqueue(() =>
+        {
+            DebugTermScrollViewer.ChangeView(null, DebugTermScrollViewer.ScrollableHeight, null);
+        });
     }
 }
