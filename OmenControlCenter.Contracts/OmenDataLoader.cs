@@ -177,7 +177,15 @@ public static class OmenDataLoader
             });
         }
 
-        return new SwFanControlTable(numOfFans, minRpm, levels);
+        int? minTableFan0Krpm = levels
+            .Where(l => l.FanRpms.Count > 0 && l.FanRpms[0] > 0)
+            .Select(l => (int?)(l.FanRpms[0] / 100))
+            .Min();
+        byte effectiveMinKrpm = minTableFan0Krpm is > 0 and <= byte.MaxValue
+            ? (byte)(minRpm > 0 ? Math.Min(minRpm, minTableFan0Krpm.Value) : minTableFan0Krpm.Value)
+            : minRpm;
+
+        return new SwFanControlTable(numOfFans, effectiveMinKrpm, levels);
     }
 
     public static FanCurveTableDto ToFanCurveTableDto(SwFanControlPreset preset)
@@ -272,7 +280,12 @@ public sealed class SwFanControlTable
         MaxDb = levels.Count > 0 ? levels[^1].NoiseDb : DefaultMinDb;
         MinRpmPerformanceMode = GetMaxRpmAtOrBelowDb(PerformanceMinDb);
         MaxRpm = GetMaxRpmAtOrBelowDb(MaxDb);
-        MaxLevelKrpm = MaxRpm / 100;
+        int maxFan0Rpm = levels
+            .Where(l => l.FanRpms.Count > 0)
+            .Select(l => l.FanRpms[0])
+            .DefaultIfEmpty(MaxRpm)
+            .Max();
+        MaxLevelKrpm = (maxFan0Rpm > 0 ? maxFan0Rpm : MaxRpm) / 100;
         NumOfLevels = Math.Max(0, MaxLevelKrpm - MinLevelKrpm);
     }
 
@@ -295,6 +308,47 @@ public sealed class SwFanControlTable
             return MinLevelKrpm;
         }
         return (byte)Math.Clamp((int)Math.Round(MinLevelKrpm + NumOfLevels * (clamped / 100.0)), 0, byte.MaxValue);
+    }
+
+    public (byte Fan0Krpm, byte Fan1Krpm, byte Fan2Krpm) GetSameLevelFans(byte cpuFanKrpm)
+    {
+        if (cpuFanKrpm == 0)
+        {
+            return (0, 0, 0);
+        }
+
+        FanTableLevelDto? matched = null;
+        foreach (FanTableLevelDto level in Levels)
+        {
+            if (level.FanRpms.Count == 0 || level.FanRpms[0] <= 0)
+            {
+                continue;
+            }
+
+            int rowFan0Krpm = level.FanRpms[0] / 100;
+            if (rowFan0Krpm <= cpuFanKrpm)
+            {
+                matched = level;
+            }
+            else if (matched is null)
+            {
+                matched = level;
+                break;
+            }
+        }
+
+        if (matched is null || matched.FanRpms.Count < 2)
+        {
+            return (cpuFanKrpm, cpuFanKrpm, cpuFanKrpm);
+        }
+
+        int baseFan0 = matched.FanRpms[0] / 100;
+        int baseFan1 = matched.FanRpms[1] / 100;
+        int baseFan2 = matched.FanRpms.Count > 2 ? matched.FanRpms[2] / 100 : baseFan1;
+
+        byte fan1 = (byte)Math.Clamp(cpuFanKrpm + (baseFan1 - baseFan0), 0, byte.MaxValue);
+        byte fan2 = (byte)Math.Clamp(cpuFanKrpm + (baseFan2 - baseFan0), 0, byte.MaxValue);
+        return (cpuFanKrpm, fan1, fan2);
     }
 
     public byte PercentToFanKrpm(int percent, int fanIndex)

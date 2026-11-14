@@ -232,8 +232,20 @@ public sealed class BiosWmiClient
         return data.Length > maxBytes ? $"{hex} ..." : hex;
     }
 
+    private DateTime _lastWatchdogPingUtc = DateTime.MinValue;
+
+    public void EnsureFanWatchdog(bool force = false)
+    {
+        if (force || (DateTime.UtcNow - _lastWatchdogPingUtc) >= TimeSpan.FromSeconds(15))
+        {
+            _lastWatchdogPingUtc = DateTime.UtcNow;
+            _ = InvokeBios(CommandPerformance, SubGetNumOfFan, new byte[4]);
+        }
+    }
+
     public int GetNumOfFan()
     {
+        _lastWatchdogPingUtc = DateTime.UtcNow;
         WmiCommandResult res = InvokeBios(CommandPerformance, SubGetNumOfFan, new byte[4]);
         if (res.Success && res.Data.Length > 0 && res.Data[0] > 0 && res.Data[0] <= 6)
         {
@@ -328,21 +340,12 @@ public sealed class BiosWmiClient
 
     public bool SetMaxFan(bool enabled)
     {
+        EnsureFanWatchdog();
         byte flag = (byte)(enabled ? 1 : 0);
         WmiCommandResult res = InvokeBiosMethod(CommandPerformance, SubSetMaxFan, [flag], "hpqBIOSInt4");
         if (res.Success)
         {
-            bool? readback = GetMaxFan();
-            if (readback == enabled || readback is null)
-            {
-                return true;
-            }
-
-            Thread.Sleep(40);
-            if (GetMaxFan() == enabled)
-            {
-                return true;
-            }
+            return true;
         }
 
         WmiCommandResult fallback4 = InvokeBiosMethod(CommandPerformance, SubSetMaxFan, [flag, 0, 0, 0], "hpqBIOSInt4");
@@ -397,6 +400,7 @@ public sealed class BiosWmiClient
 
     public bool SetSwFanControlLevel(byte fan0Krpm, byte fan1Krpm, byte? fan2Krpm = null)
     {
+        EnsureFanWatchdog();
         byte[] input = new byte[128];
         input[0] = fan0Krpm;
         input[1] = fan1Krpm;

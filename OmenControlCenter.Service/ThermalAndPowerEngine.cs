@@ -108,8 +108,10 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private GpuMuxMode _latestMuxMode = GpuMuxMode.Unknown;
     private bool _pendingRebootForMux;
 
-    private double _ewmaKrpm = 22.0;
+    private double _ewmaKrpm = 18.0;
     private byte _lastAppliedCurveKrpm;
+    private bool _curveNeedsSeed = true;
+    private bool _wasMaxFanActive;
     private DateTime _lastManualFanHeartbeatUtc = DateTime.MinValue;
     private bool _dynamicBoostActive;
     private bool _autoBatteryEcoActive;
@@ -474,7 +476,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             int policyVersion = _bios.GetThermalPolicyVersion(systemId);
             byte[]? rawFanTable = _bios.GetFanTable();
             _fanTable = rawFanTable is { Length: > 2 }
-                ? OmenDataLoader.ParseSwFanControlTable(rawFanTable, 22)
+                ? OmenDataLoader.ParseSwFanControlTable(rawFanTable, 18)
                 : CreateFallbackFanTable();
 
             _ewmaKrpm = _fanTable.MinLevelKrpm;
@@ -608,16 +610,19 @@ public sealed class ThermalAndPowerEngine : IDisposable
             EvaluateDynamicPowerCoordination(cpuTemp, effectiveIrTemp);
             EvaluateDynamicFanCurve(cpuTemp, gpuTemp, effectiveIrTemp);
 
-            if (_settings.ThermalMode == OmenThermalMode.Manual &&
-                !_settings.DynamicFanCurveEnabled &&
-                (DateTime.UtcNow - _lastManualFanHeartbeatUtc) >= TimeSpan.FromSeconds(20))
+            if ((DateTime.UtcNow - _lastManualFanHeartbeatUtc) >= TimeSpan.FromSeconds(20))
             {
-                int fan2Pct = _settings.IndependentFanControl ? _settings.ManualFan2Percent : _settings.ManualFanPercent;
-                byte level1Krpm = _fanTable.PercentToFanKrpm(_settings.ManualFanPercent, 0);
-                byte level2Krpm = _fanTable.PercentToFanKrpm(fan2Pct, 1);
-                byte? level3Krpm = _capabilities.Is3Fan ? _fanTable.PercentToFanKrpm(fan2Pct, 2) : null;
-                _bios.SetSwFanControlLevel(level1Krpm, level2Krpm, level3Krpm);
-                _lastManualFanHeartbeatUtc = DateTime.UtcNow;
+                if (_settings.ThermalMode == OmenThermalMode.Manual && !_settings.DynamicFanCurveEnabled)
+                {
+                    (byte level1Krpm, byte level2Krpm, byte? level3Krpm) = GetManualFanTargetKrpms();
+                    _bios.SetSwFanControlLevel(level1Krpm, level2Krpm, level3Krpm);
+                    _lastManualFanHeartbeatUtc = DateTime.UtcNow;
+                }
+                else if (_settings.ThermalMode == OmenThermalMode.Max)
+                {
+                    _bios.EnsureFanWatchdog(force: true);
+                    _lastManualFanHeartbeatUtc = DateTime.UtcNow;
+                }
             }
         }
     }
@@ -743,22 +748,35 @@ public sealed class ThermalAndPowerEngine : IDisposable
         var speeds = points.Select(p => p.SpeedKrpm).ToList();
         double rawTarget = OmenDataLoader.InterpolateCurve(temps, speeds, refTemp);
 
-        SwFanControlPreset? preset = _settings.PowerMode == OmenPowerMode.Performance
-            ? _roareeProfile?.SwFanControlCustomPerformance
-            : _roareeProfile?.SwFanControlCustomFanCurve ?? _roareeProfile?.SwFanControlCustomDefault;
+        SwFanControlPreset? preset = _roareeProfile?.SwFanControlCustomFanCurve
+            ?? _roareeProfile?.SwFanControlCustomDefault;
 
         double lambdaInc = preset is { LambdaIncrease: > 0 } ? preset.LambdaIncrease : 0.1;
         double lambdaDec = preset is { LambdaDecrease: > 0 } ? preset.LambdaDecrease : 0.1;
         bool isIdle = refTemp <= 45.0;
 
-        _ewmaKrpm = OmenDataLoader.UpdateEwma(_ewmaKrpm, rawTarget, lambdaInc, lambdaDec, isIdle);
-        int maxLevel = Math.Max(_fanTable.MinLevelKrpm, _fanTable.MaxLevelKrpm);
-        byte targetKrpm = (byte)Math.Clamp((int)Math.Round(_ewmaKrpm), _fanTable.MinLevelKrpm, Math.Min(255, maxLevel));
-
-        if (targetKrpm != _lastAppliedCurveKrpm)
+        if (_curveNeedsSeed)
         {
+            _ewmaKrpm = rawTarget;
+        }
+        else
+        {
+            _ewmaKrpm = OmenDataLoader.UpdateEwma(_ewmaKrpm, rawTarget, lambdaInc, lambdaDec, isIdle);
+        }
+
+        int maxLevel = Math.Max(_fanTable.MinLevelKrpm, _fanTable.MaxLevelKrpm);
+        byte targetKrpm = rawTarget <= 0.5 && _ewmaKrpm < (_fanTable.MinLevelKrpm * 0.5)
+            ? (byte)0
+            : (byte)Math.Clamp((int)Math.Round(_ewmaKrpm), _fanTable.MinLevelKrpm, Math.Min(255, maxLevel));
+
+        bool heartbeatDue = (DateTime.UtcNow - _lastManualFanHeartbeatUtc) >= TimeSpan.FromSeconds(20);
+        if (_curveNeedsSeed || targetKrpm != _lastAppliedCurveKrpm || heartbeatDue)
+        {
+            _curveNeedsSeed = false;
             _lastAppliedCurveKrpm = targetKrpm;
-            _bios.SetSwFanControlLevel(targetKrpm, targetKrpm, _capabilities.Is3Fan ? targetKrpm : null);
+            (byte fan0Krpm, byte fan1Krpm, byte fan2Krpm) = _fanTable.GetSameLevelFans(targetKrpm);
+            _bios.SetSwFanControlLevel(fan0Krpm, fan1Krpm, _capabilities.Is3Fan ? fan2Krpm : null);
+            _lastManualFanHeartbeatUtc = DateTime.UtcNow;
         }
     }
 
@@ -783,6 +801,20 @@ public sealed class ThermalAndPowerEngine : IDisposable
         return biosOk;
     }
 
+    private (byte Fan0Krpm, byte Fan1Krpm, byte? Fan2Krpm) GetManualFanTargetKrpms()
+    {
+        byte level1Krpm = _fanTable.PercentToFanKrpm(_settings.ManualFanPercent, 0);
+        if (!_settings.IndependentFanControl)
+        {
+            (byte f0, byte f1, byte f2) = _fanTable.GetSameLevelFans(level1Krpm);
+            return (f0, f1, _capabilities.Is3Fan ? f2 : null);
+        }
+
+        byte level2Krpm = _fanTable.PercentToFanKrpm(_settings.ManualFan2Percent, 1);
+        byte? level3Krpm = _capabilities.Is3Fan ? _fanTable.PercentToFanKrpm(_settings.ManualFan2Percent, 2) : null;
+        return (level1Krpm, level2Krpm, level3Krpm);
+    }
+
     private bool ApplyThermalControlInternal(out string? error, bool enteredManual = false)
     {
         error = null;
@@ -790,37 +822,36 @@ public sealed class ThermalAndPowerEngine : IDisposable
         {
             case OmenThermalMode.Max:
                 _lastAppliedCurveKrpm = 0;
+                _curveNeedsSeed = true;
                 bool maxOk = _bios.SetMaxFan(true);
+                if (maxOk)
+                {
+                    _wasMaxFanActive = true;
+                    _lastManualFanHeartbeatUtc = DateTime.UtcNow;
+                }
+
                 error = maxOk ? null : _bios.LastWmiError;
                 return maxOk;
 
             case OmenThermalMode.Manual:
-                bool hadMax = _bios.GetMaxFan() == true;
-                if (hadMax)
+                if (_wasMaxFanActive || enteredManual)
                 {
                     _bios.SetMaxFan(false);
-                    Thread.Sleep(50);
-                }
-
-                if (enteredManual || hadMax)
-                {
-                    _bios.SetFanMode(_settings.PowerMode, _capabilities.ThermalPolicyVersion);
-                    Thread.Sleep(30);
+                    _wasMaxFanActive = false;
                 }
 
                 if (_settings.DynamicFanCurveEnabled)
                 {
                     _lastAppliedCurveKrpm = 0;
+                    _curveNeedsSeed = true;
                     EvaluateDynamicFanCurve(_latestCpuTempC, _latestGpuTempC, _settings.BypassIrSensor ? null : _latestIrTempC);
                     error = _bios.LastWmiError;
                     return error is null;
                 }
                 else
                 {
-                    int fan2Pct = _settings.IndependentFanControl ? _settings.ManualFan2Percent : _settings.ManualFanPercent;
-                    byte level1Krpm = _fanTable.PercentToFanKrpm(_settings.ManualFanPercent, 0);
-                    byte level2Krpm = _fanTable.PercentToFanKrpm(fan2Pct, 1);
-                    byte? level3Krpm = _capabilities.Is3Fan ? _fanTable.PercentToFanKrpm(fan2Pct, 2) : null;
+                    _curveNeedsSeed = true;
+                    (byte level1Krpm, byte level2Krpm, byte? level3Krpm) = GetManualFanTargetKrpms();
                     bool manualOk = _bios.SetSwFanControlLevel(level1Krpm, level2Krpm, level3Krpm);
                     _lastManualFanHeartbeatUtc = DateTime.UtcNow;
                     error = manualOk ? null : _bios.LastWmiError;
@@ -829,7 +860,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
             default:
                 _lastAppliedCurveKrpm = 0;
-                bool autoOk = _bios.SetMaxFan(false) && _bios.SetFanMode(_settings.PowerMode, _capabilities.ThermalPolicyVersion);
+                _curveNeedsSeed = true;
+                _wasMaxFanActive = false;
+                _ = _bios.SetMaxFan(false);
+                _ = _bios.SetSwFanControlLevel(0, 0, _capabilities.Is3Fan ? (byte)0 : null);
+                bool autoOk = _bios.SetFanMode(_settings.PowerMode, _capabilities.ThermalPolicyVersion);
                 error = autoOk ? null : _bios.LastWmiError;
                 return autoOk;
         }
@@ -932,8 +967,9 @@ public sealed class ThermalAndPowerEngine : IDisposable
             case "test-max":
             {
                 byte flag = parts.Length > 1 && parts[1] == "0" ? (byte)0 : (byte)1;
-                string method = parts.Length > 2 ? parts[2] : "hpqBIOSInt4";
+                string method = parts.Length > 2 ? NormalizeBiosMethodName(parts[2]) : "hpqBIOSInt4";
                 var sb = new StringBuilder();
+                _bios.EnsureFanWatchdog(force: true);
                 WmiCommandResult res = _bios.InvokeBiosMethod((uint)BiosWmiClient.CommandPerformance, (uint)BiosWmiClient.SubSetMaxFan, [flag], method);
                 sb.AppendLine($"Invoke {method} 0x20008/0x27 [{flag}] => ok={res.Success} rc={res.ReturnCode} err={res.Error ?? "none"}");
                 sb.AppendLine($"Immediate: GetMaxFan={_bios.GetMaxFan()?.ToString() ?? "null"} Rpms=[{string.Join(", ", _bios.GetFanRpms(_capabilities.NumFans))}]");
@@ -955,6 +991,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
                 bool withMode = parts.Length > 3 && parts[3].Equals("with-mode", StringComparison.OrdinalIgnoreCase);
                 var sb = new StringBuilder();
+                _bios.EnsureFanWatchdog(force: true);
                 if (withMode)
                 {
                     bool modeOk = _bios.SetFanMode(_settings.PowerMode, _capabilities.ThermalPolicyVersion);
