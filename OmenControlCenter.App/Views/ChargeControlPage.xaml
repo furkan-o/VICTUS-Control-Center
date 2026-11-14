@@ -151,6 +151,48 @@
                 </Grid>
             </Border>
 
+            <!-- Battery Calibration Card -->
+            <Border Style="{StaticResource OmenCardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="BATTERY CALIBRATION" FontSize="12" FontWeight="Bold" CharacterSpacing="90" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                            <TextBlock Text="Recalibrate the battery fuel gauge by charging to 100%, discharging on battery to a target %, and recharging to 100%. Normal charge limits are temporarily bypassed and automatically restored." TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,6" VerticalAlignment="Top">
+                            <TextBlock x:Name="CalibrationPhaseBadgeText" Text="Idle" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        </Border>
+                    </Grid>
+
+                    <Border Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                        <TextBlock x:Name="CalibrationStatusText" Text="Ready to calibrate. Keep AC plugged in to begin." TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    </Border>
+
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Target Discharge Threshold (%)" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                            <Slider x:Name="CalibrationTargetSlider" Minimum="5" Maximum="20" StepFrequency="1" Value="10" ValueChanged="OnCalibrationTargetSliderChanged" />
+                        </StackPanel>
+                        <TextBlock x:Name="CalibrationTargetValueText" Grid.Column="1" Text="10%" FontSize="18" FontWeight="Bold" VerticalAlignment="Bottom" Margin="0,0,0,6" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    </Grid>
+
+                    <TextBlock x:Name="CalibrationResultText" Visibility="Collapsed" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="StartCalibrationButton" Content="Start Calibration" Style="{StaticResource OmenAccentButtonStyle}" Click="OnStartCalibrationClicked" />
+                        <Button x:Name="CancelCalibrationButton" Content="Cancel" Style="{StaticResource OmenSegmentButtonStyle}" Click="OnCancelCalibrationClicked" IsEnabled="False" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Charge Thresholds Card -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">

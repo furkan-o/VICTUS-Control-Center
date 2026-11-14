@@ -84,6 +84,7 @@ public sealed class ChargeControlManager : IDisposable
     private DateTime _lastAboQueryUtc = DateTime.MinValue;
     private ulong? _cachedEstimatedCycles;
     private DateTime _lastCycleEstimateUtc = DateTime.MinValue;
+    private BatteryCalibrationStatusDto _calibration = new();
     private ChargeControlStatusDto _latestStatus = new();
 
     private CancellationTokenSource? _cts;
@@ -234,6 +235,53 @@ public sealed class ChargeControlManager : IDisposable
         return (true, null);
     }
 
+    public (bool Success, string? Error) SetBatteryCalibration(BatteryCalibrationRequestDto req)
+    {
+        lock (_lock)
+        {
+            if (!req.Start)
+            {
+                _calibration.Phase = BatteryCalibrationPhase.Cancelled;
+                _calibration.CompletedUtc = DateTime.UtcNow;
+                _calibration.StatusMessage = "Calibration cancelled. Normal charge limits restored.";
+                RefreshStatusInternal(evaluateLimiter: true);
+                return (true, null);
+            }
+
+            RefreshStatusInternal(evaluateLimiter: false);
+            byte target = Math.Clamp(req.TargetDischargePercent, (byte)5, (byte)20);
+            byte cap = _latestStatus.CapacityPercent;
+            bool onAc = _latestStatus.OnAc;
+            bool isCharging = _latestStatus.IsCharging;
+
+            _calibration = new BatteryCalibrationStatusDto
+            {
+                TargetDischargePercent = target,
+                InitialFullChargeMwh = _latestStatus.FullChargeCapacityMwh,
+                InitialHealthPercent = _latestStatus.HealthPercent,
+                StartedUtc = DateTime.UtcNow
+            };
+
+            if (cap >= 100 || (cap >= 99 && !isCharging))
+            {
+                _calibration.Phase = onAc ? BatteryCalibrationPhase.WaitingForUnplug : BatteryCalibrationPhase.Discharging;
+                _calibration.StatusMessage = onAc
+                    ? $"Battery is full ({cap}%). Unplug the AC adapter to discharge to {target}%."
+                    : $"Discharging to {target}% (currently {cap}%).";
+            }
+            else
+            {
+                _calibration.Phase = BatteryCalibrationPhase.ChargingToFull;
+                _calibration.StatusMessage = onAc
+                    ? $"Charging to 100% ({cap}%). Charge limit temporarily bypassed."
+                    : $"Plug in the AC adapter to charge to 100% ({cap}%).";
+            }
+
+            RefreshStatusInternal(evaluateLimiter: true);
+            return (true, null);
+        }
+    }
+
     public (bool Success, string? Error) SetManualFirmwareMode(BatteryChargeMode mode)
     {
         bool ok = TrySetFirmwareMode(mode, out string? error);
@@ -353,6 +401,12 @@ public sealed class ChargeControlManager : IDisposable
                 _lastError = readErr;
             }
 
+            double? healthPct = (fullMwh is > 0 && designMwh is > 0)
+                ? Math.Round(Math.Clamp((double)fullMwh.Value / designMwh.Value * 100.0, 0.0, 110.0), 1)
+                : null;
+
+            UpdateCalibrationState(instant.CapacityPercent, instant.OnAc, instant.IsCharging, fullMwh, healthPct);
+
             if (evaluateLimiter && !_suspended && _running)
             {
                 EvaluateLimiterTick(instant.CapacityPercent, instant.OnAc, tempC);
@@ -373,10 +427,6 @@ public sealed class ChargeControlManager : IDisposable
                 double rem = (_bypassExpiresUtc.Value - DateTime.UtcNow).TotalMinutes;
                 bypassRemainingMins = rem > 0 ? (int)Math.Ceiling(rem) : 0;
             }
-
-            double? healthPct = (fullMwh is > 0 && designMwh is > 0)
-                ? Math.Round(Math.Clamp((double)fullMwh.Value / designMwh.Value * 100.0, 0.0, 110.0), 1)
-                : null;
 
             _latestStatus = new ChargeControlStatusDto
             {
@@ -404,8 +454,106 @@ public sealed class ChargeControlManager : IDisposable
                 BypassRemainingMinutes = bypassRemainingMins,
                 WmiSupported = _wmiSupported,
                 LastError = _lastError,
-                LastUpdatedUtc = DateTime.UtcNow
+                LastUpdatedUtc = DateTime.UtcNow,
+                Calibration = CloneCalibration(_calibration)
             };
+        }
+    }
+
+    private void UpdateCalibrationState(byte capacity, bool onAc, bool isCharging, uint? fullMwh, double? healthPct)
+    {
+        switch (_calibration.Phase)
+        {
+            case BatteryCalibrationPhase.ChargingToFull:
+                if (!onAc)
+                {
+                    _calibration.StatusMessage = $"Plug in the AC adapter to charge to 100% ({capacity}%).";
+                }
+                else if (capacity >= 100 || (capacity >= 99 && !isCharging))
+                {
+                    _calibration.Phase = BatteryCalibrationPhase.WaitingForUnplug;
+                    _calibration.StatusMessage = $"Battery reached {capacity}%. Unplug the AC adapter to discharge to {_calibration.TargetDischargePercent}%.";
+                }
+                else
+                {
+                    _calibration.StatusMessage = $"Charging to 100% ({capacity}%). Charge limit temporarily bypassed.";
+                }
+                break;
+
+            case BatteryCalibrationPhase.WaitingForUnplug:
+                if (!onAc)
+                {
+                    if (capacity <= _calibration.TargetDischargePercent)
+                    {
+                        _calibration.Phase = BatteryCalibrationPhase.WaitingForPlugIn;
+                        _calibration.StatusMessage = $"Target {_calibration.TargetDischargePercent}% reached ({capacity}%). Plug in the AC adapter to recharge to 100%.";
+                    }
+                    else
+                    {
+                        _calibration.Phase = BatteryCalibrationPhase.Discharging;
+                        _calibration.StatusMessage = $"Discharging to {_calibration.TargetDischargePercent}% (currently {capacity}%).";
+                    }
+                }
+                else
+                {
+                    _calibration.StatusMessage = $"Battery is full ({capacity}%). Unplug the AC adapter to discharge to {_calibration.TargetDischargePercent}%.";
+                }
+                break;
+
+            case BatteryCalibrationPhase.Discharging:
+                if (capacity <= _calibration.TargetDischargePercent)
+                {
+                    if (onAc)
+                    {
+                        _calibration.Phase = BatteryCalibrationPhase.RechargingToFull;
+                        _calibration.StatusMessage = $"Recharging to 100% ({capacity}%). Charge limit temporarily bypassed.";
+                    }
+                    else
+                    {
+                        _calibration.Phase = BatteryCalibrationPhase.WaitingForPlugIn;
+                        _calibration.StatusMessage = $"Target {_calibration.TargetDischargePercent}% reached ({capacity}%). Plug in the AC adapter to recharge to 100%.";
+                    }
+                }
+                else if (onAc)
+                {
+                    _calibration.StatusMessage = $"AC adapter detected at {capacity}%. Unplug AC to continue discharging to {_calibration.TargetDischargePercent}%.";
+                }
+                else
+                {
+                    _calibration.StatusMessage = $"Discharging to {_calibration.TargetDischargePercent}% (currently {capacity}%).";
+                }
+                break;
+
+            case BatteryCalibrationPhase.WaitingForPlugIn:
+                if (onAc)
+                {
+                    _calibration.Phase = BatteryCalibrationPhase.RechargingToFull;
+                    _calibration.StatusMessage = $"Recharging to 100% ({capacity}%). Charge limit temporarily bypassed.";
+                }
+                else
+                {
+                    _calibration.StatusMessage = $"Target {_calibration.TargetDischargePercent}% reached ({capacity}%). Plug in the AC adapter to recharge to 100%.";
+                }
+                break;
+
+            case BatteryCalibrationPhase.RechargingToFull:
+                if (!onAc)
+                {
+                    _calibration.StatusMessage = $"AC unplugged at {capacity}%. Plug in the AC adapter to finish recharging to 100%.";
+                }
+                else if (capacity >= 100 || (capacity >= 99 && !isCharging))
+                {
+                    _calibration.Phase = BatteryCalibrationPhase.Completed;
+                    _calibration.FinalFullChargeMwh = fullMwh;
+                    _calibration.FinalHealthPercent = healthPct;
+                    _calibration.CompletedUtc = DateTime.UtcNow;
+                    _calibration.StatusMessage = "Calibration complete! Normal charge limits restored.";
+                }
+                else
+                {
+                    _calibration.StatusMessage = $"Recharging to 100% ({capacity}%). Charge limit temporarily bypassed.";
+                }
+                break;
         }
     }
 
@@ -414,6 +562,16 @@ public sealed class ChargeControlManager : IDisposable
         if (!onAc)
         {
             _limiterState = ChargeLimiterState.OnBattery;
+            return;
+        }
+
+        if (_calibration.Phase is BatteryCalibrationPhase.ChargingToFull or BatteryCalibrationPhase.RechargingToFull)
+        {
+            _limiterState = ChargeLimiterState.Bypassing;
+            if (_reportedModeCode is 3 or 4 or 5 or 6)
+            {
+                TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
+            }
             return;
         }
 
@@ -1436,7 +1594,21 @@ public sealed class ChargeControlManager : IDisposable
         BypassRemainingMinutes = s.BypassRemainingMinutes,
         WmiSupported = s.WmiSupported,
         LastError = s.LastError,
-        LastUpdatedUtc = s.LastUpdatedUtc
+        LastUpdatedUtc = s.LastUpdatedUtc,
+        Calibration = CloneCalibration(s.Calibration)
+    };
+
+    private static BatteryCalibrationStatusDto CloneCalibration(BatteryCalibrationStatusDto? c) => c is null ? new() : new()
+    {
+        Phase = c.Phase,
+        TargetDischargePercent = c.TargetDischargePercent,
+        InitialFullChargeMwh = c.InitialFullChargeMwh,
+        InitialHealthPercent = c.InitialHealthPercent,
+        FinalFullChargeMwh = c.FinalFullChargeMwh,
+        FinalHealthPercent = c.FinalHealthPercent,
+        StartedUtc = c.StartedUtc,
+        CompletedUtc = c.CompletedUtc,
+        StatusMessage = c.StatusMessage
     };
 
     public void Dispose()

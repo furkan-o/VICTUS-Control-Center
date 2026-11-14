@@ -237,6 +237,14 @@ public sealed class IpcPipeServer : IDisposable
                     return new IpcResponse(ok, err);
                 }
 
+                case IpcConstants.CommandSetBatteryCalibration:
+                {
+                    var req = DeserializePayload<BatteryCalibrationRequestDto>(request.PayloadJson);
+                    if (req is null) return new IpcResponse(false, "Invalid SetBatteryCalibration payload.");
+                    var (ok, err) = _engine.SetBatteryCalibration(req);
+                    return new IpcResponse(ok, err);
+                }
+
                 case IpcConstants.CommandSetChargeMode:
                 {
                     var req = DeserializePayload<SetChargeModeRequestDto>(request.PayloadJson);

@@ -20,6 +20,7 @@ public static class IpcConstants
     public const string CommandSetChargeConfig = "SetChargeConfig";
     public const string CommandSetChargeBypass = "SetChargeBypass";
     public const string CommandSetChargeMode = "SetChargeMode";
+    public const string CommandSetBatteryCalibration = "SetBatteryCalibration";
     public const string CommandRunChargeDiagnostics = "RunChargeDiagnostics";
     public const string CommandRunDebugCommand = "RunDebugCommand";
 }
@@ -201,6 +202,31 @@ public sealed class SetChargeModeRequestDto
 }
 
 /// <summary>
+/// Request payload to start or cancel the guided battery fuel-gauge calibration cycle.
+/// </summary>
+public sealed class BatteryCalibrationRequestDto
+{
+    public bool Start { get; set; }
+    public byte TargetDischargePercent { get; set; } = 10;
+}
+
+/// <summary>
+/// Live progress and before/after capacity telemetry for battery calibration.
+/// </summary>
+public sealed class BatteryCalibrationStatusDto
+{
+    public BatteryCalibrationPhase Phase { get; set; } = BatteryCalibrationPhase.Idle;
+    public byte TargetDischargePercent { get; set; } = 10;
+    public uint? InitialFullChargeMwh { get; set; }
+    public double? InitialHealthPercent { get; set; }
+    public uint? FinalFullChargeMwh { get; set; }
+    public double? FinalHealthPercent { get; set; }
+    public DateTime? StartedUtc { get; set; }
+    public DateTime? CompletedUtc { get; set; }
+    public string StatusMessage { get; set; } = string.Empty;
+}
+
+/// <summary>
 /// Full live battery telemetry, BIOS charge control status, and adaptive battery optimizer snapshot.
 /// </summary>
 public sealed class ChargeControlStatusDto
@@ -230,6 +256,7 @@ public sealed class ChargeControlStatusDto
     public bool WmiSupported { get; set; }
     public string? LastError { get; set; }
     public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
+    public BatteryCalibrationStatusDto Calibration { get; set; } = new();
 }
 
 /// <summary>

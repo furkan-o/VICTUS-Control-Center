@@ -102,3 +102,18 @@ public enum ChargeBypassType
     UntilFull,
     Timed
 }
+
+/// <summary>
+/// Active phase of the guided 100% -> low% -> 100% battery fuel-gauge calibration cycle.
+/// </summary>
+public enum BatteryCalibrationPhase
+{
+    Idle,
+    ChargingToFull,
+    WaitingForUnplug,
+    Discharging,
+    WaitingForPlugIn,
+    RechargingToFull,
+    Completed,
+    Cancelled
+}

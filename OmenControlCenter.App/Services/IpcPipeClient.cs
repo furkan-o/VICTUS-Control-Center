@@ -82,6 +82,9 @@ public sealed class IpcPipeClient
     public Task<(bool Success, string? Error)> SetChargeModeAsync(SetChargeModeRequestDto req, CancellationToken ct = default)
         => SendCommandAsync(IpcConstants.CommandSetChargeMode, req, ct);
 
+    public Task<(bool Success, string? Error)> SetBatteryCalibrationAsync(BatteryCalibrationRequestDto req, CancellationToken ct = default)
+        => SendCommandAsync(IpcConstants.CommandSetBatteryCalibration, req, ct);
+
     public async Task<ChargeDiagnosticsReportDto?> RunChargeDiagnosticsAsync(CancellationToken ct = default)
     {
         var resp = await SendAsync(IpcConstants.CommandRunChargeDiagnostics, null, ct).ConfigureAwait(false);

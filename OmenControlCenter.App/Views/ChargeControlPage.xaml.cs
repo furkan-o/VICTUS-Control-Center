@@ -257,6 +257,65 @@ public sealed partial class ChargeControlPage : Page
 
         FirmwareModeValueText.Text = $"{s.ReportedModeName} ({FormatLimiterState(s.LimiterState)})";
         AboValueText.Text = FormatAboStatus(s.AboEnabled, s.AboActivated);
+        ApplyCalibrationStatus(s.Calibration ?? new BatteryCalibrationStatusDto());
+    }
+
+    private void ApplyCalibrationStatus(BatteryCalibrationStatusDto cal)
+    {
+        bool isActive = cal.Phase is BatteryCalibrationPhase.ChargingToFull
+            or BatteryCalibrationPhase.WaitingForUnplug
+            or BatteryCalibrationPhase.Discharging
+            or BatteryCalibrationPhase.WaitingForPlugIn
+            or BatteryCalibrationPhase.RechargingToFull;
+
+        CalibrationPhaseBadgeText.Text = cal.Phase switch
+        {
+            BatteryCalibrationPhase.ChargingToFull => "Charging to 100%",
+            BatteryCalibrationPhase.WaitingForUnplug => "Unplug AC",
+            BatteryCalibrationPhase.Discharging => "Discharging",
+            BatteryCalibrationPhase.WaitingForPlugIn => "Plug In AC",
+            BatteryCalibrationPhase.RechargingToFull => "Recharging to 100%",
+            BatteryCalibrationPhase.Completed => "Completed",
+            BatteryCalibrationPhase.Cancelled => "Cancelled",
+            _ => "Idle"
+        };
+
+        CalibrationStatusText.Text = string.IsNullOrWhiteSpace(cal.StatusMessage)
+            ? "Ready to calibrate. Keep AC plugged in to begin."
+            : cal.StatusMessage;
+
+        StartCalibrationButton.IsEnabled = !isActive;
+        CancelCalibrationButton.IsEnabled = isActive;
+        CalibrationTargetSlider.IsEnabled = !isActive;
+
+        if (isActive)
+        {
+            _suppressSliderCascade = true;
+            CalibrationTargetSlider.Value = cal.TargetDischargePercent;
+            CalibrationTargetValueText.Text = $"{cal.TargetDischargePercent}%";
+            _suppressSliderCascade = false;
+        }
+
+        if (cal.InitialFullChargeMwh.HasValue && cal.FinalFullChargeMwh.HasValue)
+        {
+            long deltaMwh = (long)cal.FinalFullChargeMwh.Value - cal.InitialFullChargeMwh.Value;
+            string sign = deltaMwh >= 0 ? "+" : "";
+            string healthPart = (cal.InitialHealthPercent.HasValue && cal.FinalHealthPercent.HasValue)
+                ? $" | Health: {cal.InitialHealthPercent.Value:0.0}% -> {cal.FinalHealthPercent.Value:0.0}%"
+                : "";
+            CalibrationResultText.Text = $"Full Charge Capacity: {cal.InitialFullChargeMwh.Value:N0} mWh -> {cal.FinalFullChargeMwh.Value:N0} mWh ({sign}{deltaMwh:N0} mWh){healthPart}";
+            CalibrationResultText.Visibility = Visibility.Visible;
+        }
+        else if (isActive && cal.InitialFullChargeMwh.HasValue)
+        {
+            CalibrationResultText.Text = $"Baseline Full Charge Capacity: {cal.InitialFullChargeMwh.Value:N0} mWh" +
+                (cal.InitialHealthPercent.HasValue ? $" ({cal.InitialHealthPercent.Value:0.0}% health)" : "");
+            CalibrationResultText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            CalibrationResultText.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void SyncControlsFromConfig(ChargeControlConfigDto cfg)
@@ -487,6 +546,42 @@ public sealed partial class ChargeControlPage : Page
                 ? string.Format(Loc("Charge_ManualModeAppliedFormat", "Firmware mode set to {0}."), mode)
                 : err ?? Loc("Charge_CommandFailed", "Charge control command failed."),
             ok ? InfoBarSeverity.Success : InfoBarSeverity.Error);
+        await RefreshStatusAsync(syncConfigControls: false);
+    }
+
+    private void OnCalibrationTargetSliderChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_suppressSliderCascade || CalibrationTargetValueText is null) return;
+        CalibrationTargetValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+    }
+
+    private async void OnStartCalibrationClicked(object sender, RoutedEventArgs e)
+    {
+        byte target = (byte)Math.Clamp((int)Math.Round(CalibrationTargetSlider.Value), 5, 20);
+        var (ok, err) = await AppServiceLocator.PipeClient.SetBatteryCalibrationAsync(new BatteryCalibrationRequestDto
+        {
+            Start = true,
+            TargetDischargePercent = target
+        });
+        ShowFeedback(
+            ok
+                ? $"Battery calibration started (target discharge: {target}%)."
+                : err ?? Loc("Charge_CommandFailed", "Charge control command failed."),
+            ok ? InfoBarSeverity.Success : InfoBarSeverity.Error);
+        await RefreshStatusAsync(syncConfigControls: false);
+    }
+
+    private async void OnCancelCalibrationClicked(object sender, RoutedEventArgs e)
+    {
+        var (ok, err) = await AppServiceLocator.PipeClient.SetBatteryCalibrationAsync(new BatteryCalibrationRequestDto
+        {
+            Start = false
+        });
+        ShowFeedback(
+            ok
+                ? "Battery calibration cancelled. Normal charge limits restored."
+                : err ?? Loc("Charge_CommandFailed", "Charge control command failed."),
+            ok ? InfoBarSeverity.Informational : InfoBarSeverity.Error);
         await RefreshStatusAsync(syncConfigControls: false);
     }
 

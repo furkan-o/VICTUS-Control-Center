@@ -166,6 +166,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
     public (bool Success, string? Error) SetChargeMode(SetChargeModeRequestDto req) => _chargeManager.SetManualFirmwareMode(req.Mode);
 
+    public (bool Success, string? Error) SetBatteryCalibration(BatteryCalibrationRequestDto req) => _chargeManager.SetBatteryCalibration(req);
+
     public ChargeDiagnosticsReportDto RunChargeDiagnostics() => _chargeManager.RunDiagnostics();
 
     public HardwareCapabilitiesDto GetCapabilities()
