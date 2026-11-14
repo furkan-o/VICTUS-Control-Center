@@ -297,6 +297,35 @@ public sealed class SwFanControlTable
         return (byte)Math.Clamp((int)Math.Round(MinLevelKrpm + NumOfLevels * (clamped / 100.0)), 0, byte.MaxValue);
     }
 
+    public byte PercentToFanKrpm(int percent, int fanIndex)
+    {
+        int clamped = Math.Clamp(percent, 0, 100);
+        int minKrpm = int.MaxValue;
+        int maxKrpm = 0;
+
+        foreach (FanTableLevelDto level in Levels)
+        {
+            if (fanIndex < level.FanRpms.Count && level.FanRpms[fanIndex] > 0)
+            {
+                int krpm = level.FanRpms[fanIndex] / 100;
+                if (krpm < minKrpm) minKrpm = krpm;
+                if (krpm > maxKrpm) maxKrpm = krpm;
+            }
+        }
+
+        if (minKrpm == int.MaxValue || maxKrpm <= 0)
+        {
+            return PercentToLevelKrpm(clamped);
+        }
+
+        if (maxKrpm <= minKrpm)
+        {
+            return (byte)Math.Clamp(minKrpm, 0, byte.MaxValue);
+        }
+
+        return (byte)Math.Clamp((int)Math.Round(minKrpm + (maxKrpm - minKrpm) * (clamped / 100.0)), 0, byte.MaxValue);
+    }
+
     public int GetMaxRpmAtOrBelowDb(int targetDb)
     {
         int best = 0;

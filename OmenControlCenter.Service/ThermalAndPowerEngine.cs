@@ -543,11 +543,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 !_settings.DynamicFanCurveEnabled &&
                 (DateTime.UtcNow - _lastManualFanHeartbeatUtc) >= TimeSpan.FromSeconds(30))
             {
-                byte level1Krpm = _fanTable.PercentToLevelKrpm(_settings.ManualFanPercent);
-                byte level2Krpm = _settings.IndependentFanControl
-                    ? _fanTable.PercentToLevelKrpm(_settings.ManualFan2Percent)
-                    : level1Krpm;
-                _bios.SetSwFanControlLevel(level1Krpm, level2Krpm, _capabilities.Is3Fan ? level2Krpm : null);
+                int fan2Pct = _settings.IndependentFanControl ? _settings.ManualFan2Percent : _settings.ManualFanPercent;
+                byte level1Krpm = _fanTable.PercentToFanKrpm(_settings.ManualFanPercent, 0);
+                byte level2Krpm = _fanTable.PercentToFanKrpm(fan2Pct, 1);
+                byte? level3Krpm = _capabilities.Is3Fan ? _fanTable.PercentToFanKrpm(fan2Pct, 2) : null;
+                _bios.SetSwFanControlLevel(level1Krpm, level2Krpm, level3Krpm);
                 _lastManualFanHeartbeatUtc = DateTime.UtcNow;
             }
         }
@@ -729,11 +729,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 }
                 else
                 {
-                    byte level1Krpm = _fanTable.PercentToLevelKrpm(_settings.ManualFanPercent);
-                    byte level2Krpm = _settings.IndependentFanControl
-                        ? _fanTable.PercentToLevelKrpm(_settings.ManualFan2Percent)
-                        : level1Krpm;
-                    bool manualOk = _bios.SetSwFanControlLevel(level1Krpm, level2Krpm, _capabilities.Is3Fan ? level2Krpm : null);
+                    int fan2Pct = _settings.IndependentFanControl ? _settings.ManualFan2Percent : _settings.ManualFanPercent;
+                    byte level1Krpm = _fanTable.PercentToFanKrpm(_settings.ManualFanPercent, 0);
+                    byte level2Krpm = _fanTable.PercentToFanKrpm(fan2Pct, 1);
+                    byte? level3Krpm = _capabilities.Is3Fan ? _fanTable.PercentToFanKrpm(fan2Pct, 2) : null;
+                    bool manualOk = _bios.SetSwFanControlLevel(level1Krpm, level2Krpm, level3Krpm);
                     _lastManualFanHeartbeatUtc = DateTime.UtcNow;
                     error = manualOk ? null : _bios.LastWmiError;
                     return manualOk;

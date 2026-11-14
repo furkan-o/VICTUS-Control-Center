@@ -270,7 +270,7 @@ public sealed class BiosWmiClient
 
     public bool SetMaxFan(bool enabled)
     {
-        byte[] input = [(byte)(enabled ? 1 : 0), 0x00, 0x00, 0x00];
+        byte[] input = [(byte)(enabled ? 1 : 0)];
         return InvokeBiosMethod(CommandPerformance, SubSetMaxFan, input, "hpqBIOSInt4").Success;
     }
 
@@ -317,7 +317,7 @@ public sealed class BiosWmiClient
 
     public bool SetSwFanControlLevel(byte fan0Krpm, byte fan1Krpm, byte? fan2Krpm = null)
     {
-        byte[] input = new byte[4];
+        byte[] input = new byte[128];
         input[0] = fan0Krpm;
         input[1] = fan1Krpm;
         if (fan2Krpm.HasValue)
