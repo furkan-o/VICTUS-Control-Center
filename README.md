@@ -10,6 +10,19 @@ A lightweight, telemetry-free **WinUI 3 + Elevated LocalSystem Service** control
 
 ---
 
+## Screenshots
+
+| System Vitals | Performance Control |
+| :---: | :---: |
+| ![System Vitals](./screenshots/sysvital.png) | ![Performance Control](./screenshots/perfcontrol.png) |
+| **Graphics Switcher** | **Keyboard Lighting** |
+| ![Graphics Switcher](./screenshots/graphswitch.png) | ![Keyboard Lighting](./screenshots/lighting.png) |
+
+**Charge Control**
+![Charge Control](./screenshots/chargecontrol.png)
+
+---
+
 ## Key Features
 
 - **System Vitals**: Real-time CPU/GPU temperature (°C / °F), CPU/RAM utilization, storage health overview (loaded on startup to keep layout stable), active fan RPMs, and top resource processes.
@@ -104,6 +117,8 @@ Licensed under the **[PolyForm Noncommercial License 1.0.0](./LICENSE)** (`PolyF
 ## Türkçe — VICTUS Control Center
 
 **HP Victus / OMEN** dizüstü bilgisayarlar (`SSID: 8BBE`, `Roaree` platformu ve uyumlu HP ACPI-WMI sistemleri) için geliştirilmiş; **OMEN Gaming Hub** kaldırıldıktan sonra bile tüm donanım kontrollerini telemetrisiz ve bağımsız sürdüren **WinUI 3 + Yetkili LocalSystem Servisi** kontrol merkezidir.
+
+> **Ekran Görüntüleri:** Sistem Değerleri, Performans Kontrolü, Grafik Değiştirici, Klavye Aydınlatması ve Şarj Kontrol sekmelerine ait uygulama görselleri için yukarıdaki [Screenshots](#screenshots) galerisine göz atabilirsiniz ([`screenshots/`](./screenshots)).
 
 ### Öne Çıkan Özellikler
 - **Sistem Değerleri (`System Vitals`)**: CPU/GPU sıcaklıkları (°C / °F), CPU/RAM kullanımı, açılışta güncellenen kararlı depolama durumu, fan devirleri ve en çok kaynak tüketen işlemler.
