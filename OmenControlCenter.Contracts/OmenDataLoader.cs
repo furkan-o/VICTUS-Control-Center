@@ -192,12 +192,96 @@ public static class OmenDataLoader
     {
         ArgumentNullException.ThrowIfNull(preset);
         FanTableProfile t = preset.FanTable;
-        return new FanCurveTableDto
+        return NormalizeFanCurveTable(new FanCurveTableDto
         {
             CpuPoints = ZipCurve(t.CpuTemperatures, t.CpuFanSpeeds),
             GpuPoints = ZipCurve(t.GpuTemperatures, t.GpuFanSpeeds),
             IrPoints = ZipCurve(t.IrTemperatures, t.IrFanSpeeds)
+        });
+    }
+
+    /// <summary>
+    /// Ensures CPU/GPU curves cover desktop-to-load temperatures (35°C..90°C) instead of clamping flat below 50°C,
+    /// and expands legacy 2-point IR curves (40..55°C) into a 6-point (30..55°C) adjustable curve.
+    /// </summary>
+    public static FanCurveTableDto NormalizeFanCurveTable(FanCurveTableDto? table)
+    {
+        table ??= new FanCurveTableDto();
+        return new FanCurveTableDto
+        {
+            CpuPoints = NormalizeCpuOrGpuPoints(table.CpuPoints),
+            GpuPoints = NormalizeCpuOrGpuPoints(table.GpuPoints),
+            IrPoints = NormalizeIrPoints(table.IrPoints)
         };
+    }
+
+    private static List<FanCurvePointDto> NormalizeCpuOrGpuPoints(List<FanCurvePointDto>? points)
+    {
+        if (points is null || points.Count == 0)
+        {
+            return
+            [
+                new(35, 18), new(45, 20), new(50, 22), new(55, 24), new(60, 26),
+                new(65, 29), new(70, 33), new(75, 38), new(80, 44), new(85, 50), new(90, 58)
+            ];
+        }
+
+        var ordered = points
+            .OrderBy(p => p.TemperatureC)
+            .GroupBy(p => p.TemperatureC)
+            .Select(g => g.Last())
+            .ToList();
+
+        // Migrate legacy 9-point (50..90°C) curves by prepending 35°C and 45°C anchor nodes
+        if (ordered[0].TemperatureC >= 50)
+        {
+            int s50 = Math.Clamp(ordered[0].SpeedKrpm, 18, 58);
+            int s35 = Math.Clamp(s50 - 4, 18, s50);
+            int s45 = Math.Clamp(s50 - 2, s35, s50);
+            ordered.Insert(0, new FanCurvePointDto(45, s45));
+            ordered.Insert(0, new FanCurvePointDto(35, s35));
+        }
+
+        return ordered;
+    }
+
+    private static List<FanCurvePointDto> NormalizeIrPoints(List<FanCurvePointDto>? points)
+    {
+        if (points is null || points.Count == 0)
+        {
+            return
+            [
+                new(30, 18), new(35, 20), new(40, 24), new(45, 30), new(50, 38), new(55, 48)
+            ];
+        }
+
+        var ordered = points
+            .OrderBy(p => p.TemperatureC)
+            .GroupBy(p => p.TemperatureC)
+            .Select(g => g.Last())
+            .ToList();
+
+        // Migrate legacy 2-point (40°C, 55°C) IR table into a 6-point (30..55°C) curve
+        if (ordered.Count <= 2)
+        {
+            int s40 = ordered[0].SpeedKrpm <= 0 ? 18 : Math.Clamp(ordered[0].SpeedKrpm, 18, 58);
+            int s55 = ordered.Count > 1 ? Math.Clamp(ordered[^1].SpeedKrpm, Math.Max(18, s40), 58) : Math.Clamp(s40 + 20, 18, 58);
+            int s30 = Math.Clamp(s40 - 4, 18, s40);
+            int s35 = Math.Clamp(s40 - 2, s30, s40);
+            int s45 = (int)Math.Round(s40 + (s55 - s40) * (1.0 / 3.0));
+            int s50 = (int)Math.Round(s40 + (s55 - s40) * (2.0 / 3.0));
+            return
+            [
+                new(30, s30),
+                new(35, s35),
+                new(40, s40),
+                new(45, Math.Clamp(s45, 18, 58)),
+                new(50, Math.Clamp(s50, 18, 58)),
+                new(55, s55)
+            ];
+        }
+
+        return ordered;
     }
 
     private static List<FanCurvePointDto> ZipCurve(IReadOnlyList<int> temps, IReadOnlyList<int> speeds)

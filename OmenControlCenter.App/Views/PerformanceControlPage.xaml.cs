@@ -39,6 +39,8 @@ public sealed partial class PerformanceControlPage : Page
 
     private bool _suppressUiEvents;
     private bool _isDraggingNode;
+    private bool _isSendingThermal;
+    private bool _hasPendingThermalSend;
     private int _activeNodeIndex = -1;
     private int _hoveredNodeIndex = -1;
 
@@ -128,7 +130,7 @@ public sealed partial class PerformanceControlPage : Page
         }
         catch
         {
-            _curveTable = CreateFallbackCurveTable();
+            _curveTable = OmenDataLoader.NormalizeFanCurveTable(CreateFallbackCurveTable());
         }
     }
 
@@ -164,6 +166,8 @@ public sealed partial class PerformanceControlPage : Page
 
             DynamicPowerToggle.IsOn = state.DynamicPowerEnabled;
             IrBypassToggle.IsOn = _bypassIrSensor;
+            _liveCpuTempC = state.CpuTempC ?? _liveCpuTempC;
+            _liveGpuTempC = state.GpuTempC ?? _liveGpuTempC;
             _liveIrTempC = _bypassIrSensor ? null : state.IrTempC;
             AutoEcoBatteryToggle.IsOn = state.AutoEcoOnBattery;
             AutoPerfGameToggle.IsOn = state.AutoPerformanceOnGame;
@@ -180,7 +184,7 @@ public sealed partial class PerformanceControlPage : Page
                 state.CustomFanCurve.GpuPoints.Count > 0 ||
                 state.CustomFanCurve.IrPoints.Count > 0)
             {
-                _curveTable = CloneCurveTable(state.CustomFanCurve);
+                _curveTable = OmenDataLoader.NormalizeFanCurveTable(CloneCurveTable(state.CustomFanCurve));
             }
 
             UpdatePowerCardVisuals();
@@ -205,8 +209,8 @@ public sealed partial class PerformanceControlPage : Page
             ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync();
             VitalsSnapshot snapshot = AppServiceLocator.VitalsReader.Sample(state?.CpuTempC);
 
-            _liveCpuTempC = snapshot.CpuTempC;
-            _liveGpuTempC = snapshot.DiscreteGpuTempC;
+            _liveCpuTempC = state?.CpuTempC ?? snapshot.CpuTempC;
+            _liveGpuTempC = state?.GpuTempC ?? snapshot.DiscreteGpuTempC ?? _liveGpuTempC;
             bool bypassFromService = state?.BypassIrSensor ?? _bypassIrSensor;
             _liveIrTempC = bypassFromService ? null : state?.IrTempC;
             if (!string.IsNullOrWhiteSpace(snapshot.DiscreteGpuName))
@@ -230,6 +234,7 @@ public sealed partial class PerformanceControlPage : Page
                 : ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175));
 
             FooterCpuUtilValue.Text = $"{Math.Clamp(snapshot.CpuUsagePercent, 0, 100):F0}%";
+            UpdateReferenceTempButtonLabels(useF);
 
             if (state is not null)
             {
@@ -573,10 +578,7 @@ public sealed partial class PerformanceControlPage : Page
 
         UpdateThermalControlVisuals();
         RedrawFanCurve();
-        if (_dynamicFanCurveEnabled)
-        {
-            await SendThermalControlAsync();
-        }
+        await SendThermalControlAsync();
     }
 
     private async void ResetDefaultButton_Click(object sender, RoutedEventArgs e)
@@ -614,22 +616,41 @@ public sealed partial class PerformanceControlPage : Page
 
     private async Task SendThermalControlAsync()
     {
-        SetThermalControlRequest req = new()
+        if (_isSendingThermal)
         {
-            ThermalMode = _thermalMode,
-            ManualFanPercent = _manualFanPercent,
-            IndependentFanControl = _independentFanControl,
-            ManualFan2Percent = _independentFanControl ? _manualFan2Percent : _manualFanPercent,
-            DynamicFanCurveEnabled = _dynamicFanCurveEnabled,
-            ReferenceTemp = (_bypassIrSensor && _referenceTemp == FanReferenceTemp.Ir) ? FanReferenceTemp.Cpu : _referenceTemp,
-            BypassIrSensor = _bypassIrSensor,
-            CustomFanCurve = CloneCurveTable(_curveTable)
-        };
+            _hasPendingThermalSend = true;
+            return;
+        }
 
-        (bool success, string? error) = await AppServiceLocator.PipeClient.SetThermalControlAsync(req);
-        if (!success && !string.IsNullOrWhiteSpace(error))
+        _isSendingThermal = true;
+        try
         {
-            ServiceStatusBannerText.Text = error;
+            do
+            {
+                _hasPendingThermalSend = false;
+                SetThermalControlRequest req = new()
+                {
+                    ThermalMode = _thermalMode,
+                    ManualFanPercent = _manualFanPercent,
+                    IndependentFanControl = _independentFanControl,
+                    ManualFan2Percent = _independentFanControl ? _manualFan2Percent : _manualFanPercent,
+                    DynamicFanCurveEnabled = _dynamicFanCurveEnabled,
+                    ReferenceTemp = (_bypassIrSensor && _referenceTemp == FanReferenceTemp.Ir) ? FanReferenceTemp.Cpu : _referenceTemp,
+                    BypassIrSensor = _bypassIrSensor,
+                    CustomFanCurve = CloneCurveTable(_curveTable)
+                };
+
+                (bool success, string? error) = await AppServiceLocator.PipeClient.SetThermalControlAsync(req);
+                if (!success && !string.IsNullOrWhiteSpace(error))
+                {
+                    ServiceStatusBannerText.Text = error;
+                }
+            }
+            while (_hasPendingThermalSend);
+        }
+        finally
+        {
+            _isSendingThermal = false;
         }
     }
 
@@ -880,28 +901,48 @@ public sealed partial class PerformanceControlPage : Page
         }
         FanCurveCanvas.Children.Add(boundPoly);
 
-        // Live Reference Temperature Vertical Marker
+        // Live Reference Temperature Vertical Marker & Operating Point
         double? liveTemp = _referenceTemp switch
         {
             FanReferenceTemp.Gpu => _liveGpuTempC,
             FanReferenceTemp.Ir => _liveIrTempC,
             _ => _liveCpuTempC
         };
+        double liveTargetKrpm = 0;
         if (liveTemp.HasValue && liveTemp.Value > 0)
         {
+            var tempsList = points.Select(p => p.TemperatureC).ToList();
+            var speedsList = points.Select(p => p.SpeedKrpm).ToList();
+            liveTargetKrpm = OmenDataLoader.InterpolateCurve(tempsList, speedsList, liveTemp.Value);
+
             double clampedTemp = Math.Clamp(liveTemp.Value, minTemp, maxTemp);
             double xTemp = PlotLeft + ((clampedTemp - minTemp) / Math.Max(1, maxTemp - minTemp)) * plotWidth;
+            Brush liveBrush = ResolveBrush("OmenStatusNormalBrush", Color.FromArgb(255, 61, 213, 152));
             Line tempLine = new()
             {
                 X1 = xTemp,
                 Y1 = PlotTop,
                 X2 = xTemp,
                 Y2 = PlotTop + plotHeight,
-                Stroke = ResolveBrush("OmenStatusNormalBrush", Color.FromArgb(255, 61, 213, 152)),
+                Stroke = liveBrush,
                 StrokeThickness = 1.5,
                 StrokeDashArray = new DoubleCollection { 4, 3 }
             };
             FanCurveCanvas.Children.Add(tempLine);
+
+            double yFracLive = (liveTargetKrpm - minKrpm) / Math.Max(1.0, maxKrpm - minKrpm);
+            double yLive = PlotTop + (1.0 - Math.Clamp(yFracLive, 0.0, 1.0)) * plotHeight;
+            Ellipse liveDot = new()
+            {
+                Width = 9,
+                Height = 9,
+                Fill = liveBrush,
+                Stroke = new SolidColorBrush(Color.FromArgb(255, 18, 18, 24)),
+                StrokeThickness = 1.5
+            };
+            Canvas.SetLeft(liveDot, xTemp - 4.5);
+            Canvas.SetTop(liveDot, yLive - 4.5);
+            FanCurveCanvas.Children.Add(liveDot);
         }
 
         // Main Fan Curve Polyline
@@ -918,6 +959,7 @@ public sealed partial class PerformanceControlPage : Page
         FanCurveCanvas.Children.Add(curveLine);
 
         // Interactive Node Handles
+        bool anyHighlighted = false;
         for (int i = 0; i < points.Count; i++)
         {
             Point nodePos = CurvePointToCanvas(points[i], minTemp, maxTemp, minKrpm, maxKrpm);
@@ -938,7 +980,27 @@ public sealed partial class PerformanceControlPage : Page
 
             if (isHighlighted)
             {
+                anyHighlighted = true;
                 HoveredNodeInfoText.Text = $"{FormatTemp(points[i].TemperatureC, useF)} → {points[i].SpeedKrpm * 100} RPM ({points[i].SpeedKrpm / 10.0:F1} krpm)";
+            }
+        }
+
+        if (!anyHighlighted && HoveredNodeInfoText is not null)
+        {
+            string refName = _referenceTemp switch
+            {
+                FanReferenceTemp.Gpu => "GPU",
+                FanReferenceTemp.Ir => "IR",
+                _ => "CPU"
+            };
+            if (liveTemp.HasValue && liveTemp.Value > 0)
+            {
+                int targetKrpmInt = (int)Math.Round(liveTargetKrpm);
+                HoveredNodeInfoText.Text = $"{refName}: {FormatTemp(liveTemp.Value, useF)} → {targetKrpmInt * 100} RPM ({targetKrpmInt / 10.0:F1} krpm)";
+            }
+            else
+            {
+                HoveredNodeInfoText.Text = $"{refName}: --";
             }
         }
     }
@@ -970,31 +1032,17 @@ public sealed partial class PerformanceControlPage : Page
             return (points[0].TemperatureC, points[^1].TemperatureC);
         }
 
-        return _referenceTemp == FanReferenceTemp.Ir ? (40, 55) : (50, 90);
+        return _referenceTemp == FanReferenceTemp.Ir ? (30, 55) : (35, 90);
     }
 
-    private (int MinKrpm, int MaxKrpm) GetCurveAxisKrpmRange() =>
-        _referenceTemp == FanReferenceTemp.Ir ? (0, 58) : (18, 58);
+    private (int MinKrpm, int MaxKrpm) GetCurveAxisKrpmRange() => (18, 58);
 
     private (int MinKrpm, int MaxKrpm) GetPointBounds(int index, int count)
     {
-        FanCurveBoundary? boundary = _roareeProfile?.SwFanControlCustomFanCurve.Boundary;
-        if (boundary is not null)
-        {
-            (List<int> lowerList, List<int> upperList) = _referenceTemp switch
-            {
-                FanReferenceTemp.Gpu => (boundary.GpuLowerBounds, boundary.GpuUpperBounds),
-                FanReferenceTemp.Ir => (boundary.IrLowerBounds, boundary.IrUpperBounds),
-                _ => (boundary.CpuLowerBounds, boundary.CpuUpperBounds)
-            };
-
-            if (index >= 0 && index < lowerList.Count && index < upperList.Count)
-            {
-                return (lowerList[index], upperList[index]);
-            }
-        }
-
-        return _referenceTemp == FanReferenceTemp.Ir ? (0, 58) : (18, 58);
+        List<FanCurvePointDto> activePoints = GetActiveCurvePoints();
+        int tempC = index >= 0 && index < activePoints.Count ? activePoints[index].TemperatureC : 50;
+        int lower = (_referenceTemp != FanReferenceTemp.Ir && tempC >= 85) ? 23 : 18;
+        return (lower, 58);
     }
 
     private void UpdatePowerCardVisuals()
@@ -1005,6 +1053,24 @@ public sealed partial class PerformanceControlPage : Page
         EcoModeCardButton.BorderBrush = _powerMode == OmenPowerMode.Eco ? accent : normalBorder;
         BalancedModeCardButton.BorderBrush = _powerMode == OmenPowerMode.Balanced ? accent : normalBorder;
         PerformanceModeCardButton.BorderBrush = _powerMode == OmenPowerMode.Performance ? accent : normalBorder;
+    }
+
+    private void UpdateReferenceTempButtonLabels(bool useFahrenheit)
+    {
+        if (RefCpuButton is null || RefGpuButton is null || RefIrButton is null)
+        {
+            return;
+        }
+
+        RefCpuButton.Content = _liveCpuTempC is > 0
+            ? $"CPU ({FormatTemp(_liveCpuTempC.Value, useFahrenheit)})"
+            : "CPU";
+        RefGpuButton.Content = _liveGpuTempC is > 0
+            ? $"GPU ({FormatTemp(_liveGpuTempC.Value, useFahrenheit)})"
+            : "GPU";
+        RefIrButton.Content = !_bypassIrSensor && _liveIrTempC is > 0
+            ? $"IR ({FormatTemp(_liveIrTempC.Value, useFahrenheit)})"
+            : "IR";
     }
 
     private void UpdateThermalControlVisuals()
@@ -1031,6 +1097,7 @@ public sealed partial class PerformanceControlPage : Page
         ApplySegmentState(RefIrButton, !_bypassIrSensor && _referenceTemp == FanReferenceTemp.Ir);
         RefIrButton.IsEnabled = !_bypassIrSensor;
         RefIrButton.Opacity = _bypassIrSensor ? 0.45 : 1.0;
+        UpdateReferenceTempButtonLabels(AppServiceLocator.Preferences.UseFahrenheit);
         ToolTipService.SetToolTip(
             RefIrButton,
             _bypassIrSensor

@@ -197,6 +197,13 @@ public sealed class ThermalAndPowerEngine : IDisposable
     {
         lock (_stateLock)
         {
+            _latestCpuTempC ??= _cpuTempReader.ReadCpuTempC(_settings.BypassIrSensor);
+            _latestGpuTempC ??= _nvidiaTempReader.ReadGpuTempC();
+            if (!_settings.BypassIrSensor && !_latestIrTempC.HasValue)
+            {
+                _latestIrTempC = _bios.GetSensorValue(0);
+            }
+
             return new ServiceStateDto
             {
                 PowerMode = _settings.PowerMode,
@@ -208,7 +215,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 ReferenceTemp = (_settings.BypassIrSensor && _settings.ReferenceTemp == FanReferenceTemp.Ir)
                     ? FanReferenceTemp.Cpu
                     : _settings.ReferenceTemp,
-                CustomFanCurve = CloneCurve(_settings.CustomFanCurve),
+                CustomFanCurve = OmenDataLoader.NormalizeFanCurveTable(CloneCurve(_settings.CustomFanCurve)),
                 DynamicPowerEnabled = _settings.DynamicPowerEnabled,
                 BypassIrSensor = _settings.BypassIrSensor,
                 AutoEcoOnBattery = _settings.AutoEcoOnBattery,
@@ -217,6 +224,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 CurrentFanRpms = [.. _latestFanRpms],
                 FanTableLevels = [.. _fanTable.Levels],
                 CpuTempC = _latestCpuTempC,
+                GpuTempC = _latestGpuTempC,
                 IrTempC = _settings.BypassIrSensor ? null : _latestIrTempC,
                 AmbientTempC = _latestAmbientTempC,
                 CurrentGpuMuxMode = _latestMuxMode,
@@ -332,7 +340,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 : req.ReferenceTemp;
             if (req.CustomFanCurve is not null)
             {
-                _settings.CustomFanCurve = CloneCurve(req.CustomFanCurve);
+                _settings.CustomFanCurve = OmenDataLoader.NormalizeFanCurveTable(CloneCurve(req.CustomFanCurve));
             }
 
             bool enteredManual = previousMode != OmenThermalMode.Manual && _settings.ThermalMode == OmenThermalMode.Manual;
@@ -487,6 +495,10 @@ public sealed class ThermalAndPowerEngine : IDisposable
             if (_settings.CustomFanCurve is null || _settings.CustomFanCurve.CpuPoints.Count == 0)
             {
                 _settings.CustomFanCurve = GetDefaultCurve();
+            }
+            else
+            {
+                _settings.CustomFanCurve = OmenDataLoader.NormalizeFanCurveTable(_settings.CustomFanCurve);
             }
 
             if (_settings.BypassIrSensor && _settings.ReferenceTemp == FanReferenceTemp.Ir)
@@ -724,14 +736,15 @@ public sealed class ThermalAndPowerEngine : IDisposable
             : _settings.ReferenceTemp;
         double? effectiveIrTemp = _settings.BypassIrSensor ? null : irTemp;
 
+        // Strictly isolate each reference sensor so GPU never falls back to CPU/IR and CPU never falls back to IR.
         double refTemp = effectiveRef switch
         {
-            FanReferenceTemp.Gpu => gpuTemp ?? cpuTemp ?? 50.0,
-            FanReferenceTemp.Ir => effectiveIrTemp ?? cpuTemp ?? 40.0,
-            _ => cpuTemp ?? gpuTemp ?? 50.0
+            FanReferenceTemp.Gpu => gpuTemp ?? _latestGpuTempC ?? 42.0,
+            FanReferenceTemp.Ir => effectiveIrTemp ?? _latestIrTempC ?? 38.0,
+            _ => cpuTemp ?? _latestCpuTempC ?? 50.0
         };
 
-        FanCurveTableDto curve = _settings.CustomFanCurve ?? GetDefaultCurve();
+        FanCurveTableDto curve = OmenDataLoader.NormalizeFanCurveTable(_settings.CustomFanCurve ?? GetDefaultCurve());
         List<FanCurvePointDto> points = effectiveRef switch
         {
             FanReferenceTemp.Gpu when curve.GpuPoints.Count > 0 => curve.GpuPoints,
@@ -748,12 +761,9 @@ public sealed class ThermalAndPowerEngine : IDisposable
         var speeds = points.Select(p => p.SpeedKrpm).ToList();
         double rawTarget = OmenDataLoader.InterpolateCurve(temps, speeds, refTemp);
 
-        SwFanControlPreset? preset = _roareeProfile?.SwFanControlCustomFanCurve
-            ?? _roareeProfile?.SwFanControlCustomDefault;
-
-        double lambdaInc = preset is { LambdaIncrease: > 0 } ? preset.LambdaIncrease : 0.1;
-        double lambdaDec = preset is { LambdaDecrease: > 0 } ? preset.LambdaDecrease : 0.1;
-        bool isIdle = refTemp <= 45.0;
+        // Use responsive EWMA weights for manual custom curves so sensor changes take effect within seconds.
+        const double lambdaInc = 0.40;
+        const double lambdaDec = 0.30;
 
         if (_curveNeedsSeed)
         {
@@ -761,7 +771,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
         }
         else
         {
-            _ewmaKrpm = OmenDataLoader.UpdateEwma(_ewmaKrpm, rawTarget, lambdaInc, lambdaDec, isIdle);
+            _ewmaKrpm = OmenDataLoader.UpdateEwma(_ewmaKrpm, rawTarget, lambdaInc, lambdaDec, isIdle: false);
         }
 
         int maxLevel = Math.Max(_fanTable.MinLevelKrpm, _fanTable.MaxLevelKrpm);
@@ -842,6 +852,12 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
                 if (_settings.DynamicFanCurveEnabled)
                 {
+                    _latestCpuTempC = _cpuTempReader.ReadCpuTempC(_settings.BypassIrSensor) ?? _latestCpuTempC;
+                    _latestGpuTempC = _nvidiaTempReader.ReadGpuTempC() ?? _latestGpuTempC;
+                    if (!_settings.BypassIrSensor)
+                    {
+                        _latestIrTempC = _bios.GetSensorValue(0) ?? _latestIrTempC;
+                    }
                     _lastAppliedCurveKrpm = 0;
                     _curveNeedsSeed = true;
                     EvaluateDynamicFanCurve(_latestCpuTempC, _latestGpuTempC, _settings.BypassIrSensor ? null : _latestIrTempC);

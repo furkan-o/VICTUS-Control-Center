@@ -80,6 +80,7 @@ public sealed class ServiceStateDto
     public List<int> CurrentFanRpms { get; set; } = [];
     public List<FanTableLevelDto> FanTableLevels { get; set; } = [];
     public double? CpuTempC { get; set; }
+    public double? GpuTempC { get; set; }
     public double? IrTempC { get; set; }
     public double? AmbientTempC { get; set; }
     public GpuMuxMode CurrentGpuMuxMode { get; set; } = GpuMuxMode.Unknown;
