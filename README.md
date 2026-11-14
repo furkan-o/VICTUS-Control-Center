@@ -37,7 +37,7 @@ A lightweight, telemetry-free **WinUI 3 + Elevated LocalSystem Service** control
   - **Smart Bypass**: Temporary `Until 100% Full`, `Charge 1 Hour`, or `Disable Bypass` without overwriting saved limits.
   - **Thermal Guard**: Pauses charging above configurable battery temperature threshold, plus suspend/resume and shutdown `OffMode` / `OffMin` handling.
   - Live telemetry: Battery temp, health %, cycles (`BatteryCycleCount` / `GBTI 0x07` / `powercfg` estimate), voltage, power flow, remaining/full/design capacity, and authoritative **HP Adaptive Battery Optimizer** status (`root\hp\InstrumentedBIOS:HP_BIOSSetting`).
-  - Built-in **Background Service Controls** (conflict detection against legacy `hp-charge-limit-rs`) and interactive **Debug & WMI Diagnostics Terminal** (`check`, `gbcc`, `gbti`, `abo`, `service`, `set auto|inhibit|hold`).
+  - Built-in **Background Service Controls** (conflict detection against other repo maker @kralonur's `hp-charge-limit-rs`) and interactive **Debug & WMI Diagnostics Terminal** (`check`, `gbcc`, `gbti`, `abo`, `service`, `set auto|inhibit|hold`).
 - **UX, Tray & Localization**:
   - **Dark / Light / System** themes matching HP Victus / OMEN gradient styling.
   - Full live switching between **English (`en-US`)** and **Turkish (`tr-TR`)** (`330` synchronized string keys).
@@ -128,7 +128,7 @@ Licensed under the **[PolyForm Noncommercial License 1.0.0](./LICENSE)** (`PolyF
 - **Şarj Kontrol (`Charge Control`)**:
   - HP BIOS WMI `0x2B` (GBCC/SBCC) üzerinden histerezisli şarj eşikleri (`%60`, `%80`, `%90` veya özel üst/alt sınır), **Geçici Bypass** (`%100 Dolana Kadar`, `1 Saat`), **Termal Koruma** ve uyku/kapanış modları.
   - Canlı pil sıcaklığı, sağlık %, döngü sayısı, voltaj, güç akışı ve doğrudan `HP_BIOSSetting` üzerinden **Adaptive Battery Optimizer** durumu.
-  - En altta yerleşik **Windows Servis Yönetimi** (eski `hp-charge-limit-rs` çakışma kontrolü dahil) ve etkileşimli **Debug & WMI Tanılama Terminali**.
+  - En altta yerleşik **Windows Servis Yönetimi** (diğer repo sahibi @kralonur'un `hp-charge-limit-rs` çakışma kontrolü dahil) ve etkileşimli **Debug & WMI Tanılama Terminali**.
 - **Tema, Sistem Tepsisi ve Dil**: Koyu / Açık tema, canlı **Türkçe / İngilizce** dil geçişi, pencereyi kapatınca tepsiye küçültme desteği ve Windows 11 uyumlu şeffaf siyah **V** sistem tepsisi simgesi.
 
 ### Kurulum (Yönetici PowerShell)
