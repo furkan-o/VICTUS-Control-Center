@@ -199,6 +199,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 PowerMode = _settings.PowerMode,
                 ThermalMode = _settings.ThermalMode,
                 ManualFanPercent = _settings.ManualFanPercent,
+                IndependentFanControl = _settings.IndependentFanControl,
+                ManualFan2Percent = _settings.ManualFan2Percent,
                 DynamicFanCurveEnabled = _settings.DynamicFanCurveEnabled,
                 ReferenceTemp = _settings.ReferenceTemp,
                 CustomFanCurve = CloneCurve(_settings.CustomFanCurve),
@@ -262,7 +264,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
         lock (_stateLock)
         {
             _settings.ThermalMode = req.ThermalMode;
+            _settings.IndependentFanControl = req.IndependentFanControl;
             _settings.ManualFanPercent = Math.Clamp(req.ManualFanPercent, 0, 100);
+            _settings.ManualFan2Percent = req.IndependentFanControl
+                ? Math.Clamp(req.ManualFan2Percent, 0, 100)
+                : _settings.ManualFanPercent;
             _settings.DynamicFanCurveEnabled = req.DynamicFanCurveEnabled;
             _settings.ReferenceTemp = req.ReferenceTemp;
             if (req.CustomFanCurve is not null)
@@ -346,6 +352,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 _settings.PowerMode = OmenPowerMode.Balanced;
                 _settings.ThermalMode = OmenThermalMode.Auto;
                 _settings.ManualFanPercent = 50;
+                _settings.IndependentFanControl = false;
+                _settings.ManualFan2Percent = 50;
                 _settings.DynamicFanCurveEnabled = false;
                 _settings.ReferenceTemp = FanReferenceTemp.Cpu;
                 _settings.CustomFanCurve = GetDefaultCurve();
@@ -704,8 +712,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 }
                 else
                 {
-                    byte levelKrpm = _fanTable.PercentToLevelKrpm(_settings.ManualFanPercent);
-                    bool manualOk = _bios.SetSwFanControlLevel(levelKrpm, levelKrpm, _capabilities.Is3Fan ? levelKrpm : null);
+                    byte level1Krpm = _fanTable.PercentToLevelKrpm(_settings.ManualFanPercent);
+                    byte level2Krpm = _settings.IndependentFanControl
+                        ? _fanTable.PercentToLevelKrpm(_settings.ManualFan2Percent)
+                        : level1Krpm;
+                    bool manualOk = _bios.SetSwFanControlLevel(level1Krpm, level2Krpm, _capabilities.Is3Fan ? level2Krpm : null);
                     error = manualOk ? null : _bios.LastWmiError;
                     return manualOk;
                 }

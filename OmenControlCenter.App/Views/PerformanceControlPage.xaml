@@ -271,64 +271,123 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <!-- System Fan RPM Slider -->
-                            <StackPanel Grid.Column="0" Spacing="6">
-                                <Grid>
-                                    <TextBlock
-                                        x:Name="SystemFanSliderLabel"
-                                        FontSize="13"
-                                        FontWeight="SemiBold"
-                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
-                                        Text="System fan (RPM)" />
-                                    <TextBlock
-                                        x:Name="FanSliderValueText"
-                                        HorizontalAlignment="Right"
-                                        FontSize="13"
-                                        FontWeight="Bold"
-                                        Foreground="{ThemeResource OmenAccentSolidBrush}"
-                                        Text="50%" />
-                                </Grid>
+                            <!-- System Fan / Fan 1 & Fan 2 RPM Sliders -->
+                            <StackPanel Grid.Column="0" Spacing="10">
+                                <StackPanel Spacing="6">
+                                    <Grid>
+                                        <TextBlock
+                                            x:Name="SystemFanSliderLabel"
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                            Text="System fan (RPM)" />
+                                        <TextBlock
+                                            x:Name="FanSliderValueText"
+                                            HorizontalAlignment="Right"
+                                            FontSize="13"
+                                            FontWeight="Bold"
+                                            Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                            Text="50%" />
+                                    </Grid>
 
-                                <Grid ColumnSpacing="10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock
-                                        x:Name="FanLowLabelText"
-                                        Grid.Column="0"
-                                        VerticalAlignment="Center"
-                                        FontSize="11"
-                                        Foreground="{ThemeResource OmenMutedTextBrush}"
-                                        Text="LOW" />
-                                    <Slider
-                                        x:Name="ManualFanSlider"
-                                        Grid.Column="1"
-                                        IsThumbToolTipEnabled="True"
-                                        Maximum="100"
-                                        Minimum="0"
-                                        PointerCaptureLost="ManualFanSlider_PointerCaptureLost"
-                                        StepFrequency="1"
-                                        ValueChanged="ManualFanSlider_ValueChanged"
-                                        Value="50" />
-                                    <TextBlock
-                                        x:Name="FanHighLabelText"
-                                        Grid.Column="2"
-                                        VerticalAlignment="Center"
-                                        FontSize="11"
-                                        Foreground="{ThemeResource OmenMutedTextBrush}"
-                                        Text="HIGH" />
-                                </Grid>
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            x:Name="FanLowLabelText"
+                                            Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                                            Text="LOW" />
+                                        <Slider
+                                            x:Name="ManualFanSlider"
+                                            Grid.Column="1"
+                                            IsThumbToolTipEnabled="True"
+                                            Maximum="100"
+                                            Minimum="0"
+                                            PointerCaptureLost="ManualFanSlider_PointerCaptureLost"
+                                            StepFrequency="1"
+                                            ValueChanged="ManualFanSlider_ValueChanged"
+                                            Value="50" />
+                                        <TextBlock
+                                            x:Name="FanHighLabelText"
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                                            Text="HIGH" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <StackPanel x:Name="Fan2SliderContainer" Spacing="6" Visibility="Collapsed">
+                                    <Grid>
+                                        <TextBlock
+                                            x:Name="Fan2SliderLabel"
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                            Text="Fan 2 — GPU (RPM)" />
+                                        <TextBlock
+                                            x:Name="Fan2SliderValueText"
+                                            HorizontalAlignment="Right"
+                                            FontSize="13"
+                                            FontWeight="Bold"
+                                            Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                            Text="50%" />
+                                    </Grid>
+
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            x:Name="Fan2LowLabelText"
+                                            Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                                            Text="LOW" />
+                                        <Slider
+                                            x:Name="ManualFan2Slider"
+                                            Grid.Column="1"
+                                            IsThumbToolTipEnabled="True"
+                                            Maximum="100"
+                                            Minimum="0"
+                                            PointerCaptureLost="ManualFan2Slider_PointerCaptureLost"
+                                            StepFrequency="1"
+                                            ValueChanged="ManualFan2Slider_ValueChanged"
+                                            Value="50" />
+                                        <TextBlock
+                                            x:Name="Fan2HighLabelText"
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                                            Text="HIGH" />
+                                    </Grid>
+                                </StackPanel>
                             </StackPanel>
 
-                            <!-- Dynamic Curve Checkbox + Reference Temp Selector -->
+                            <!-- Fan Options + Reference Temp Selector -->
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                                <CheckBox
-                                    x:Name="DynamicFanCurveCheckBox"
-                                    Checked="DynamicFanCurveCheckBox_Changed"
-                                    Content="Dynamic fan curve"
-                                    Unchecked="DynamicFanCurveCheckBox_Changed" />
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <CheckBox
+                                        x:Name="IndependentFanCheckBox"
+                                        Checked="IndependentFanCheckBox_Changed"
+                                        Content="Separate Fan 1 / Fan 2"
+                                        Unchecked="IndependentFanCheckBox_Changed" />
+                                    <CheckBox
+                                        x:Name="DynamicFanCurveCheckBox"
+                                        Checked="DynamicFanCurveCheckBox_Changed"
+                                        Content="Dynamic fan curve"
+                                        Unchecked="DynamicFanCurveCheckBox_Changed" />
+                                </StackPanel>
 
                                 <StackPanel Spacing="4">
                                     <TextBlock

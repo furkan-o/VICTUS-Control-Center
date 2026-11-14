@@ -61,6 +61,8 @@ public sealed class ServiceStateDto
     public OmenPowerMode PowerMode { get; set; } = OmenPowerMode.Balanced;
     public OmenThermalMode ThermalMode { get; set; } = OmenThermalMode.Auto;
     public int ManualFanPercent { get; set; } = 50;
+    public bool IndependentFanControl { get; set; }
+    public int ManualFan2Percent { get; set; } = 50;
     public bool DynamicFanCurveEnabled { get; set; }
     public FanReferenceTemp ReferenceTemp { get; set; } = FanReferenceTemp.Cpu;
     public FanCurveTableDto CustomFanCurve { get; set; } = new();
@@ -100,6 +102,8 @@ public sealed class SetThermalControlRequest
 {
     public OmenThermalMode ThermalMode { get; set; } = OmenThermalMode.Auto;
     public int ManualFanPercent { get; set; } = 50;
+    public bool IndependentFanControl { get; set; }
+    public int ManualFan2Percent { get; set; } = 50;
     public bool DynamicFanCurveEnabled { get; set; }
     public FanReferenceTemp ReferenceTemp { get; set; } = FanReferenceTemp.Cpu;
     public FanCurveTableDto? CustomFanCurve { get; set; }

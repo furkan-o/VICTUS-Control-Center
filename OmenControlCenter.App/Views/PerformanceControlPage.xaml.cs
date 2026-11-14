@@ -31,7 +31,9 @@ public sealed partial class PerformanceControlPage : Page
     private OmenThermalMode _thermalMode = OmenThermalMode.Auto;
     private FanReferenceTemp _referenceTemp = FanReferenceTemp.Cpu;
     private bool _dynamicFanCurveEnabled;
+    private bool _independentFanControl;
     private int _manualFanPercent = 50;
+    private int _manualFan2Percent = 50;
 
     private bool _suppressUiEvents;
     private bool _isDraggingNode;
@@ -141,7 +143,9 @@ public sealed partial class PerformanceControlPage : Page
             _thermalMode = state.ThermalMode;
             _referenceTemp = state.ReferenceTemp;
             _dynamicFanCurveEnabled = state.DynamicFanCurveEnabled;
+            _independentFanControl = state.IndependentFanControl;
             _manualFanPercent = Math.Clamp(state.ManualFanPercent, 0, 100);
+            _manualFan2Percent = Math.Clamp(state.ManualFan2Percent, 0, 100);
 
             DynamicPowerToggle.IsOn = state.DynamicPowerEnabled;
             AutoEcoBatteryToggle.IsOn = state.AutoEcoOnBattery;
@@ -150,6 +154,9 @@ public sealed partial class PerformanceControlPage : Page
 
             ManualFanSlider.Value = _manualFanPercent;
             FanSliderValueText.Text = $"{_manualFanPercent}%";
+            ManualFan2Slider.Value = _manualFan2Percent;
+            Fan2SliderValueText.Text = $"{_manualFan2Percent}%";
+            IndependentFanCheckBox.IsChecked = _independentFanControl;
             DynamicFanCurveCheckBox.IsChecked = _dynamicFanCurveEnabled;
 
             if (state.CustomFanCurve.CpuPoints.Count > 0 ||
@@ -334,9 +341,76 @@ public sealed partial class PerformanceControlPage : Page
 
         _thermalMode = OmenThermalMode.Manual;
         _dynamicFanCurveEnabled = false;
+        if (!_independentFanControl)
+        {
+            _manualFan2Percent = _manualFanPercent;
+            _suppressUiEvents = true;
+            ManualFan2Slider.Value = _manualFan2Percent;
+            Fan2SliderValueText.Text = $"{_manualFan2Percent}%";
+            _suppressUiEvents = false;
+        }
         _suppressUiEvents = true;
         DynamicFanCurveCheckBox.IsChecked = false;
         _suppressUiEvents = false;
+
+        UpdateThermalControlVisuals();
+        RedrawFanCurve();
+        await SendThermalControlAsync();
+    }
+
+    private void ManualFan2Slider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        _manualFan2Percent = (int)Math.Round(e.NewValue);
+        if (Fan2SliderValueText is not null)
+        {
+            Fan2SliderValueText.Text = $"{_manualFan2Percent}%";
+        }
+    }
+
+    private async void ManualFan2Slider_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        _thermalMode = OmenThermalMode.Manual;
+        _dynamicFanCurveEnabled = false;
+        _independentFanControl = true;
+        _suppressUiEvents = true;
+        IndependentFanCheckBox.IsChecked = true;
+        DynamicFanCurveCheckBox.IsChecked = false;
+        _suppressUiEvents = false;
+
+        UpdateThermalControlVisuals();
+        RedrawFanCurve();
+        await SendThermalControlAsync();
+    }
+
+    private async void IndependentFanCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        _independentFanControl = IndependentFanCheckBox.IsChecked == true;
+        if (_independentFanControl)
+        {
+            _thermalMode = OmenThermalMode.Manual;
+            _dynamicFanCurveEnabled = false;
+            _suppressUiEvents = true;
+            DynamicFanCurveCheckBox.IsChecked = false;
+            _suppressUiEvents = false;
+        }
+        else
+        {
+            _manualFan2Percent = _manualFanPercent;
+            _suppressUiEvents = true;
+            ManualFan2Slider.Value = _manualFan2Percent;
+            Fan2SliderValueText.Text = $"{_manualFan2Percent}%";
+            _suppressUiEvents = false;
+        }
 
         UpdateThermalControlVisuals();
         RedrawFanCurve();
@@ -390,9 +464,14 @@ public sealed partial class PerformanceControlPage : Page
         _powerMode = OmenPowerMode.Balanced;
         _thermalMode = OmenThermalMode.Auto;
         _dynamicFanCurveEnabled = false;
+        _independentFanControl = false;
         _manualFanPercent = 50;
+        _manualFan2Percent = 50;
         ManualFanSlider.Value = 50;
         FanSliderValueText.Text = "50%";
+        ManualFan2Slider.Value = 50;
+        Fan2SliderValueText.Text = "50%";
+        IndependentFanCheckBox.IsChecked = false;
         DynamicFanCurveCheckBox.IsChecked = false;
         _suppressUiEvents = false;
 
@@ -417,6 +496,8 @@ public sealed partial class PerformanceControlPage : Page
         {
             ThermalMode = _thermalMode,
             ManualFanPercent = _manualFanPercent,
+            IndependentFanControl = _independentFanControl,
+            ManualFan2Percent = _independentFanControl ? _manualFan2Percent : _manualFanPercent,
             DynamicFanCurveEnabled = _dynamicFanCurveEnabled,
             ReferenceTemp = _referenceTemp,
             CustomFanCurve = CloneCurveTable(_curveTable)
@@ -814,6 +895,12 @@ public sealed partial class PerformanceControlPage : Page
         ApplySegmentState(RefIrButton, _referenceTemp == FanReferenceTemp.Ir);
 
         ManualFanSlider.IsEnabled = !_dynamicFanCurveEnabled;
+        ManualFan2Slider.IsEnabled = !_dynamicFanCurveEnabled;
+        IndependentFanCheckBox.IsEnabled = !_dynamicFanCurveEnabled;
+        Fan2SliderContainer.Visibility = _independentFanControl ? Visibility.Visible : Visibility.Collapsed;
+        SystemFanSliderLabel.Text = _independentFanControl
+            ? MainWindow.Loc("Perf_Fan1CpuRpm", "Fan 1 — CPU (RPM)")
+            : MainWindow.Loc("Perf_SystemFanRpm", "System fan (RPM)");
     }
 
     private static void ApplySegmentState(Button button, bool isActive)
@@ -859,9 +946,15 @@ public sealed partial class PerformanceControlPage : Page
         ThermalManualButton.Content = MainWindow.Loc("Thermal_Manual_Upper", "MANUAL");
         ResetDefaultButton.Content = MainWindow.Loc("Common_ResetDefault", "Reset to default");
 
-        SystemFanSliderLabel.Text = MainWindow.Loc("Perf_SystemFanRpm", "System fan (RPM)");
+        SystemFanSliderLabel.Text = _independentFanControl
+            ? MainWindow.Loc("Perf_Fan1CpuRpm", "Fan 1 — CPU (RPM)")
+            : MainWindow.Loc("Perf_SystemFanRpm", "System fan (RPM)");
+        Fan2SliderLabel.Text = MainWindow.Loc("Perf_Fan2GpuRpm", "Fan 2 — GPU (RPM)");
         FanLowLabelText.Text = MainWindow.Loc("Common_Low", "LOW");
         FanHighLabelText.Text = MainWindow.Loc("Common_High", "HIGH");
+        Fan2LowLabelText.Text = MainWindow.Loc("Common_Low", "LOW");
+        Fan2HighLabelText.Text = MainWindow.Loc("Common_High", "HIGH");
+        IndependentFanCheckBox.Content = MainWindow.Loc("Perf_IndependentFans", "Separate Fan 1 / Fan 2");
         DynamicFanCurveCheckBox.Content = MainWindow.Loc("Perf_DynamicFanCurve", "Dynamic fan curve");
         ReferenceTempLabelText.Text = MainWindow.Loc("Perf_ReferenceTemp", "Reference Temp");
         CurveInstructionText.Text = MainWindow.Loc("Perf_CurveHint", "Click or drag nodes on the curve to customize fan speed (krpm) across temperatures.");
