@@ -481,17 +481,14 @@ public sealed class BiosWmiClient
 
     public GpuMuxMode GetGraphicsMode()
     {
-        WmiCommandResult res = InvokeBios(CommandGraphicsGet, SubGraphicsMode, []);
-        if (res.Success && res.Data.Length > 0)
+        WmiCommandResult res = InvokeBiosMethod(CommandGraphicsGet, SubGraphicsMode, [], "hpqBIOSInt4");
+        if (TryParseGraphicsMode(res, out GpuMuxMode mode))
         {
-            int raw = res.Data[0] & 0x7F;
-            if (Enum.IsDefined(typeof(GpuMuxMode), raw))
-            {
-                return (GpuMuxMode)raw;
-            }
+            return mode;
         }
 
-        return GpuMuxMode.Unknown;
+        WmiCommandResult fallback = InvokeBios(CommandGraphicsGet, SubGraphicsMode, []);
+        return TryParseGraphicsMode(fallback, out mode) ? mode : GpuMuxMode.Unknown;
     }
 
     public bool SetGraphicsMode(GpuMuxMode mode, bool needsReboot)
@@ -500,7 +497,63 @@ public sealed class BiosWmiClient
             ? (byte)((int)mode & 0x7F)
             : (byte)((int)mode | 0x80);
         byte[] input = [modeByte, 0x00, 0x00, 0x00];
-        return InvokeBios(CommandGraphicsSet, SubGraphicsMode, input).Success;
+
+        // Official OMEN Gaming Hub (BiosWmiCmd_Set, returnDataSize=4) invokes hpqBIOSInt4.
+        WmiCommandResult res = InvokeBiosMethod(CommandGraphicsSet, SubGraphicsMode, input, "hpqBIOSInt4");
+        if (AcceptGraphicsWriteOrVerify(res, mode))
+        {
+            return true;
+        }
+
+        WmiCommandResult fallback = InvokeBios(CommandGraphicsSet, SubGraphicsMode, input);
+        return AcceptGraphicsWriteOrVerify(fallback, mode);
+    }
+
+    private static bool TryParseGraphicsMode(WmiCommandResult res, out GpuMuxMode mode)
+    {
+        if (res.Success && res.Data.Length > 0)
+        {
+            int raw = res.Data[0] & 0x7F;
+            if (Enum.IsDefined(typeof(GpuMuxMode), raw))
+            {
+                mode = (GpuMuxMode)raw;
+                return true;
+            }
+        }
+
+        mode = GpuMuxMode.Unknown;
+        return false;
+    }
+
+    private bool AcceptGraphicsWriteOrVerify(WmiCommandResult writeResult, GpuMuxMode targetMode)
+    {
+        if (writeResult.Success)
+        {
+            return true;
+        }
+
+        // HP BIOS SMM on platforms such as 8BBE (Victus 16-r0xxx) can return rwReturnCode=6
+        // on 0x2/0x52 even after committing the new MUX mode to NVRAM (OMEN Hub itself only
+        // treats returnCode == -1 as fatal). Confirm via 0x1/0x52 readback before accepting.
+        if (writeResult.ReturnCode == 6)
+        {
+            GpuMuxMode actual = GetGraphicsMode();
+            if (actual != targetMode)
+            {
+                Thread.Sleep(40);
+                actual = GetGraphicsMode();
+            }
+
+            if (actual == targetMode)
+            {
+                LastWmiError = null;
+                return true;
+            }
+
+            LastWmiError = $"BIOS WMI 0x{CommandGraphicsSet:X}/0x{SubGraphicsMode:X2} returned code 6 (BIOS mode remained {actual}, requested {targetMode}).";
+        }
+
+        return false;
     }
 
     public List<GpuMuxMode> GetSupportedGpuModes(bool includeUmaIfSupported = false)
