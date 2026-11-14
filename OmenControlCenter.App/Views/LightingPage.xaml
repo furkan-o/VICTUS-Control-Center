@@ -76,7 +76,7 @@
                     </Grid>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button x:Name="InstallDriverButton" Style="{ThemeResource AccentButtonStyle}" Click="InstallDriverButton_Click" />
+                        <Button x:Name="InstallDriverButton" Style="{StaticResource OmenAccentButtonStyle}" Click="InstallDriverButton_Click" />
                         <Button x:Name="OpenWinSettingsButton" Click="OpenWinSettingsButton_Click" />
                         <Button x:Name="ApplyLampArrayButton" Click="ApplyLampArrayButton_Click" />
                         <ProgressRing x:Name="DriverProgress" IsActive="False" Visibility="Collapsed" Width="24" Height="24" />
@@ -204,7 +204,7 @@
                     </Grid>
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button x:Name="ApplyWmiButton" Style="{ThemeResource AccentButtonStyle}" Click="ApplyWmiButton_Click" />
+                        <Button x:Name="ApplyWmiButton" Style="{StaticResource OmenAccentButtonStyle}" Click="ApplyWmiButton_Click" />
                     </StackPanel>
                 </StackPanel>
             </Border>
