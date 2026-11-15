@@ -812,7 +812,7 @@ public sealed partial class PerformanceControlPage : Page
 
         Brush gridBrush = ResolveBrush("OmenGridLineBrush", Color.FromArgb(40, 255, 255, 255));
         Brush mutedTextBrush = ResolveBrush("OmenMutedTextBrush", Color.FromArgb(255, 130, 130, 148));
-        Brush accentBrush = ResolveBrush("OmenAccentSolidBrush", Color.FromArgb(255, 229, 36, 59));
+        Brush accentBrush = MainWindow.CreateAccentGradientBrush();
         Brush secondaryBrush = ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 170, 170, 185));
 
         // Horizontal grid + Y-axis labels (Min .. Max krpm)
@@ -1047,7 +1047,7 @@ public sealed partial class PerformanceControlPage : Page
 
     private void UpdatePowerCardVisuals()
     {
-        Brush accent = ResolveBrush("OmenAccentSolidBrush", Color.FromArgb(255, 229, 36, 59));
+        Brush accent = MainWindow.CreateAccentGradientBrush();
         Brush normalBorder = ResolveBrush("OmenCardBorderBrush", Color.FromArgb(255, 42, 42, 54));
 
         EcoModeCardButton.BorderBrush = _powerMode == OmenPowerMode.Eco ? accent : normalBorder;
@@ -1115,16 +1115,10 @@ public sealed partial class PerformanceControlPage : Page
 
     private static void ApplySegmentState(Button button, bool isActive)
     {
-        if (isActive)
-        {
-            button.Background = ResolveBrush("OmenAccentSolidBrush", Color.FromArgb(255, 229, 36, 59));
-            button.Foreground = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255));
-        }
-        else
-        {
-            button.Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
-            button.Foreground = ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175));
-        }
+        MainWindow.ApplyGradientButtonState(
+            button,
+            isActive,
+            ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175)));
     }
 
     private void ApplyLocalization()

@@ -237,7 +237,7 @@ public sealed partial class GraphicsSwitcherPage : Page
 
     private void UpdateCardSelectionVisuals()
     {
-        Brush accent = ResolveBrush("OmenAccentSolidBrush", Color.FromArgb(255, 229, 36, 59));
+        Brush accent = MainWindow.CreateAccentGradientBrush();
         Brush normalBorder = ResolveBrush("OmenCardBorderBrush", Color.FromArgb(255, 42, 42, 54));
 
         bool isHybrid = _currentMode == GpuMuxMode.Hybrid;
@@ -247,6 +247,10 @@ public sealed partial class GraphicsSwitcherPage : Page
         HybridModeCard.BorderBrush = isHybrid ? accent : normalBorder;
         DiscreteModeCard.BorderBrush = isDiscrete ? accent : normalBorder;
         OptimusModeCard.BorderBrush = isOptimus ? accent : normalBorder;
+
+        HybridActiveBadge.Background = accent;
+        DiscreteActiveBadge.Background = accent;
+        OptimusActiveBadge.Background = accent;
 
         HybridActiveBadge.Visibility = isHybrid ? Visibility.Visible : Visibility.Collapsed;
         DiscreteActiveBadge.Visibility = isDiscrete ? Visibility.Visible : Visibility.Collapsed;

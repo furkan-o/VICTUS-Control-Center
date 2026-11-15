@@ -4,19 +4,22 @@
 
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
-            <SolidColorBrush x:Key="OmenPageBackgroundBrush" Color="#121212" />
-            <SolidColorBrush x:Key="OmenHeaderBackgroundBrush" Color="#161619" />
-            <SolidColorBrush x:Key="OmenCardBackgroundBrush" Color="#1B1B1E" />
-            <SolidColorBrush x:Key="OmenCardElevatedBrush" Color="#242429" />
-            <SolidColorBrush x:Key="OmenCardBorderBrush" Color="#2F2F36" />
+            <SolidColorBrush x:Key="OmenPageBackgroundBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="OmenHeaderBackgroundBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="OmenCardBackgroundBrush" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="OmenCardElevatedBrush" Color="#1DFFFFFF" />
+            <SolidColorBrush x:Key="OmenCardBorderBrush" Color="#18FFFFFF" />
             <SolidColorBrush x:Key="OmenPrimaryTextBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="OmenSecondaryTextBrush" Color="#A6A8B2" />
-            <SolidColorBrush x:Key="OmenMutedTextBrush" Color="#6F727D" />
-            <SolidColorBrush x:Key="OmenControlSurfaceBrush" Color="#26262C" />
-            <SolidColorBrush x:Key="OmenControlHoverBrush" Color="#32323A" />
-            <SolidColorBrush x:Key="OmenTrackBackgroundBrush" Color="#2D2D34" />
-            <SolidColorBrush x:Key="OmenGridLineBrush" Color="#2C2C33" />
-            <SolidColorBrush x:Key="OmenAccentSolidBrush" Color="#E92E63" />
+            <SolidColorBrush x:Key="OmenSecondaryTextBrush" Color="#B4B6C2" />
+            <SolidColorBrush x:Key="OmenMutedTextBrush" Color="#7E818F" />
+            <SolidColorBrush x:Key="OmenControlSurfaceBrush" Color="#16FFFFFF" />
+            <SolidColorBrush x:Key="OmenControlHoverBrush" Color="#24FFFFFF" />
+            <SolidColorBrush x:Key="OmenTrackBackgroundBrush" Color="#28FFFFFF" />
+            <SolidColorBrush x:Key="OmenGridLineBrush" Color="#24FFFFFF" />
+            <LinearGradientBrush x:Key="OmenAccentSolidBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#E92E63" Offset="0.0" />
+                <GradientStop Color="#FF7A18" Offset="1.0" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="OmenAccentEndBrush" Color="#FF7A18" />
             <SolidColorBrush x:Key="OmenStatusNormalBrush" Color="#22C55E" />
             <SolidColorBrush x:Key="OmenStatusWarningBrush" Color="#F59E0B" />
@@ -25,22 +28,77 @@
                 <GradientStop Color="#E92E63" Offset="0.0" />
                 <GradientStop Color="#FF7A18" Offset="1.0" />
             </LinearGradientBrush>
+            <LinearGradientBrush x:Key="OmenAccentGradientHoverBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#F44375" Offset="0.0" />
+                <GradientStop Color="#FF8F38" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="OmenAccentGradientPressedBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#D12253" Offset="0.0" />
+                <GradientStop Color="#E5670B" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="OmenUsageGradientBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#22C55E" Offset="0.0" />
+                <GradientStop Color="#F59E0B" Offset="0.5" />
+                <GradientStop Color="#EF4444" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="AccentButtonBackground" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#E92E63" Offset="0.0" />
+                <GradientStop Color="#FF7A18" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="AccentButtonBackgroundPointerOver" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#F44375" Offset="0.0" />
+                <GradientStop Color="#FF8F38" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="AccentButtonBackgroundPressed" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#D12253" Offset="0.0" />
+                <GradientStop Color="#E5670B" Offset="1.0" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#F0F0F0" />
+            <LinearGradientBrush x:Key="ToggleSwitchFillOn" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#E92E63" Offset="0.0" />
+                <GradientStop Color="#FF7A18" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="ToggleSwitchFillOnPointerOver" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#F44375" Offset="0.0" />
+                <GradientStop Color="#FF8F38" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="ToggleSwitchFillOnPressed" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#D12253" Offset="0.0" />
+                <GradientStop Color="#E5670B" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="SliderTrackValueFill" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#E92E63" Offset="0.0" />
+                <GradientStop Color="#FF7A18" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="SliderTrackValueFillPointerOver" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#F44375" Offset="0.0" />
+                <GradientStop Color="#FF8F38" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="SliderTrackValueFillPressed" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#D12253" Offset="0.0" />
+                <GradientStop Color="#E5670B" Offset="1.0" />
+            </LinearGradientBrush>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
-            <SolidColorBrush x:Key="OmenPageBackgroundBrush" Color="#F4F5F7" />
-            <SolidColorBrush x:Key="OmenHeaderBackgroundBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="OmenCardBackgroundBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="OmenCardElevatedBrush" Color="#ECEEF3" />
-            <SolidColorBrush x:Key="OmenCardBorderBrush" Color="#D6DAE3" />
+            <SolidColorBrush x:Key="OmenPageBackgroundBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="OmenHeaderBackgroundBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="OmenCardBackgroundBrush" Color="#B3FFFFFF" />
+            <SolidColorBrush x:Key="OmenCardElevatedBrush" Color="#E6FFFFFF" />
+            <SolidColorBrush x:Key="OmenCardBorderBrush" Color="#14000000" />
             <SolidColorBrush x:Key="OmenPrimaryTextBrush" Color="#15171C" />
             <SolidColorBrush x:Key="OmenSecondaryTextBrush" Color="#535865" />
             <SolidColorBrush x:Key="OmenMutedTextBrush" Color="#7C8291" />
-            <SolidColorBrush x:Key="OmenControlSurfaceBrush" Color="#E9ECF2" />
-            <SolidColorBrush x:Key="OmenControlHoverBrush" Color="#DCE1EA" />
-            <SolidColorBrush x:Key="OmenTrackBackgroundBrush" Color="#E0E4EC" />
-            <SolidColorBrush x:Key="OmenGridLineBrush" Color="#D7DCE5" />
-            <SolidColorBrush x:Key="OmenAccentSolidBrush" Color="#D81B60" />
+            <SolidColorBrush x:Key="OmenControlSurfaceBrush" Color="#0F000000" />
+            <SolidColorBrush x:Key="OmenControlHoverBrush" Color="#18000000" />
+            <SolidColorBrush x:Key="OmenTrackBackgroundBrush" Color="#1F000000" />
+            <SolidColorBrush x:Key="OmenGridLineBrush" Color="#18000000" />
+            <LinearGradientBrush x:Key="OmenAccentSolidBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#E92E63" Offset="0.0" />
+                <GradientStop Color="#FF7A18" Offset="1.0" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="OmenAccentEndBrush" Color="#F46516" />
             <SolidColorBrush x:Key="OmenStatusNormalBrush" Color="#16A34A" />
             <SolidColorBrush x:Key="OmenStatusWarningBrush" Color="#D97706" />
@@ -48,6 +106,58 @@
             <LinearGradientBrush x:Key="OmenAccentGradientBrush" StartPoint="0,0" EndPoint="1,0">
                 <GradientStop Color="#E92E63" Offset="0.0" />
                 <GradientStop Color="#FF7A18" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="OmenAccentGradientHoverBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#F44375" Offset="0.0" />
+                <GradientStop Color="#FF8F38" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="OmenAccentGradientPressedBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#D12253" Offset="0.0" />
+                <GradientStop Color="#E5670B" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="OmenUsageGradientBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#16A34A" Offset="0.0" />
+                <GradientStop Color="#D97706" Offset="0.5" />
+                <GradientStop Color="#DC2626" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="AccentButtonBackground" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#E92E63" Offset="0.0" />
+                <GradientStop Color="#FF7A18" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="AccentButtonBackgroundPointerOver" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#F44375" Offset="0.0" />
+                <GradientStop Color="#FF8F38" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="AccentButtonBackgroundPressed" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#D12253" Offset="0.0" />
+                <GradientStop Color="#E5670B" Offset="1.0" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#F0F0F0" />
+            <LinearGradientBrush x:Key="ToggleSwitchFillOn" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#E92E63" Offset="0.0" />
+                <GradientStop Color="#FF7A18" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="ToggleSwitchFillOnPointerOver" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#F44375" Offset="0.0" />
+                <GradientStop Color="#FF8F38" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="ToggleSwitchFillOnPressed" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#D12253" Offset="0.0" />
+                <GradientStop Color="#E5670B" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="SliderTrackValueFill" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#E92E63" Offset="0.0" />
+                <GradientStop Color="#FF7A18" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="SliderTrackValueFillPointerOver" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#F44375" Offset="0.0" />
+                <GradientStop Color="#FF8F38" Offset="1.0" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="SliderTrackValueFillPressed" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#D12253" Offset="0.0" />
+                <GradientStop Color="#E5670B" Offset="1.0" />
             </LinearGradientBrush>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
@@ -95,7 +205,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
-    <Style x:Key="OmenAccentButtonStyle" TargetType="Button">
+    <Style x:Key="OmenAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
         <Setter Property="Background" Value="{ThemeResource OmenAccentGradientBrush}" />
         <Setter Property="Foreground" Value="#FFFFFF" />
         <Setter Property="BorderThickness" Value="0" />
