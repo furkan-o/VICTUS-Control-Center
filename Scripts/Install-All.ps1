@@ -38,7 +38,7 @@ if ($InstallLightingDriver) {
     & (Join-Path $PSScriptRoot "Install-OmenLightingDriver.ps1") -LightingDevice 0
 }
 
-$AppPackagesRoot = Join-Path $RepoRoot "OmenControlCenter.App\bin\x64\$Configuration\net8.0-windows10.0.19041.0\win-x64\AppPackages"
+$AppPackagesRoot = Join-Path $RepoRoot "OmenControlCenter.App\bin\x64\$Configuration\net11.0-windows10.0.19041.0\win-x64\AppPackages"
 $PkgDir = Get-ChildItem -Path $AppPackagesRoot -Directory -Filter "OmenControlCenter.App_*_x64_Test" -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1 -ExpandProperty FullName

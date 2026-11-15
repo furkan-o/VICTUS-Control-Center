@@ -37,7 +37,7 @@ $TaskName = "OmenControlCenterServiceTask"
 $DisplayName = "OMEN Control Center Hardware Service"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $CsprojPath = Join-Path $RepoRoot "OmenControlCenter.Service\OmenControlCenter.Service.csproj"
-$BuildOutDir = Join-Path $RepoRoot "OmenControlCenter.Service\bin\x64\$Configuration\net8.0-windows10.0.19041.0\win-x64"
+$BuildOutDir = Join-Path $RepoRoot "OmenControlCenter.Service\bin\x64\$Configuration\net11.0-windows10.0.19041.0\win-x64"
 
 if (-not (Test-Path (Join-Path $BuildOutDir "OmenControlCenter.Service.exe"))) {
     Write-Host "Building OmenControlCenter.Service ($Configuration)..." -ForegroundColor Cyan
