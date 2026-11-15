@@ -1,7 +1,7 @@
 # VICTUS Control Center
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D4?style=flat-square)](https://learn.microsoft.com/windows/apps/winui/winui3/)
-[![Framework](https://img.shields.io/badge/.NET-8.0%20%7C%20WinUI%203-512BD4?style=flat-square)](https://dotnet.microsoft.com/)
+[![Framework](https://img.shields.io/badge/.NET-11.0%20%7C%20WinUI%203-512BD4?style=flat-square)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-E92E63?style=flat-square)](./LICENSE)
 
 **EN** | **[TR (Türkçe Kılavuz)](#türkçe--victus-control-center)**
@@ -59,7 +59,7 @@ A lightweight, telemetry-free **WinUI 3 + Elevated LocalSystem Service** control
 
 ### Prerequisites
 - Windows 10/11 (x64), version `10.0.19041.0` or newer
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - Visual Studio 2022+ (or MSBuild Build Tools) with **Windows App SDK 1.6** & **Windows SDK `10.0.26100.0`**
 
 ### 1. Generate a Local Code-Signing Certificate (First Clone Only)
