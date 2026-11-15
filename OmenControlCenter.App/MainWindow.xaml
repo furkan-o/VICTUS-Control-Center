@@ -4,42 +4,42 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="VICTUS Control Center">
 
-    <Grid x:Name="RootGrid" Background="{ThemeResource OmenPageBackgroundBrush}">
+    <Grid x:Name="RootGrid" Background="Transparent" Loaded="RootGrid_Loaded">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Top Navigation Header -->
-        <Border Grid.Row="0"
+        <!-- Seamless Windows 11 Settings-Style Header & Drag Bar (No Titlebar Icon) -->
+        <Border x:Name="HeaderBar"
+                Grid.Row="0"
                 Background="{ThemeResource OmenHeaderBackgroundBrush}"
                 BorderBrush="{ThemeResource OmenCardBorderBrush}"
                 BorderThickness="0,0,0,1"
-                Padding="20,10,20,0">
+                Padding="24,10,0,0"
+                SizeChanged="HeaderBar_SizeChanged">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="138" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Brand -->
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,24,10">
-                    <Border Width="26" Height="26" CornerRadius="6" Background="{ThemeResource OmenAccentGradientBrush}">
-                        <Viewbox Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Canvas Width="16" Height="16">
-                                <Path Fill="#FFFFFF" Data="M 1.2,3.8 L 4.3,3.8 L 8.0,9.4 L 11.7,3.8 L 14.8,3.8 L 8.0,13.2 Z" />
-                            </Canvas>
-                        </Viewbox>
-                    </Border>
-                    <StackPanel Spacing="0">
-                        <TextBlock x:Name="BrandTitleText" Text="VICTUS" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
-                        <TextBlock x:Name="DeviceSubtitleText" Text="Control Center" FontSize="11" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
-                    </StackPanel>
+                <!-- Brand Text (No Icon) -->
+                <StackPanel Grid.Column="0" Spacing="0" VerticalAlignment="Center" Margin="0,0,20,10">
+                    <TextBlock x:Name="BrandTitleText" Text="VICTUS" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    <TextBlock x:Name="DeviceSubtitleText" Text="Control Center" FontSize="11" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
                 </StackPanel>
 
                 <!-- Primary Tabs -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                <StackPanel x:Name="HeaderTabsPanel"
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Bottom"
+                            SizeChanged="HeaderInteractivePanel_SizeChanged">
                     <Button x:Name="TabSystemVitals"
                             Style="{StaticResource OmenNavTabButtonStyle}"
                             Click="OnTabClick"
@@ -68,7 +68,13 @@
                 </StackPanel>
 
                 <!-- Right Controls: Service Status, Theme Toggle, Language Toggle, Settings -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,0,10">
+                <StackPanel x:Name="HeaderRightControlsPanel"
+                            Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center"
+                            Margin="8,0,8,10"
+                            SizeChanged="HeaderInteractivePanel_SizeChanged">
                     <Border x:Name="ServiceStatusBadge"
                             Background="{ThemeResource OmenControlSurfaceBrush}"
                             BorderBrush="{ThemeResource OmenCardBorderBrush}"
@@ -81,25 +87,6 @@
                         </StackPanel>
                     </Border>
 
-                    <Button x:Name="ThemeToggleButton"
-                            Style="{StaticResource OmenSegmentButtonStyle}"
-                            Padding="10,6"
-                            Click="OnThemeToggleClick"
-                            ToolTipService.ToolTip="Toggle Dark / Light theme">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon x:Name="ThemeToggleIcon" Glyph="&#xE708;" FontSize="13" />
-                            <TextBlock x:Name="ThemeToggleText" Text="Dark" FontSize="12" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button x:Name="LanguageToggleButton"
-                            Style="{StaticResource OmenSegmentButtonStyle}"
-                            Padding="10,6"
-                            Click="OnLanguageToggleClick"
-                            ToolTipService.ToolTip="Switch language (EN / TR)">
-                        <TextBlock x:Name="LanguageToggleText" Text="EN" FontSize="12" FontWeight="Bold" />
-                    </Button>
-
                     <Button x:Name="SettingsButton"
                             Style="{StaticResource OmenSegmentButtonStyle}"
                             Padding="9,6"
@@ -109,6 +96,9 @@
                         <FontIcon Glyph="&#xE713;" FontSize="14" />
                     </Button>
                 </StackPanel>
+
+                <!-- Spacer for Native Windows 11 Caption Buttons (Minimize / Maximize / Close) -->
+                <Grid x:Name="CaptionButtonsPlaceholder" Grid.Column="3" />
             </Grid>
         </Border>
 

@@ -160,8 +160,9 @@
                         <ProgressBar
                             x:Name="GpuUsageBar"
                             Height="6"
+                            CornerRadius="3"
                             Background="{ThemeResource OmenTrackBackgroundBrush}"
-                            Foreground="{ThemeResource OmenAccentSolidBrush}"
+                            Foreground="{ThemeResource OmenUsageGradientBrush}"
                             Maximum="100"
                             Value="0" />
 
@@ -204,12 +205,7 @@
                             <Ellipse
                                 Stroke="{ThemeResource OmenTrackBackgroundBrush}"
                                 StrokeThickness="10" />
-                            <Path
-                                x:Name="CpuRingArc"
-                                Stroke="{ThemeResource OmenAccentSolidBrush}"
-                                StrokeEndLineCap="Round"
-                                StrokeStartLineCap="Round"
-                                StrokeThickness="10" />
+                            <Canvas x:Name="CpuRingCanvas" Width="116" Height="116" />
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock
                                     x:Name="CpuUsageText"
@@ -250,12 +246,7 @@
                             <Ellipse
                                 Stroke="{ThemeResource OmenTrackBackgroundBrush}"
                                 StrokeThickness="10" />
-                            <Path
-                                x:Name="RamRingArc"
-                                Stroke="{ThemeResource OmenAccentEndBrush}"
-                                StrokeEndLineCap="Round"
-                                StrokeStartLineCap="Round"
-                                StrokeThickness="10" />
+                            <Canvas x:Name="RamRingCanvas" Width="116" Height="116" />
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock
                                     x:Name="RamUsageText"
@@ -308,8 +299,9 @@
                                         </Grid>
                                         <ProgressBar
                                             Height="6"
+                                            CornerRadius="3"
                                             Background="{ThemeResource OmenTrackBackgroundBrush}"
-                                            Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                            Foreground="{Binding UsageBrush}"
                                             Maximum="100"
                                             Value="{Binding UsagePercent}" />
                                         <TextBlock
@@ -493,11 +485,10 @@
                 </StackPanel>
             </Border>
 
-            <!-- Bottom Row: Your Settings + Network + Top Processes -->
+            <!-- Bottom Row: Your Settings + Network -->
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="280" />
-                    <ColumnDefinition Width="260" />
+                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
@@ -625,147 +616,6 @@
                                     Text="0.00 Mbps" />
                             </StackPanel>
                         </Border>
-                    </StackPanel>
-                </Border>
-
-                <!-- 3. Top Processes Card -->
-                <Border Grid.Column="2" Style="{StaticResource OmenCardStyle}">
-                    <StackPanel Spacing="12">
-                        <Grid>
-                            <TextBlock
-                                x:Name="TopProcessesTitle"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource OmenCardTitleStyle}"
-                                Text="TOP PROCESSES" />
-                            <Button
-                                x:Name="OpenTaskManagerButton"
-                                HorizontalAlignment="Right"
-                                Padding="12,6"
-                                Background="{ThemeResource OmenControlSurfaceBrush}"
-                                BorderBrush="{ThemeResource OmenCardBorderBrush}"
-                                BorderThickness="1"
-                                Click="OpenTaskManagerButton_Click"
-                                Content="Open Task Manager"
-                                CornerRadius="6"
-                                FontSize="12" />
-                        </Grid>
-
-                        <!-- Column Headers -->
-                        <Grid Padding="8,4" ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="64" />
-                                <ColumnDefinition Width="64" />
-                                <ColumnDefinition Width="74" />
-                                <ColumnDefinition Width="68" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
-                                x:Name="ColProcessNameText"
-                                Grid.Column="0"
-                                FontSize="11"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource OmenMutedTextBrush}"
-                                Text="PROCESS" />
-                            <TextBlock
-                                Grid.Column="1"
-                                HorizontalAlignment="Right"
-                                FontSize="11"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource OmenMutedTextBrush}"
-                                Text="CPU" />
-                            <TextBlock
-                                Grid.Column="2"
-                                HorizontalAlignment="Right"
-                                FontSize="11"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource OmenMutedTextBrush}"
-                                Text="GPU" />
-                            <TextBlock
-                                Grid.Column="3"
-                                HorizontalAlignment="Right"
-                                FontSize="11"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource OmenMutedTextBrush}"
-                                Text="RAM" />
-                            <TextBlock
-                                x:Name="ColActionText"
-                                Grid.Column="4"
-                                HorizontalAlignment="Center"
-                                FontSize="11"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource OmenMutedTextBrush}"
-                                Text="ACTION" />
-                        </Grid>
-
-                        <ListView
-                            x:Name="ProcessesListView"
-                            Height="280"
-                            SelectionMode="None">
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    <Setter Property="Padding" Value="4,2" />
-                                    <Setter Property="MinHeight" Value="34" />
-                                </Style>
-                            </ListView.ItemContainerStyle>
-                            <ListView.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="64" />
-                                            <ColumnDefinition Width="64" />
-                                            <ColumnDefinition Width="74" />
-                                            <ColumnDefinition Width="68" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            Grid.Column="0"
-                                            VerticalAlignment="Center"
-                                            FontSize="12"
-                                            Foreground="{ThemeResource OmenPrimaryTextBrush}"
-                                            Text="{Binding DisplayName}"
-                                            TextTrimming="CharacterEllipsis" />
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Center"
-                                            FontSize="12"
-                                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
-                                            Text="{Binding CpuText}" />
-                                        <TextBlock
-                                            Grid.Column="2"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Center"
-                                            FontSize="12"
-                                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
-                                            Text="{Binding GpuText}" />
-                                        <TextBlock
-                                            Grid.Column="3"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Center"
-                                            FontSize="12"
-                                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
-                                            Text="{Binding RamText}" />
-                                        <Button
-                                            Grid.Column="4"
-                                            HorizontalAlignment="Center"
-                                            Padding="8,3"
-                                            Background="{ThemeResource OmenControlSurfaceBrush}"
-                                            Click="KillProcessButton_Click"
-                                            Content="{Binding EndLabel}"
-                                            CornerRadius="4"
-                                            FontSize="11"
-                                            Tag="{Binding Pid}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-
-                        <TextBlock
-                            x:Name="ProcessActionStatusText"
-                            FontSize="11"
-                            Foreground="{ThemeResource OmenMutedTextBrush}"
-                            Visibility="Collapsed" />
                     </StackPanel>
                 </Border>
             </Grid>

@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="Transparent"
     mc:Ignorable="d">
 
     <ScrollViewer Padding="28,20,28,28" VerticalScrollBarVisibility="Auto">
@@ -18,7 +19,7 @@
                     <TextBlock x:Name="TitleText" FontSize="26" FontWeight="SemiBold" />
                     <TextBlock x:Name="SubtitleText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button x:Name="RefreshButton" Grid.Column="1" VerticalAlignment="Top" Click="RefreshButton_Click" />
+                <Button x:Name="RefreshButton" Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource OmenSegmentButtonStyle}" Click="RefreshButton_Click" />
             </Grid>
 
             <InfoBar x:Name="StatusInfoBar" IsOpen="False" IsClosable="True" />
@@ -77,8 +78,8 @@
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <Button x:Name="InstallDriverButton" Style="{StaticResource OmenAccentButtonStyle}" Click="InstallDriverButton_Click" />
-                        <Button x:Name="OpenWinSettingsButton" Click="OpenWinSettingsButton_Click" />
-                        <Button x:Name="ApplyLampArrayButton" Click="ApplyLampArrayButton_Click" />
+                        <Button x:Name="OpenWinSettingsButton" Style="{StaticResource OmenSegmentButtonStyle}" Click="OpenWinSettingsButton_Click" />
+                        <Button x:Name="ApplyLampArrayButton" Style="{StaticResource OmenAccentButtonStyle}" Click="ApplyLampArrayButton_Click" />
                         <ProgressRing x:Name="DriverProgress" IsActive="False" Visibility="Collapsed" Width="24" Height="24" />
                     </StackPanel>
                 </StackPanel>
@@ -121,10 +122,10 @@
                         <StackPanel Grid.Column="1" Spacing="8">
                             <TextBlock x:Name="PresetsLabel" FontWeight="SemiBold" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="PresetRedButton" Content="VICTUS Crimson" Click="PresetOmenRed_Click" />
-                                <Button x:Name="PresetCyanButton" Content="Cyber Cyan" Click="PresetCyan_Click" />
-                                <Button x:Name="PresetSunsetButton" Content="Sunset" Click="PresetSunset_Click" />
-                                <Button x:Name="PresetWhiteButton" Content="White" Click="PresetWhite_Click" />
+                                <Button x:Name="PresetRedButton" Content="VICTUS Crimson" Style="{StaticResource OmenSegmentButtonStyle}" Click="PresetOmenRed_Click" />
+                                <Button x:Name="PresetCyanButton" Content="Cyber Cyan" Style="{StaticResource OmenSegmentButtonStyle}" Click="PresetCyan_Click" />
+                                <Button x:Name="PresetSunsetButton" Content="Sunset" Style="{StaticResource OmenSegmentButtonStyle}" Click="PresetSunset_Click" />
+                                <Button x:Name="PresetWhiteButton" Content="White" Style="{StaticResource OmenSegmentButtonStyle}" Click="PresetWhite_Click" />
                             </StackPanel>
                         </StackPanel>
                     </Grid>

@@ -1,6 +1,6 @@
-using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.UI;
+using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -8,6 +8,8 @@ using Microsoft.UI.Xaml.Media;
 using OmenControlCenter.App.Services;
 using OmenControlCenter.App.Views;
 using OmenControlCenter.Contracts;
+using Windows.Foundation;
+using Windows.Graphics;
 using Windows.UI;
 using WinRT.Interop;
 
@@ -15,36 +17,13 @@ namespace OmenControlCenter.App;
 
 public sealed partial class MainWindow : Window
 {
-    private const uint WmSetIcon = 0x0080;
-    private const uint ImageIcon = 1;
-    private const uint LrLoadFromFile = 0x00000010;
-    private const int SmCxSmIcon = 49;
-    private const int SmCySmIcon = 50;
-    private const int SmCxIcon = 11;
-    private const int SmCyIcon = 12;
-
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr LoadImageW(IntPtr hInst, string name, uint type, int cx, int cy, uint fuLoad);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr SendMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DestroyIcon(IntPtr hIcon);
-
-    [DllImport("user32.dll")]
-    private static extern int GetSystemMetrics(int nIndex);
-
     private readonly DispatcherTimer _statusTimer = new();
     private readonly IntPtr _hwnd;
     private readonly TrayIconService _trayIcon;
-    private IntPtr _smallWindowIcon;
-    private IntPtr _bigWindowIcon;
     private string _activeSection = "SystemVitals";
     private bool _forceExit;
     private bool _hasConnectedHardwareModel;
@@ -55,37 +34,16 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        ExtendsContentIntoTitleBar = false;
-        Title = "VICTUS Control Center";
+        SystemBackdrop = new MicaBackdrop
+        {
+            Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.Base
+        };
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(HeaderBar);
+        Title = string.Empty;
 
         _hwnd = WindowNative.GetWindowHandle(this);
-        string icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
-        if (File.Exists(icoPath))
-        {
-            try
-            {
-                AppWindow.SetIcon(icoPath);
-            }
-            catch
-            {
-                // Ignore if shell rejects icon format.
-            }
-
-            int smW = Math.Max(16, GetSystemMetrics(SmCxSmIcon));
-            int smH = Math.Max(16, GetSystemMetrics(SmCySmIcon));
-            int lgW = Math.Max(32, GetSystemMetrics(SmCxIcon));
-            int lgH = Math.Max(32, GetSystemMetrics(SmCyIcon));
-            _smallWindowIcon = LoadImageW(IntPtr.Zero, icoPath, ImageIcon, smW, smH, LrLoadFromFile);
-            _bigWindowIcon = LoadImageW(IntPtr.Zero, icoPath, ImageIcon, lgW, lgH, LrLoadFromFile);
-            if (_smallWindowIcon != IntPtr.Zero)
-            {
-                SendMessageW(_hwnd, WmSetIcon, IntPtr.Zero, _smallWindowIcon);
-            }
-            if (_bigWindowIcon != IntPtr.Zero)
-            {
-                SendMessageW(_hwnd, WmSetIcon, new IntPtr(1), _bigWindowIcon);
-            }
-        }
+        ConfigureBorderlessSettingsStyleTitleBar();
 
         _trayIcon = new TrayIconService(_hwnd);
         _trayIcon.OpenRequested += () => DispatcherQueue.TryEnqueue(RestoreFromTray);
@@ -108,6 +66,98 @@ public sealed partial class MainWindow : Window
         _statusTimer.Start();
 
         _ = RefreshServiceStatusAsync();
+    }
+
+    private void ConfigureBorderlessSettingsStyleTitleBar()
+    {
+        if (!AppWindowTitleBar.IsCustomizationSupported())
+        {
+            return;
+        }
+
+        AppWindowTitleBar titleBar = AppWindow.TitleBar;
+        titleBar.ExtendsContentIntoTitleBar = true;
+        titleBar.IconShowOptions = IconShowOptions.HideIconAndSystemMenu;
+        titleBar.ButtonBackgroundColor = Colors.Transparent;
+        titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+    }
+
+    private void UpdateCaptionButtonColors(bool isDark)
+    {
+        if (!AppWindowTitleBar.IsCustomizationSupported())
+        {
+            return;
+        }
+
+        AppWindowTitleBar titleBar = AppWindow.TitleBar;
+        titleBar.ButtonBackgroundColor = Colors.Transparent;
+        titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+        titleBar.ButtonForegroundColor = isDark ? Colors.White : Color.FromArgb(255, 21, 23, 28);
+        titleBar.ButtonInactiveForegroundColor = isDark
+            ? Color.FromArgb(255, 140, 142, 152)
+            : Color.FromArgb(255, 120, 124, 136);
+        titleBar.ButtonHoverBackgroundColor = isDark
+            ? Color.FromArgb(24, 255, 255, 255)
+            : Color.FromArgb(20, 0, 0, 0);
+        titleBar.ButtonHoverForegroundColor = isDark ? Colors.White : Color.FromArgb(255, 21, 23, 28);
+        titleBar.ButtonPressedBackgroundColor = isDark
+            ? Color.FromArgb(40, 255, 255, 255)
+            : Color.FromArgb(32, 0, 0, 0);
+        titleBar.ButtonPressedForegroundColor = isDark ? Colors.White : Color.FromArgb(255, 21, 23, 28);
+    }
+
+    private void RootGrid_Loaded(object sender, RoutedEventArgs e)
+    {
+        UpdateTitleBarPassthroughRegions();
+    }
+
+    private void HeaderBar_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateTitleBarPassthroughRegions();
+    }
+
+    private void HeaderInteractivePanel_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateTitleBarPassthroughRegions();
+    }
+
+    private void UpdateTitleBarPassthroughRegions()
+    {
+        if (RootGrid.XamlRoot is null)
+        {
+            return;
+        }
+
+        try
+        {
+            List<RectInt32> rects = [];
+            AddElementPixelRect(rects, HeaderTabsPanel);
+            AddElementPixelRect(rects, HeaderRightControlsPanel);
+
+            InputNonClientPointerSource nonClientSource = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
+            nonClientSource.SetRegionRects(NonClientRegionKind.Passthrough, rects.ToArray());
+        }
+        catch
+        {
+            // Ignore transient layout state before window handle is fully ready.
+        }
+    }
+
+    private void AddElementPixelRect(List<RectInt32> rects, FrameworkElement element)
+    {
+        if (RootGrid.XamlRoot is null || element.ActualWidth <= 0 || element.ActualHeight <= 0)
+        {
+            return;
+        }
+
+        double scale = RootGrid.XamlRoot.RasterizationScale;
+        GeneralTransform transform = element.TransformToVisual(RootGrid);
+        Point topLeft = transform.TransformPoint(new Point(0, 0));
+        rects.Add(new RectInt32(
+            (int)Math.Round(topLeft.X * scale),
+            (int)Math.Round(topLeft.Y * scale),
+            (int)Math.Ceiling(element.ActualWidth * scale),
+            (int)Math.Ceiling(element.ActualHeight * scale)));
     }
 
     private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
@@ -163,16 +213,6 @@ public sealed partial class MainWindow : Window
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         AppWindow.Closing -= OnAppWindowClosing;
         _trayIcon.Dispose();
-        if (_smallWindowIcon != IntPtr.Zero)
-        {
-            DestroyIcon(_smallWindowIcon);
-            _smallWindowIcon = IntPtr.Zero;
-        }
-        if (_bigWindowIcon != IntPtr.Zero)
-        {
-            DestroyIcon(_bigWindowIcon);
-            _bigWindowIcon = IntPtr.Zero;
-        }
     }
 
     private void OnPreferencesChanged()
@@ -185,7 +225,6 @@ public sealed partial class MainWindow : Window
         AppServiceLocator.Preferences.ApplyTheme(RootGrid);
 
         string appTitle = Loc("App_Title", "VICTUS Control Center");
-        Title = appTitle;
         BrandTitleText.Text = Loc("App_BrandPrimary", "VICTUS");
         if (!_hasConnectedHardwareModel)
         {
@@ -195,13 +234,7 @@ public sealed partial class MainWindow : Window
         _trayIcon.SetVisible(AppServiceLocator.Preferences.ShowTrayIcon, appTitle);
 
         bool isDark = !string.Equals(AppServiceLocator.Preferences.ThemeMode, "Light", StringComparison.OrdinalIgnoreCase);
-        ThemeToggleIcon.Glyph = isDark ? "\uE708" : "\uE706";
-        ThemeToggleText.Text = isDark
-            ? Loc("Theme_Dark", "Dark")
-            : Loc("Theme_Light", "Light");
-
-        bool isTurkish = AppServiceLocator.Preferences.LanguageCode.StartsWith("tr", StringComparison.OrdinalIgnoreCase);
-        LanguageToggleText.Text = isTurkish ? "TR" : "EN";
+        UpdateCaptionButtonColors(isDark);
 
         TabSystemVitals.Content = Loc("Nav_SystemVitals", "System Vitals");
         TabPerformanceControl.Content = Loc("Nav_PerformanceControl", "Performance Control");
@@ -209,12 +242,11 @@ public sealed partial class MainWindow : Window
         TabLighting.Content = Loc("Nav_Lighting", "Lighting");
         TabChargeControl.Content = Loc("Nav_ChargeControl", "Charge Control");
 
-        ToolTipService.SetToolTip(ThemeToggleButton, Loc("Tooltip_ThemeToggle", "Toggle Dark / Light theme"));
-        ToolTipService.SetToolTip(LanguageToggleButton, Loc("Tooltip_LanguageToggle", "Switch language (EN / TR)"));
         ToolTipService.SetToolTip(SettingsButton, Loc("Tooltip_Settings", "Settings"));
 
         UpdateServiceBadgeVisual(AppServiceLocator.PipeClient.IsConnected);
         UpdateTabHighlight();
+        UpdateTitleBarPassthroughRegions();
     }
 
     public void NavigateToSection(string section)
@@ -245,29 +277,12 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnThemeToggleClick(object sender, RoutedEventArgs e)
-    {
-        string current = AppServiceLocator.Preferences.ThemeMode;
-        AppServiceLocator.Preferences.ThemeMode =
-            string.Equals(current, "Light", StringComparison.OrdinalIgnoreCase) ? "Dark" : "Light";
-    }
-
-    private void OnLanguageToggleClick(object sender, RoutedEventArgs e)
-    {
-        bool isTurkish = AppServiceLocator.Preferences.LanguageCode.StartsWith("tr", StringComparison.OrdinalIgnoreCase);
-        AppServiceLocator.Preferences.SetLanguage(isTurkish ? "en-US" : "tr-TR");
-    }
-
     private void UpdateTabHighlight()
     {
-        Brush activeText = (Brush)RootGrid.Resources.MergedDictionaries
-            .Concat(Application.Current.Resources.MergedDictionaries)
-            .SelectMany(_ => Array.Empty<KeyValuePair<object, object>>())
-            .FirstOrDefault().Value ?? GetThemeBrush("OmenPrimaryTextBrush", Colors.White);
-
-        Brush primaryBrush = GetThemeBrush("OmenPrimaryTextBrush", Colors.White);
-        Brush secondaryBrush = GetThemeBrush("OmenSecondaryTextBrush", Colors.Gray);
-        Brush accentBrush = GetThemeBrush("OmenAccentSolidBrush", Color.FromArgb(255, 233, 46, 99));
+        bool isDark = !string.Equals(AppServiceLocator.Preferences.ThemeMode, "Light", StringComparison.OrdinalIgnoreCase);
+        Brush primaryBrush = new SolidColorBrush(isDark ? Colors.White : Color.FromArgb(255, 21, 23, 28));
+        Brush secondaryBrush = new SolidColorBrush(isDark ? Color.FromArgb(255, 180, 182, 194) : Color.FromArgb(255, 83, 88, 101));
+        Brush accentGradient = CreateAccentGradientBrush();
         Brush transparentBrush = new SolidColorBrush(Colors.Transparent);
 
         Button[] tabs = [TabSystemVitals, TabPerformanceControl, TabGraphicsSwitcher, TabLighting, TabChargeControl];
@@ -275,13 +290,90 @@ public sealed partial class MainWindow : Window
         {
             bool isSelected = string.Equals(tab.Tag as string, _activeSection, StringComparison.OrdinalIgnoreCase);
             tab.Foreground = isSelected ? primaryBrush : secondaryBrush;
-            tab.BorderBrush = isSelected ? accentBrush : transparentBrush;
+            tab.BorderBrush = isSelected ? accentGradient : transparentBrush;
         }
 
         SettingsButton.BorderBrush = string.Equals(_activeSection, "Settings", StringComparison.OrdinalIgnoreCase)
-            ? accentBrush
-            : GetThemeBrush("OmenCardBorderBrush", Colors.DimGray);
-        _ = activeText;
+            ? accentGradient
+            : GetThemeBrush("OmenCardBorderBrush", Color.FromArgb(30, 255, 255, 255));
+    }
+
+    internal static LinearGradientBrush CreateAccentGradientBrush()
+    {
+        LinearGradientBrush brush = new()
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 0)
+        };
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(255, 233, 46, 99), Offset = 0.0 });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(255, 255, 122, 24), Offset = 1.0 });
+        return brush;
+    }
+
+    internal static Color InterpolateUsageColor(double fraction)
+    {
+        double t = Math.Clamp(fraction, 0.0, 1.0);
+        if (t <= 0.5)
+        {
+            double local = t / 0.5;
+            return Color.FromArgb(
+                255,
+                (byte)Math.Round(34 + (245 - 34) * local),
+                (byte)Math.Round(197 + (158 - 197) * local),
+                (byte)Math.Round(94 + (11 - 94) * local));
+        }
+
+        double highLocal = (t - 0.5) / 0.5;
+        return Color.FromArgb(
+            255,
+            (byte)Math.Round(245 + (239 - 245) * highLocal),
+            (byte)Math.Round(158 + (68 - 158) * highLocal),
+            (byte)Math.Round(11 + (68 - 11) * highLocal));
+    }
+
+    internal static LinearGradientBrush CreateUsageGradientBrush(double usagePercent = 0.0)
+    {
+        double p = Math.Clamp(usagePercent, 0.0, 100.0) / 100.0;
+        LinearGradientBrush brush = new()
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 0)
+        };
+        brush.GradientStops.Add(new GradientStop { Color = InterpolateUsageColor(0.0), Offset = 0.0 });
+        brush.GradientStops.Add(new GradientStop { Color = InterpolateUsageColor(p * 0.5), Offset = 0.5 });
+        brush.GradientStops.Add(new GradientStop { Color = InterpolateUsageColor(p), Offset = 1.0 });
+        return brush;
+    }
+
+    internal static void ApplyGradientButtonState(Button button, bool isActive, Brush inactiveForeground)
+    {
+        if (isActive)
+        {
+            LinearGradientBrush gradient = CreateAccentGradientBrush();
+            SolidColorBrush white = new(Colors.White);
+            button.Background = gradient;
+            button.Foreground = white;
+            button.BorderThickness = new Thickness(0);
+            button.Resources["ButtonBackground"] = gradient;
+            button.Resources["ButtonBackgroundPointerOver"] = gradient;
+            button.Resources["ButtonBackgroundPressed"] = gradient;
+            button.Resources["ButtonForeground"] = white;
+            button.Resources["ButtonForegroundPointerOver"] = white;
+            button.Resources["ButtonForegroundPressed"] = white;
+        }
+        else
+        {
+            SolidColorBrush transparent = new(Colors.Transparent);
+            button.Background = transparent;
+            button.Foreground = inactiveForeground;
+            button.BorderThickness = new Thickness(1);
+            button.Resources.Remove("ButtonBackground");
+            button.Resources.Remove("ButtonBackgroundPointerOver");
+            button.Resources.Remove("ButtonBackgroundPressed");
+            button.Resources.Remove("ButtonForeground");
+            button.Resources.Remove("ButtonForegroundPointerOver");
+            button.Resources.Remove("ButtonForegroundPressed");
+        }
     }
 
     private async Task RefreshServiceStatusAsync()

@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="Transparent"
     mc:Ignorable="d">
 
     <ScrollViewer Padding="28,20,28,28" VerticalScrollBarVisibility="Auto">
@@ -105,7 +106,7 @@
                     <TextBlock x:Name="InstallHintText" FontFamily="Consolas" FontSize="12" IsTextSelectionEnabled="True" />
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button x:Name="CheckServiceButton" Style="{ThemeResource AccentButtonStyle}" Click="CheckServiceButton_Click" />
+                        <Button x:Name="CheckServiceButton" Style="{StaticResource OmenAccentButtonStyle}" Click="CheckServiceButton_Click" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -125,8 +126,8 @@
                     <TextBlock x:Name="HardlinkStatusText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button x:Name="CreateHardlinkButton" Style="{ThemeResource AccentButtonStyle}" Click="CreateHardlinkButton_Click" />
-                        <Button x:Name="LaunchHardlinkButton" Click="LaunchHardlinkButton_Click" />
+                        <Button x:Name="CreateHardlinkButton" Style="{StaticResource OmenAccentButtonStyle}" Click="CreateHardlinkButton_Click" />
+                        <Button x:Name="LaunchHardlinkButton" Style="{StaticResource OmenAccentButtonStyle}" Click="LaunchHardlinkButton_Click" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -148,21 +149,21 @@
                             <TextBlock x:Name="DebugTermDescText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
-                            <Button x:Name="DebugTermCopyButton" Click="DebugTermCopyButton_Click" />
-                            <Button x:Name="DebugTermClearButton" Click="DebugTermClearButton_Click" />
+                            <Button x:Name="DebugTermCopyButton" Style="{StaticResource OmenSegmentButtonStyle}" Click="DebugTermCopyButton_Click" />
+                            <Button x:Name="DebugTermClearButton" Style="{StaticResource OmenSegmentButtonStyle}" Click="DebugTermClearButton_Click" />
                         </StackPanel>
                     </Grid>
 
                     <!-- Quick diagnostic command pills -->
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Button Content="temps" Tag="temps" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
-                        <Button Content="fan-status" Tag="fan-status" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
-                        <Button Content="state" Tag="state" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
-                        <Button Content="caps" Tag="caps" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
-                        <Button Content="wmi-log" Tag="wmi-log" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
-                        <Button Content="test-max 1" Tag="test-max 1" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
-                        <Button Content="test-sw 58 61" Tag="test-sw 58 61" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
-                        <Button Content="help" Tag="help" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="temps" Tag="temps" Style="{StaticResource OmenSegmentButtonStyle}" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="fan-status" Tag="fan-status" Style="{StaticResource OmenSegmentButtonStyle}" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="state" Tag="state" Style="{StaticResource OmenSegmentButtonStyle}" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="caps" Tag="caps" Style="{StaticResource OmenSegmentButtonStyle}" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="wmi-log" Tag="wmi-log" Style="{StaticResource OmenSegmentButtonStyle}" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="test-max 1" Tag="test-max 1" Style="{StaticResource OmenSegmentButtonStyle}" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="test-sw 58 61" Tag="test-sw 58 61" Style="{StaticResource OmenSegmentButtonStyle}" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
+                        <Button Content="help" Tag="help" Style="{StaticResource OmenSegmentButtonStyle}" Click="QuickDebugCommand_Click" Padding="10,4" FontFamily="Consolas" FontSize="12" />
                     </StackPanel>
 
                     <Border Background="#0D0F14"
@@ -202,7 +203,7 @@
                                  PreviewKeyDown="DebugTermInputBox_PreviewKeyDown" />
                         <Button x:Name="DebugTermRunButton"
                                 Grid.Column="2"
-                                Style="{ThemeResource AccentButtonStyle}"
+                                Style="{StaticResource OmenAccentButtonStyle}"
                                 Click="DebugTermRunButton_Click" />
                     </Grid>
                 </StackPanel>

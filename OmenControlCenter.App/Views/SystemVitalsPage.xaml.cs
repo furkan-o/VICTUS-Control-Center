@@ -22,16 +22,7 @@ public sealed partial class SystemVitalsPage : Page
         public string FreeText { get; init; } = string.Empty;
         public string TotalText { get; init; } = string.Empty;
         public double UsagePercent { get; init; }
-    }
-
-    private sealed class ProcessDisplayRow
-    {
-        public int Pid { get; init; }
-        public string DisplayName { get; init; } = string.Empty;
-        public string CpuText { get; init; } = string.Empty;
-        public string GpuText { get; init; } = string.Empty;
-        public string RamText { get; init; } = string.Empty;
-        public string EndLabel { get; init; } = "End";
+        public Brush UsageBrush { get; init; } = MainWindow.CreateUsageGradientBrush(0);
     }
 
     private sealed class CoreTempDisplayRow
@@ -51,7 +42,6 @@ public sealed partial class SystemVitalsPage : Page
 
     private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _isRefreshing;
-    private int _processTickCounter;
     private ServiceStateDto? _latestState;
     private VitalsSnapshot? _latestSnapshot;
 
@@ -74,7 +64,6 @@ public sealed partial class SystemVitalsPage : Page
         UpdateUnitToggleVisuals();
         BindStartupDrives();
 
-        _processTickCounter = 0;
         await RefreshAllAsync();
         if (App.CurrentMainWindow?.IsHiddenToTray != true)
         {
@@ -121,7 +110,6 @@ public sealed partial class SystemVitalsPage : Page
             {
                 RenderSnapshot(_latestSnapshot, _latestState);
             }
-            _processTickCounter = 0;
             _ = RefreshAllAsync();
         });
     }
@@ -131,12 +119,17 @@ public sealed partial class SystemVitalsPage : Page
         string freeFormat = MainWindow.Loc("Vitals_DriveFreeFormat", "{0} free");
         string totalFormat = MainWindow.Loc("Vitals_DriveTotalFormat", "Total: {0}");
         DrivesItemsControl.ItemsSource = AppServiceLocator.VitalsReader.GetStartupDrives()
-            .Select(d => new DriveDisplayRow
+            .Select(d =>
             {
-                Name = d.Name,
-                FreeText = string.Format(freeFormat, d.FreeText),
-                TotalText = string.Format(totalFormat, d.TotalText),
-                UsagePercent = Math.Clamp(d.UsagePercent, 0, 100)
+                double pct = Math.Clamp(d.UsagePercent, 0, 100);
+                return new DriveDisplayRow
+                {
+                    Name = d.Name,
+                    FreeText = string.Format(freeFormat, d.FreeText),
+                    TotalText = string.Format(totalFormat, d.TotalText),
+                    UsagePercent = pct,
+                    UsageBrush = MainWindow.CreateUsageGradientBrush(pct)
+                };
             })
             .ToList();
     }
@@ -167,24 +160,6 @@ public sealed partial class SystemVitalsPage : Page
             _latestSnapshot = snapshot;
 
             RenderSnapshot(snapshot, state);
-
-            // Sample top processes every 2 seconds to keep CPU overhead negligible.
-            if (_processTickCounter % 2 == 0)
-            {
-                List<ProcessMetricItem> procs = await AppServiceLocator.ProcessMonitor.GetTopProcessesAsync(10);
-                string endLabel = MainWindow.Loc("Vitals_EndProcess", "End");
-                ProcessesListView.ItemsSource = procs.Select(p => new ProcessDisplayRow
-                {
-                    Pid = p.Pid,
-                    DisplayName = string.IsNullOrWhiteSpace(p.Description) ? p.Name : p.Description,
-                    CpuText = $"{p.CpuPercent:F1}%",
-                    GpuText = $"{p.GpuPercent:F1}%",
-                    RamText = $"{p.RamMb:F0} MB",
-                    EndLabel = endLabel
-                }).ToList();
-            }
-
-            _processTickCounter++;
         }
         catch
         {
@@ -229,6 +204,7 @@ public sealed partial class SystemVitalsPage : Page
         gpuUsage = Math.Clamp(gpuUsage, 0, 100);
         GpuUsageText.Text = $"{gpuUsage:F0}%";
         GpuUsageBar.Value = gpuUsage;
+        GpuUsageBar.Foreground = MainWindow.CreateUsageGradientBrush(gpuUsage);
 
         string igpuName = string.IsNullOrWhiteSpace(snapshot.IntegratedGpuName) ? "iGPU" : snapshot.IntegratedGpuName;
         double? igpuTemp = state?.IgpuTempC ?? snapshot.IntegratedGpuTempC ?? state?.CpuTempC ?? snapshot.CpuTempC;
@@ -264,7 +240,7 @@ public sealed partial class SystemVitalsPage : Page
         // CPU
         double cpuUsage = Math.Clamp(snapshot.CpuUsagePercent, 0, 100);
         CpuUsageText.Text = $"{cpuUsage:F0}%";
-        UpdateRingGeometry(CpuRingArc, cpuUsage);
+        UpdateRingGeometry(CpuRingCanvas, cpuUsage);
         CpuNameText.Text = string.IsNullOrWhiteSpace(snapshot.CpuName) ? "CPU" : snapshot.CpuName;
 
         if (snapshot.CpuTempC.HasValue && snapshot.CpuTempC.Value > 0)
@@ -287,7 +263,7 @@ public sealed partial class SystemVitalsPage : Page
         // RAM
         double ramUsage = Math.Clamp(snapshot.RamUsagePercent, 0, 100);
         RamUsageText.Text = $"{ramUsage:F0}%";
-        UpdateRingGeometry(RamRingArc, ramUsage);
+        UpdateRingGeometry(RamRingCanvas, ramUsage);
         RamRatioText.Text = $"{snapshot.RamUsedGb:F1} / {snapshot.RamTotalGb:F1} GB";
 
         // Network (Storage is bound once at startup via BindStartupDrives to prevent visual jumping)
@@ -422,30 +398,6 @@ public sealed partial class SystemVitalsPage : Page
         CpuCoresItemsControl.ItemsSource = null;
     }
 
-    private void OpenTaskManagerButton_Click(object sender, RoutedEventArgs e)
-    {
-        AppServiceLocator.ProcessMonitor.OpenTaskManager();
-    }
-
-    private void KillProcessButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button button || button.Tag is not int pid)
-        {
-            return;
-        }
-
-        if (AppServiceLocator.ProcessMonitor.KillProcess(pid, out string? error))
-        {
-            ProcessActionStatusText.Visibility = Visibility.Collapsed;
-            _ = RefreshAllAsync();
-        }
-        else
-        {
-            ProcessActionStatusText.Text = error ?? MainWindow.Loc("Vitals_KillFailed", "Unable to terminate process.");
-            ProcessActionStatusText.Visibility = Visibility.Visible;
-        }
-    }
-
     private void ApplyLocalization()
     {
         PageTitleText.Text = MainWindow.Loc("Nav_SystemVitals", "System Vitals");
@@ -479,11 +431,6 @@ public sealed partial class SystemVitalsPage : Page
         NetworkCardTitle.Text = MainWindow.Loc("Vitals_Network", "NETWORK");
         DownloadLabelText.Text = MainWindow.Loc("Vitals_Download", "DOWNLOAD");
         UploadLabelText.Text = MainWindow.Loc("Vitals_Upload", "UPLOAD");
-
-        TopProcessesTitle.Text = MainWindow.Loc("Vitals_TopProcesses", "TOP PROCESSES");
-        OpenTaskManagerButton.Content = MainWindow.Loc("Vitals_OpenTaskManager", "Open Task Manager");
-        ColProcessNameText.Text = MainWindow.Loc("Vitals_ColProcess", "PROCESS");
-        ColActionText.Text = MainWindow.Loc("Vitals_ColAction", "ACTION");
     }
 
     private void UpdateQuickModeVisuals(OmenPowerMode activeMode)
@@ -502,60 +449,78 @@ public sealed partial class SystemVitalsPage : Page
 
     private static void ApplySegmentState(Button button, bool isActive)
     {
-        if (isActive)
-        {
-            button.Background = ResolveBrush("OmenAccentSolidBrush", Color.FromArgb(255, 229, 36, 59));
-            button.Foreground = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255));
-        }
-        else
-        {
-            button.Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
-            button.Foreground = ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175));
-        }
+        MainWindow.ApplyGradientButtonState(
+            button,
+            isActive,
+            ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175)));
     }
 
-    private static void UpdateRingGeometry(Microsoft.UI.Xaml.Shapes.Path ringPath, double percent)
+    private static void UpdateRingGeometry(Canvas ringCanvas, double percent)
     {
+        ringCanvas.Children.Clear();
+
         double clamped = Math.Clamp(percent, 0, 100);
         if (clamped <= 0.1)
         {
-            ringPath.Data = null;
             return;
         }
 
-        // Prevent exact 360° arc start == end collapse in WinUI PathGeometry.
-        double angleDeg = clamped >= 99.9 ? 359.5 : (clamped / 100.0) * 360.0;
         const double center = 58.0;
         const double radius = 53.0;
+        const double stepPercent = 2.0;
 
-        double startRad = -Math.PI / 2.0;
-        double endRad = startRad + (angleDeg * Math.PI / 180.0);
-
-        Point startPoint = new(
-            center + radius * Math.Cos(startRad),
-            center + radius * Math.Sin(startRad));
-        Point endPoint = new(
-            center + radius * Math.Cos(endRad),
-            center + radius * Math.Sin(endRad));
-
-        ArcSegment arc = new()
+        for (double segStart = 0.0; segStart < clamped; segStart += stepPercent)
         {
-            Point = endPoint,
-            Size = new Size(radius, radius),
-            IsLargeArc = angleDeg > 180.0,
-            SweepDirection = SweepDirection.Clockwise
-        };
+            double segEnd = Math.Min(segStart + stepPercent, clamped);
+            if (segEnd - segStart <= 0.01)
+            {
+                continue;
+            }
 
-        PathFigure figure = new()
-        {
-            StartPoint = startPoint,
-            IsClosed = false
-        };
-        figure.Segments.Add(arc);
+            double startDeg = (segStart / 100.0) * 360.0;
+            double endDeg = (segEnd / 100.0) * 360.0;
+            double startRad = (-Math.PI / 2.0) + (startDeg * Math.PI / 180.0);
+            double endRad = (-Math.PI / 2.0) + (endDeg * Math.PI / 180.0);
 
-        PathGeometry geometry = new();
-        geometry.Figures.Add(figure);
-        ringPath.Data = geometry;
+            Point startPoint = new(
+                center + radius * Math.Cos(startRad),
+                center + radius * Math.Sin(startRad));
+            Point endPoint = new(
+                center + radius * Math.Cos(endRad),
+                center + radius * Math.Sin(endRad));
+
+            ArcSegment arc = new()
+            {
+                Point = endPoint,
+                Size = new Size(radius, radius),
+                IsLargeArc = (endDeg - startDeg) > 180.0,
+                SweepDirection = SweepDirection.Clockwise
+            };
+
+            PathFigure figure = new()
+            {
+                StartPoint = startPoint,
+                IsClosed = false
+            };
+            figure.Segments.Add(arc);
+
+            PathGeometry geometry = new();
+            geometry.Figures.Add(figure);
+
+            double midPercent = (segStart + segEnd) * 0.5;
+            Color segColor = MainWindow.InterpolateUsageColor(midPercent / 100.0);
+
+            Microsoft.UI.Xaml.Shapes.Path segmentPath = new()
+            {
+                Data = geometry,
+                Stroke = new SolidColorBrush(segColor),
+                StrokeThickness = 10,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round
+            };
+
+            ringCanvas.Children.Add(segmentPath);
+        }
     }
 
     private static string FormatTemp(double tempC, bool useFahrenheit)
