@@ -14,12 +14,12 @@ A lightweight, telemetry-free **WinUI 3 + Elevated LocalSystem Service** control
 
 | System Vitals | Performance Control |
 | :---: | :---: |
-| ![System Vitals](./screenshots/sysvital.png) | ![Performance Control](./screenshots/perfcontrol.png) |
+| ![System Vitals](./Screenshots/vitals.png) | ![Performance Control](./Screenshots/performance.png) |
 | **Graphics Switcher** | **Keyboard Lighting** |
-| ![Graphics Switcher](./screenshots/graphswitch.png) | ![Keyboard Lighting](./screenshots/lighting.png) |
+| ![Graphics Switcher](./Screenshots/graphs.png) | ![Keyboard Lighting](./Screenshots/lighting.png) |
+| **Charging Control** | **Settings** |
+| ![Charging Control](./Screenshots/charging.png) | ![Settings](./Screenshots/settings.png) |
 
-**Charge Control**
-![Charge Control](./screenshots/chargecontrol.png)
 
 ---
 
