@@ -44,8 +44,13 @@ public sealed class ChargeControlManager : IDisposable
     private sealed class OffStateRecord
     {
         public bool WasOff { get; set; }
+        public string Trigger { get; set; } = "shutdown";
         public DateTime RecordedAtUtc { get; set; }
+        public byte CapacityAtExit { get; set; }
         public BatteryChargeMode AppliedMode { get; set; }
+        public bool WriteSucceeded { get; set; }
+        public byte VerifiedModeCode { get; set; } = 0xFF;
+        public string? Error { get; set; }
     }
 
     private sealed class LegacyRsConfig
@@ -67,6 +72,7 @@ public sealed class ChargeControlManager : IDisposable
     private readonly Func<PersistedServiceSettings> _getSettings;
     private readonly string _dataDir;
     private readonly string _offStatePath;
+    private readonly string _lastOffReportPath;
 
     private ChargeControlConfigDto _config = new();
     private ChargeLimiterState _limiterState = ChargeLimiterState.Charging;
@@ -77,6 +83,7 @@ public sealed class ChargeControlManager : IDisposable
     private bool _wmiSupported;
     private bool _suspended;
     private bool _running;
+    private bool _shutdownModeApplied;
     private string? _lastError;
 
     // Slow telemetry cache to keep GetChargeStatus instant and avoid spawning powercfg on hot paths
@@ -102,12 +109,14 @@ public sealed class ChargeControlManager : IDisposable
         string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         _dataDir = Path.Combine(programData, "OmenControlCenter");
         _offStatePath = Path.Combine(_dataDir, "charge-off-state.json");
+        _lastOffReportPath = Path.Combine(_dataDir, "charge-off-last.txt");
     }
 
     public void Start()
     {
         lock (_lock)
         {
+            _shutdownModeApplied = false;
             LoadOrMigrateConfig();
             RecoverBypassFromVolatileRegistry();
             ApplyStartupCorrection();
@@ -121,30 +130,71 @@ public sealed class ChargeControlManager : IDisposable
         _loopTask = Task.Run(() => LoopAsync(_cts.Token), _cts.Token);
     }
 
+    public void PrepareForShutdown(string trigger = "preshutdown")
+    {
+        lock (_lock)
+        {
+            if (_shutdownModeApplied)
+            {
+                return;
+            }
+
+            ApplyOffOrStopAction(_config.OffMode, markOffState: true, trigger, out bool writeOk);
+            if (writeOk)
+            {
+                _shutdownModeApplied = true;
+            }
+        }
+    }
+
+    public void HandleSessionEnding()
+    {
+        lock (_lock)
+        {
+            ApplyOffOrStopAction(_config.OffMode, markOffState: true, "session-logoff", out bool writeOk);
+            if (writeOk)
+            {
+                _shutdownModeApplied = true;
+            }
+        }
+    }
+
+    public void HandleSessionLogon()
+    {
+        lock (_lock)
+        {
+            _shutdownModeApplied = false;
+        }
+
+        RefreshStatusInternal(evaluateLimiter: true);
+    }
+
     public void Stop(bool isSystemShutdown = false)
     {
+        Task? loopToWait;
         lock (_lock)
         {
             if (!_running)
             {
                 return;
             }
+
             _running = false;
+            _cts?.Cancel();
+            if (!_shutdownModeApplied || !isSystemShutdown)
+            {
+                ApplyExitMode(isSystemShutdown);
+            }
+            loopToWait = _loopTask;
         }
 
         try
         {
-            _cts?.Cancel();
-            _loopTask?.Wait(TimeSpan.FromSeconds(4));
+            loopToWait?.Wait(TimeSpan.FromMilliseconds(isSystemShutdown ? 500 : 3000));
         }
         catch
         {
             // Ignore cancellation errors on shutdown.
-        }
-
-        lock (_lock)
-        {
-            ApplyExitMode(isSystemShutdown);
         }
     }
 
@@ -153,7 +203,7 @@ public sealed class ChargeControlManager : IDisposable
         lock (_lock)
         {
             _suspended = true;
-            ApplyOffOrStopAction(_config.OffMode, markOffState: true);
+            ApplyOffOrStopAction(_config.OffMode, markOffState: true, "suspend", out _);
         }
     }
 
@@ -162,7 +212,8 @@ public sealed class ChargeControlManager : IDisposable
         lock (_lock)
         {
             _suspended = false;
-            ClearOffState();
+            _shutdownModeApplied = false;
+            ApplyStartupCorrection();
         }
         RefreshStatusInternal(evaluateLimiter: true);
     }
@@ -187,11 +238,7 @@ public sealed class ChargeControlManager : IDisposable
             PersistedServiceSettings persisted = _getSettings();
             persisted.ChargeConfig = CloneConfig(normalized);
             _settingsStore.Save(persisted);
-
-            if (_bypassMode != ChargeBypassType.Off)
-            {
-                // Keep bypass behavior explicit: threshold updates alone still apply immediately if not bypassing.
-            }
+            ApplyStartupCorrection();
         }
 
         RefreshStatusInternal(evaluateLimiter: true);
@@ -682,6 +729,8 @@ public sealed class ChargeControlManager : IDisposable
 
     private void EvaluateLimiterTick(byte capacity, bool onAc, double? tempC)
     {
+        _shutdownModeApplied = false;
+
         if (!onAc)
         {
             _limiterState = ChargeLimiterState.OnBattery;
@@ -737,7 +786,7 @@ public sealed class ChargeControlManager : IDisposable
         if (_limiterState == ChargeLimiterState.ThermalLimiting &&
             (!tempC.HasValue || tempC.Value <= _config.ThermalGuardThresholdC - 2.0))
         {
-            _limiterState = capacity >= _config.StopThreshold ? ChargeLimiterState.Limiting : ChargeLimiterState.Charging;
+            _limiterState = capacity <= _config.StartThreshold ? ChargeLimiterState.Charging : ChargeLimiterState.Limiting;
         }
 
         if (_limiterState == ChargeLimiterState.Charging)
@@ -759,25 +808,31 @@ public sealed class ChargeControlManager : IDisposable
                 _limiterState = ChargeLimiterState.Charging;
                 TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
             }
-            else if (_reportedModeCode is 0 or 1 or 0xFF)
+            else
             {
-                TrySetFirmwareMode(_config.RunMode, out _);
+                bool modeMatches = _config.RunMode == BatteryChargeMode.Hold
+                    ? _reportedModeCode == 3
+                    : _reportedModeCode is 4 or 5;
+                if (!modeMatches)
+                {
+                    TrySetFirmwareMode(_config.RunMode, out _);
+                }
             }
         }
         else // Was OnBattery or Bypassing before plugging into AC
         {
-            if (capacity >= _config.StopThreshold)
-            {
-                _limiterState = ChargeLimiterState.Limiting;
-                TrySetFirmwareMode(_config.RunMode, out _);
-            }
-            else
+            if (capacity <= _config.StartThreshold)
             {
                 _limiterState = ChargeLimiterState.Charging;
                 if (_reportedModeCode is 3 or 4 or 5 or 6)
                 {
                     TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
                 }
+            }
+            else
+            {
+                _limiterState = ChargeLimiterState.Limiting;
+                TrySetFirmwareMode(_config.RunMode, out _);
             }
         }
     }
@@ -789,6 +844,14 @@ public sealed class ChargeControlManager : IDisposable
 
         var instant = ReadInstantPower();
         _lastCapacity = instant.CapacityPercent;
+
+        if (offRecord?.WasOff == true)
+        {
+            string errSuffix = string.IsNullOrWhiteSpace(offRecord.Error) ? string.Empty : $", err={offRecord.Error}";
+            string summary =
+                $"{offRecord.RecordedAtUtc:yyyy-MM-dd HH:mm:ss} UTC ({offRecord.Trigger}): exit={offRecord.CapacityAtExit}% -> boot={instant.CapacityPercent}%, mode={offRecord.AppliedMode} (writeOk={offRecord.WriteSucceeded}, gbcc={offRecord.VerifiedModeCode}{errSuffix})";
+            TrySaveLastOffReport(summary);
+        }
 
         if (!instant.OnAc)
         {
@@ -803,49 +866,47 @@ public sealed class ChargeControlManager : IDisposable
             return;
         }
 
-        if (offRecord?.WasOff == true && offRecord.AppliedMode == BatteryChargeMode.Hold)
-        {
-            // Booted after Hold exit; normalize based on current percentage
-            if (instant.CapacityPercent >= _config.StopThreshold)
-            {
-                _limiterState = ChargeLimiterState.Limiting;
-                TrySetFirmwareMode(_config.RunMode, out _);
-            }
-            else if (instant.CapacityPercent <= _config.StartThreshold)
-            {
-                _limiterState = ChargeLimiterState.Charging;
-                TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
-            }
-            else
-            {
-                _limiterState = ChargeLimiterState.Limiting;
-                TrySetFirmwareMode(_config.RunMode, out _);
-            }
-            return;
-        }
-
-        if (instant.CapacityPercent >= _config.StopThreshold)
-        {
-            _limiterState = ChargeLimiterState.Limiting;
-            TrySetFirmwareMode(_config.RunMode, out _);
-        }
-        else
+        if (instant.CapacityPercent <= _config.StartThreshold)
         {
             _limiterState = ChargeLimiterState.Charging;
             TrySetFirmwareMode(BatteryChargeMode.Auto, out _);
+        }
+        else
+        {
+            _limiterState = ChargeLimiterState.Limiting;
+            TrySetFirmwareMode(_config.RunMode, out _);
         }
     }
 
     private void ApplyExitMode(bool isSystemShutdown)
     {
         ChargeStopAction action = isSystemShutdown ? _config.OffMode : _config.StopMode;
-        ApplyOffOrStopAction(action, markOffState: isSystemShutdown);
+        ApplyOffOrStopAction(
+            action,
+            markOffState: isSystemShutdown,
+            trigger: isSystemShutdown ? "shutdown" : "service-stop",
+            out _);
     }
 
-    private void ApplyOffOrStopAction(ChargeStopAction action, bool markOffState)
+    private void ApplyOffOrStopAction(ChargeStopAction action, bool markOffState, string trigger, out bool writeSucceeded)
     {
         if (action == ChargeStopAction.Keep)
         {
+            writeSucceeded = true;
+            if (markOffState)
+            {
+                byte capKeep = ReadInstantPower().CapacityPercent;
+                TrySaveOffState(new OffStateRecord
+                {
+                    WasOff = true,
+                    Trigger = trigger,
+                    RecordedAtUtc = DateTime.UtcNow,
+                    CapacityAtExit = capKeep,
+                    AppliedMode = _config.RunMode,
+                    WriteSucceeded = true,
+                    VerifiedModeCode = _reportedModeCode
+                });
+            }
             return;
         }
 
@@ -863,15 +924,20 @@ public sealed class ChargeControlManager : IDisposable
             targetMode = BatteryChargeMode.Auto;
         }
 
-        TrySetFirmwareMode(targetMode, out _);
+        writeSucceeded = TrySetFirmwareMode(targetMode, out string? writeError);
 
         if (markOffState)
         {
             TrySaveOffState(new OffStateRecord
             {
                 WasOff = true,
+                Trigger = trigger,
                 RecordedAtUtc = DateTime.UtcNow,
-                AppliedMode = targetMode
+                CapacityAtExit = capacity,
+                AppliedMode = targetMode,
+                WriteSucceeded = writeSucceeded,
+                VerifiedModeCode = _reportedModeCode,
+                Error = writeError
             });
         }
     }
@@ -983,12 +1049,40 @@ public sealed class ChargeControlManager : IDisposable
         WmiCommandResult res = _bios.InvokeBiosMethod(CmdWrite, SubChargeControl, payload, MethodNoReply);
         if (!res.Success)
         {
+            Thread.Sleep(20);
+            res = _bios.InvokeBiosMethod(CmdWrite, SubChargeControl, payload, MethodNoReply);
+        }
+
+        if (!res.Success)
+        {
             error = res.Error ?? $"Failed to write firmware charge mode {mode}.";
             lock (_lock)
             {
                 _lastError = error;
             }
             return false;
+        }
+
+        // Immediately query GBCC (0x01/0x2B) so ACPI runs EC0.ERCD (0x45/0x46) when SBTC=1 and verifies latch state.
+        if (TryReadFirmwareMode(out byte readCode, out _, out _))
+        {
+            lock (_lock)
+            {
+                _reportedModeCode = readCode;
+            }
+
+            if (mode == BatteryChargeMode.Hold && readCode != 3)
+            {
+                Thread.Sleep(25);
+                WmiCommandResult retryRes = _bios.InvokeBiosMethod(CmdWrite, SubChargeControl, payload, MethodNoReply);
+                if (retryRes.Success && TryReadFirmwareMode(out byte retryCode, out _, out _))
+                {
+                    lock (_lock)
+                    {
+                        _reportedModeCode = retryCode;
+                    }
+                }
+            }
         }
 
         error = null;
@@ -1447,6 +1541,40 @@ public sealed class ChargeControlManager : IDisposable
         }
     }
 
+    private void TrySaveLastOffReport(string summary)
+    {
+        try
+        {
+            Directory.CreateDirectory(_dataDir);
+            File.WriteAllText(_lastOffReportPath, summary);
+        }
+        catch
+        {
+            // Ignore non-fatal disk error.
+        }
+    }
+
+    private string ReadLastOffReport()
+    {
+        try
+        {
+            if (File.Exists(_lastOffReportPath))
+            {
+                string text = File.ReadAllText(_lastOffReportPath).Trim();
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    return text;
+                }
+            }
+        }
+        catch
+        {
+            // Ignore non-fatal read error.
+        }
+
+        return "No shutdown recorded yet";
+    }
+
     public ChargeDiagnosticsReportDto RunDiagnostics()
     {
         var report = new ChargeDiagnosticsReportDto { TimestampUtc = DateTime.UtcNow };
@@ -1593,6 +1721,17 @@ public sealed class ChargeControlManager : IDisposable
                 Detail = $"State={_limiterState} | Stop={_config.StopThreshold}%, Start={_config.StartThreshold}%, Run={_config.RunMode}, Off={_config.OffMode} (Min={_config.OffMin}%), StopMode={_config.StopMode}, Poll={_config.IntervalSeconds}s, ThermalGuard={_config.ThermalGuardEnabled}@{_config.ThermalGuardThresholdC:F0}C, Bypass={_bypassMode}, TempWMI={(wmiTempC?.ToString("F1") ?? "--")}C"
             });
         }
+
+        // 8. Last Shutdown / Off-State Report
+        string lastOffReport = ReadLastOffReport();
+        bool lastOffFailed = lastOffReport.Contains("writeOk=False", StringComparison.OrdinalIgnoreCase);
+        items.Add(new ChargeDiagnosticItemDto
+        {
+            Passed = !lastOffFailed,
+            IsWarning = lastOffFailed,
+            Category = "Last Off / Shutdown State",
+            Detail = lastOffReport
+        });
 
         return report;
     }

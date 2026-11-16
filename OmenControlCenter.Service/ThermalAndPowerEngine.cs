@@ -141,6 +141,22 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
     public void Stop(bool isSystemShutdown = false)
     {
+        if (isSystemShutdown)
+        {
+            _chargeManager.PrepareForShutdown("shutdown");
+            _chargeManager.Stop(isSystemShutdown: true);
+            try
+            {
+                _cts?.Cancel();
+                _loopTask?.Wait(TimeSpan.FromMilliseconds(500));
+            }
+            catch
+            {
+                // Ignore shutdown cancellation errors.
+            }
+            return;
+        }
+
         try
         {
             _cts?.Cancel();
@@ -151,8 +167,14 @@ public sealed class ThermalAndPowerEngine : IDisposable
             // Ignore shutdown cancellation errors.
         }
 
-        _chargeManager.Stop(isSystemShutdown);
+        _chargeManager.Stop(isSystemShutdown: false);
     }
+
+    public void PrepareForShutdown(string trigger = "preshutdown") => _chargeManager.PrepareForShutdown(trigger);
+
+    public void HandleSessionEnding() => _chargeManager.HandleSessionEnding();
+
+    public void HandleSessionLogon() => _chargeManager.HandleSessionLogon();
 
     public void HandleSuspend() => _chargeManager.HandleSuspend();
 
@@ -482,6 +504,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
     {
         lock (_stateLock)
         {
+            _bios.WarmUpConnection();
             LoadProfileData();
             _settings = _settingsStore.Load();
 
