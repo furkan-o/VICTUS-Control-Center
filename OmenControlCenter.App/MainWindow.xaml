@@ -26,10 +26,16 @@
                     <ColumnDefinition Width="138" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Brand Text (No Icon) -->
-                <StackPanel Grid.Column="0" Spacing="0" VerticalAlignment="Center" Margin="0,0,20,10">
-                    <TextBlock x:Name="BrandTitleText" Text="VICTUS" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
-                    <TextBlock x:Name="DeviceSubtitleText" Text="Control Center" FontSize="11" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                <!-- Brand Icon + Text -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,20,10">
+                    <Image Source="ms-appx:///Assets/Square44x44Logo.altform-unplated_targetsize-256.png"
+                           Width="34"
+                           Height="34"
+                           VerticalAlignment="Center" />
+                    <StackPanel Spacing="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="BrandTitleText" Text="VICTUS" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        <TextBlock x:Name="DeviceSubtitleText" Text="Control Center" FontSize="11" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Primary Tabs -->

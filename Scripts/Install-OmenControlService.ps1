@@ -105,7 +105,8 @@ if ($UseScheduledTask) {
 else {
     Write-Host "Installing Windows Service '$ServiceName' (LocalSystem)..." -ForegroundColor Cyan
     $serviceDesc = "Provides elevated BIOS WMI, thermal fan curve, power mode sync, GPU MUX, and OMENLighting driver control for OMEN Control Center."
-    New-Service -Name $ServiceName -BinaryPathName "`"$ExePath`"" -DisplayName $DisplayName -StartupType Automatic -Description $serviceDesc | Out-Null
+    New-Service -Name $ServiceName -BinaryPathName "`"$ExePath`"" -DisplayName $DisplayName -StartupType Automatic -DependsOn "Winmgmt" -Description $serviceDesc | Out-Null
+    & sc.exe config $ServiceName depend= Winmgmt | Out-Null
     & sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/10000/restart/30000 | Out-Null
 
     Start-Service -Name $ServiceName

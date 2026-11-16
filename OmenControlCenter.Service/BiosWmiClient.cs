@@ -47,6 +47,9 @@ public sealed class BiosWmiClient
     private readonly object _wmiLock = new();
     private readonly Queue<string> _recentTraces = new();
     private readonly Queue<string> _writeTraces = new();
+    private ManagementScope? _cachedScope;
+    private ManagementObject? _cachedInstance;
+    private ManagementClass? _cachedInClass;
 
     public string? LastWmiError { get; private set; }
 
@@ -88,6 +91,21 @@ public sealed class BiosWmiClient
         }
     }
 
+    public void WarmUpConnection()
+    {
+        lock (_wmiLock)
+        {
+            try
+            {
+                EnsureConnectedLocked();
+            }
+            catch
+            {
+                ResetCachedConnectionLocked();
+            }
+        }
+    }
+
     public WmiCommandResult InvokeBios(int command, int commandType, byte[]? inputData = null) =>
         InvokeBiosMethod((uint)command, (uint)commandType, inputData, "hpqBIOSInt128");
 
@@ -96,45 +114,21 @@ public sealed class BiosWmiClient
         lock (_wmiLock)
         {
             byte[] payload = inputData ?? [];
-            try
-            {
-                var scope = new ManagementScope(WmiNamespace);
-                scope.Connect();
+            Exception? lastEx = null;
 
-                ManagementObject? targetInstance = null;
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
                 try
                 {
-                    targetInstance = new ManagementObject(scope, new ManagementPath(InstancePath), null);
-                    targetInstance.Get();
-                }
-                catch
-                {
-                    targetInstance?.Dispose();
-                    targetInstance = null;
-                }
-
-                if (targetInstance is null)
-                {
-                    using var searcher = new ManagementObjectSearcher(scope, new SelectQuery("hpqBIntM"));
-                    using var results = searcher.Get();
-                    foreach (ManagementObject obj in results)
+                    var (_, targetInstance, inClass) = EnsureConnectedLocked();
+                    if (targetInstance is null || inClass is null)
                     {
-                        targetInstance = obj;
-                        break;
+                        const string notFound = "No hpqBIntM WMI instance available.";
+                        LastWmiError = notFound;
+                        RecordTrace(methodName, command, commandType, payload, false, -1, [], notFound);
+                        return new WmiCommandResult(false, -1, [], notFound);
                     }
-                }
 
-                if (targetInstance is null)
-                {
-                    const string notFound = "No hpqBIntM WMI instance available.";
-                    LastWmiError = notFound;
-                    RecordTrace(methodName, command, commandType, payload, false, -1, [], notFound);
-                    return new WmiCommandResult(false, -1, [], notFound);
-                }
-
-                using (targetInstance)
-                {
-                    using var inClass = new ManagementClass(scope, new ManagementPath("hpqBDataIn"), null);
                     using var reqInstance = inClass.CreateInstance();
                     reqInstance["Sign"] = SecuSignature;
                     reqInstance["Command"] = (int)command;
@@ -172,15 +166,75 @@ public sealed class BiosWmiClient
                     RecordTrace(methodName, command, commandType, payload, true, returnCode, data, null);
                     return new WmiCommandResult(true, returnCode, data, null);
                 }
+                catch (Exception ex)
+                {
+                    lastEx = ex;
+                    ResetCachedConnectionLocked();
+                }
             }
-            catch (Exception ex)
+
+            string failErr = $"BIOS WMI {methodName} 0x{command:X}/0x{commandType:X2} failed: {lastEx?.Message}";
+            LastWmiError = failErr;
+            RecordTrace(methodName, command, commandType, payload, false, -1, [], failErr);
+            return new WmiCommandResult(false, -1, [], failErr);
+        }
+    }
+
+    private (ManagementScope Scope, ManagementObject? Instance, ManagementClass? InClass) EnsureConnectedLocked()
+    {
+        if (_cachedScope is { IsConnected: true } && _cachedInstance is not null && _cachedInClass is not null)
+        {
+            return (_cachedScope, _cachedInstance, _cachedInClass);
+        }
+
+        ResetCachedConnectionLocked();
+
+        var scope = new ManagementScope(WmiNamespace);
+        scope.Connect();
+
+        var getOpts = new ObjectGetOptions(null, TimeSpan.FromSeconds(5), useAmendedQualifiers: false);
+        ManagementObject? targetInstance = null;
+        try
+        {
+            targetInstance = new ManagementObject(scope, new ManagementPath(InstancePath), getOpts);
+            targetInstance.Get();
+        }
+        catch
+        {
+            targetInstance?.Dispose();
+            targetInstance = null;
+        }
+
+        if (targetInstance is null)
+        {
+            using var searcher = new ManagementObjectSearcher(scope, new SelectQuery("hpqBIntM"));
+            using var results = searcher.Get();
+            foreach (ManagementObject obj in results)
             {
-                string err = $"BIOS WMI {methodName} 0x{command:X}/0x{commandType:X2} failed: {ex.Message}";
-                LastWmiError = err;
-                RecordTrace(methodName, command, commandType, payload, false, -1, [], err);
-                return new WmiCommandResult(false, -1, [], err);
+                targetInstance = obj;
+                break;
             }
         }
+
+        if (targetInstance is null)
+        {
+            return (scope, null, null);
+        }
+
+        var inClass = new ManagementClass(scope, new ManagementPath("hpqBDataIn"), getOpts);
+        _cachedScope = scope;
+        _cachedInstance = targetInstance;
+        _cachedInClass = inClass;
+        return (scope, targetInstance, inClass);
+    }
+
+    private void ResetCachedConnectionLocked()
+    {
+        try { _cachedInClass?.Dispose(); } catch { }
+        try { _cachedInstance?.Dispose(); } catch { }
+        _cachedInClass = null;
+        _cachedInstance = null;
+        _cachedScope = null;
     }
 
     private void RecordTrace(
@@ -206,6 +260,7 @@ public sealed class BiosWmiClient
 
         bool isWriteOrMutation =
             command == CommandGraphicsSet ||
+            (command == 2 && commandType == 0x2B) ||
             (command == CommandPerformance && commandType is SubSetFanMode or SubSetMaxFan or SubSetSwFanControlLevel) ||
             (command == CommandLighting && commandType is SubLightingSetZoneColors or SubLightingSetBrightness) ||
             !success;
