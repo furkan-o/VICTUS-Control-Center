@@ -20,7 +20,7 @@ public sealed partial class SettingsPage : Page
 {
     private static readonly HashSet<string> ServiceDebugCommands = new(StringComparer.OrdinalIgnoreCase)
     {
-        "help", "?", "state", "caps", "temps", "sensors", "fan-status", "wmi-log", "test-max", "test-sw", "wmi"
+        "help", "?", "state", "caps", "temps", "sensors", "fan-status", "wmi-log", "omen-key", "test-max", "test-sw", "wmi"
     };
 
     private bool _isInitializing = true;
