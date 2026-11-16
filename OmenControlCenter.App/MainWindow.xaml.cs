@@ -21,6 +21,30 @@ public sealed partial class MainWindow : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, [MarshalAs(UnmanagedType.Bool)] bool fAttach);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool BringWindowToTop(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    private const int SwRestore = 9;
+    private const int SwShow = 5;
+
     private readonly DispatcherTimer _statusTimer = new();
     private readonly IntPtr _hwnd;
     private readonly TrayIconService _trayIcon;
@@ -190,12 +214,50 @@ public sealed partial class MainWindow : Window
         {
             presenter.Restore();
         }
+        else
+        {
+            ShowWindow(_hwnd, SwShow);
+        }
 
-        SetForegroundWindow(_hwnd);
+        ForceBringToForeground();
         Activate();
         _statusTimer.Start();
         _ = RefreshServiceStatusAsync();
         VisibilityStateChanged?.Invoke(true);
+    }
+
+    private void ForceBringToForeground()
+    {
+        IntPtr foregroundHwnd = GetForegroundWindow();
+        if (foregroundHwnd == _hwnd)
+        {
+            return;
+        }
+
+        uint currentThread = GetCurrentThreadId();
+        uint foregroundThread = foregroundHwnd != IntPtr.Zero
+            ? GetWindowThreadProcessId(foregroundHwnd, out _)
+            : 0;
+
+        bool attached = false;
+        try
+        {
+            if (foregroundThread != 0 && foregroundThread != currentThread)
+            {
+                attached = AttachThreadInput(foregroundThread, currentThread, true);
+            }
+
+            ShowWindow(_hwnd, SwRestore);
+            BringWindowToTop(_hwnd);
+            SetForegroundWindow(_hwnd);
+        }
+        finally
+        {
+            if (attached)
+            {
+                AttachThreadInput(foregroundThread, currentThread, false);
+            }
+        }
     }
 
     public void ForceExit()

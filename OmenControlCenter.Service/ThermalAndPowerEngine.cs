@@ -91,6 +91,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private readonly DriverManager _driverManager = new();
     private readonly ServiceSettingsStore _settingsStore = new();
     private readonly ChargeControlManager _chargeManager;
+    private readonly OmenKeyWatcher _omenKeyWatcher = new();
 
     private CancellationTokenSource? _cts;
     private Task? _loopTask;
@@ -135,6 +136,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
     {
         Initialize();
         _chargeManager.Start();
+        _omenKeyWatcher.Start();
         _cts = new CancellationTokenSource();
         _loopTask = Task.Run(() => ControlLoopAsync(_cts.Token), _cts.Token);
     }
@@ -145,6 +147,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
         {
             _chargeManager.PrepareForShutdown("shutdown");
             _chargeManager.Stop(isSystemShutdown: true);
+            _omenKeyWatcher.Stop();
             try
             {
                 _cts?.Cancel();
@@ -167,6 +170,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             // Ignore shutdown cancellation errors.
         }
 
+        _omenKeyWatcher.Stop();
         _chargeManager.Stop(isSystemShutdown: false);
     }
 
@@ -1079,6 +1083,17 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 return new DebugCommandResponse(res.Success, output, res.Error);
             }
 
+            case "omen-key":
+            {
+                if (parts.Length > 1 && parts[1].Equals("test", StringComparison.OrdinalIgnoreCase))
+                {
+                    string outcome = _omenKeyWatcher.TriggerTestActivation();
+                    return new DebugCommandResponse(true, $"{outcome}\n\n{_omenKeyWatcher.GetDiagnosticsSummary()}");
+                }
+
+                return new DebugCommandResponse(true, _omenKeyWatcher.GetDiagnosticsSummary());
+            }
+
             default:
                 return new DebugCommandResponse(false, string.Empty, $"Unknown service debug command '{cmd}'. Type 'help'.");
         }
@@ -1092,6 +1107,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
           temps | sensors               Probe HPWMI (0x20009/1), ACPI zones, PDH zones, BIOS sensors 0..15 & NVIDIA GPU
           fan-status                    Raw BIOS WMI fan registers (0x26, 0x2D, 0x20, 0x2C, 0x28, 0x2F)
           wmi-log [clear]               Show or clear recent BIOS WMI call traces
+          omen-key [test]               Show OMEN key WMI event watcher status/history or test app activation
           test-max [1|0] [method]       Probe 0x20008/0x27 MaxFan + poll RPMs at 0s / 0.5s / 1.5s
           test-sw <k0> <k1> [with-mode] Probe 0x20008/0x2E 128B [k0,k1,...] + poll RPMs at 0s / 0.5s / 1.5s
           wmi <cmd> <sub> <int0|int4|int128> [hex...]  Execute raw hpqBIntM BIOS WMI call
@@ -1295,6 +1311,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
     {
         Stop(isSystemShutdown: false);
         _cts?.Dispose();
+        _omenKeyWatcher.Dispose();
         _chargeManager.Dispose();
         _cpuTempReader.Dispose();
     }
