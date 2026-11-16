@@ -19,6 +19,18 @@ public sealed class AppPreferencesService
         public bool MinimizeToTrayOnExit { get; set; } = true;
         public string LightStudioTargetPath { get; set; } = DefaultTargetPath;
         public string LightStudioHardlinkPath { get; set; } = DefaultHardlinkPath;
+        public bool AutoRefreshRateEnabled { get; set; }
+        public int AcRefreshRateHz { get; set; }
+        public int BatteryRefreshRateHz { get; set; }
+        public int KeyboardBacklightTimeoutSeconds { get; set; }
+        public bool HighCpuTempAlertEnabled { get; set; }
+        public double HighCpuTempThresholdC { get; set; } = 92.0;
+        public bool HighGpuTempAlertEnabled { get; set; }
+        public double HighGpuTempThresholdC { get; set; } = 85.0;
+        public bool HighBatteryTempAlertEnabled { get; set; }
+        public double HighBatteryTempThresholdC { get; set; } = 42.0;
+        public bool LowBatteryAlertEnabled { get; set; }
+        public int LowBatteryThresholdPercent { get; set; } = 15;
     }
 
     private const string DefaultTargetPath = @"C:\Program Files\WindowsApps\AD2F1837.OMENLightStudio_1.0.0.0_x64__v10z8vjag6ke6\LightStudio-ui\LightStudio-ui.exe";
@@ -130,6 +142,181 @@ public sealed class AppPreferencesService
             if (_data.LightStudioHardlinkPath != val)
             {
                 _data.LightStudioHardlinkPath = val;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public bool AutoRefreshRateEnabled
+    {
+        get => _data.AutoRefreshRateEnabled;
+        set
+        {
+            if (_data.AutoRefreshRateEnabled != value)
+            {
+                _data.AutoRefreshRateEnabled = value;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public int AcRefreshRateHz
+    {
+        get => _data.AcRefreshRateHz;
+        set
+        {
+            int v = Math.Max(0, value);
+            if (_data.AcRefreshRateHz != v)
+            {
+                _data.AcRefreshRateHz = v;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public int BatteryRefreshRateHz
+    {
+        get => _data.BatteryRefreshRateHz;
+        set
+        {
+            int v = Math.Max(0, value);
+            if (_data.BatteryRefreshRateHz != v)
+            {
+                _data.BatteryRefreshRateHz = v;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public int KeyboardBacklightTimeoutSeconds
+    {
+        get => _data.KeyboardBacklightTimeoutSeconds;
+        set
+        {
+            int v = Math.Max(0, value);
+            if (_data.KeyboardBacklightTimeoutSeconds != v)
+            {
+                _data.KeyboardBacklightTimeoutSeconds = v;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public bool HighCpuTempAlertEnabled
+    {
+        get => _data.HighCpuTempAlertEnabled;
+        set
+        {
+            if (_data.HighCpuTempAlertEnabled != value)
+            {
+                _data.HighCpuTempAlertEnabled = value;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public double HighCpuTempThresholdC
+    {
+        get => _data.HighCpuTempThresholdC <= 0 ? 92.0 : Math.Clamp(_data.HighCpuTempThresholdC, 60.0, 105.0);
+        set
+        {
+            double v = Math.Clamp(value, 60.0, 105.0);
+            if (Math.Abs(_data.HighCpuTempThresholdC - v) > 0.01)
+            {
+                _data.HighCpuTempThresholdC = v;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public bool HighGpuTempAlertEnabled
+    {
+        get => _data.HighGpuTempAlertEnabled;
+        set
+        {
+            if (_data.HighGpuTempAlertEnabled != value)
+            {
+                _data.HighGpuTempAlertEnabled = value;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public double HighGpuTempThresholdC
+    {
+        get => _data.HighGpuTempThresholdC <= 0 ? 85.0 : Math.Clamp(_data.HighGpuTempThresholdC, 60.0, 100.0);
+        set
+        {
+            double v = Math.Clamp(value, 60.0, 100.0);
+            if (Math.Abs(_data.HighGpuTempThresholdC - v) > 0.01)
+            {
+                _data.HighGpuTempThresholdC = v;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public bool HighBatteryTempAlertEnabled
+    {
+        get => _data.HighBatteryTempAlertEnabled;
+        set
+        {
+            if (_data.HighBatteryTempAlertEnabled != value)
+            {
+                _data.HighBatteryTempAlertEnabled = value;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public double HighBatteryTempThresholdC
+    {
+        get => _data.HighBatteryTempThresholdC <= 0 ? 42.0 : Math.Clamp(_data.HighBatteryTempThresholdC, 30.0, 60.0);
+        set
+        {
+            double v = Math.Clamp(value, 30.0, 60.0);
+            if (Math.Abs(_data.HighBatteryTempThresholdC - v) > 0.01)
+            {
+                _data.HighBatteryTempThresholdC = v;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public bool LowBatteryAlertEnabled
+    {
+        get => _data.LowBatteryAlertEnabled;
+        set
+        {
+            if (_data.LowBatteryAlertEnabled != value)
+            {
+                _data.LowBatteryAlertEnabled = value;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public int LowBatteryThresholdPercent
+    {
+        get => _data.LowBatteryThresholdPercent <= 0 ? 15 : Math.Clamp(_data.LowBatteryThresholdPercent, 5, 50);
+        set
+        {
+            int v = Math.Clamp(value, 5, 50);
+            if (_data.LowBatteryThresholdPercent != v)
+            {
+                _data.LowBatteryThresholdPercent = v;
                 Save();
                 PreferencesChanged?.Invoke();
             }
@@ -424,6 +611,29 @@ public sealed class AppPreferencesService
         ["Perf_FooterCpuTemp"] = "CPU Temp:",
         ["Perf_FooterGpuTemp"] = "GPU Temp:",
         ["Perf_FooterCpuUtil"] = "CPU Utilization:",
+        ["Perf_PowerTuningTitle"] = "CPU & DISPLAY POWER TUNING",
+        ["Perf_CpuBoostMode"] = "CPU Boost Mode",
+        ["Perf_BoostDefault"] = "System Default",
+        ["Perf_BoostDisabled"] = "Disabled",
+        ["Perf_BoostEnabled"] = "Enabled",
+        ["Perf_BoostEfficient"] = "Efficient Enabled",
+        ["Perf_BoostAggressive"] = "Aggressive",
+        ["Perf_BoostEffAggressive"] = "Efficient Aggressive",
+        ["Perf_MaxCpuBattery"] = "Max CPU State on Battery",
+        ["Perf_AutoRefreshRate"] = "Auto Refresh Rate (AC vs. Battery)",
+        ["Perf_RefreshAcHeader"] = "AC",
+        ["Perf_RefreshBatteryHeader"] = "Battery",
+        ["Perf_CurrentHzFormat"] = "Display: {0} Hz",
+        ["Perf_RefreshAutoMax"] = "Auto (Max)",
+        ["Perf_RefreshAutoMin"] = "Auto (Min)",
+        ["Vitals_PowerBattery"] = "POWER & BATTERY",
+        ["Vitals_PowerSource"] = "POWER SOURCE",
+        ["Vitals_PowerRate"] = "POWER RATE",
+        ["Vitals_AcAdapter"] = "AC Adapter",
+        ["Vitals_OnBattery"] = "On Battery",
+        ["Vitals_Charging"] = "Charging",
+        ["Vitals_Discharging"] = "Discharging",
+        ["Vitals_Idle"] = "Idle",
         ["Perf_LiveFans"] = "Live fans:",
         ["Perf_LiveFansUnknown"] = "Live fans: -- RPM",
         ["Perf_ServiceOffline"] = "Service offline",
@@ -490,6 +700,14 @@ public sealed class AppPreferencesService
         ["Lighting_Zone2"] = "Zone 2 (Center-Left)",
         ["Lighting_Zone3"] = "Zone 3 (Center-Right)",
         ["Lighting_Zone4"] = "Zone 4 (WASD / Right)",
+        ["Lighting_TimeoutTitle"] = "Keyboard Backlight Auto-Timeout",
+        ["Lighting_TimeoutDesc"] = "Automatically turns off keyboard lighting after inactivity and restores it on input.",
+        ["Lighting_TimeoutNever"] = "Never",
+        ["Lighting_Timeout15s"] = "15 seconds",
+        ["Lighting_Timeout30s"] = "30 seconds",
+        ["Lighting_Timeout60s"] = "60 seconds",
+        ["Lighting_Timeout120s"] = "2 minutes",
+        ["Lighting_Timeout300s"] = "5 minutes",
         ["Lighting_ApplyWmiBtn"] = "Apply 4-Zone Lighting",
         ["Lighting_RefreshBtn"] = "Refresh",
         ["Lighting_Presets"] = "Quick Presets",
@@ -625,6 +843,22 @@ public sealed class AppPreferencesService
         ["Settings_MinimizeToTrayDesc"] = "When closing the window, hide VICTUS Control Center to the system tray instead of exiting.",
         ["Settings_StartOnStartup"] = "Start on Windows startup (in tray)",
         ["Settings_StartOnStartupDesc"] = "Automatically launch VICTUS Control Center minimized in the system tray when you sign in to Windows.",
+        ["Settings_AlertsSection"] = "Thermal & Battery Alerts",
+        ["Settings_AlertsDesc"] = "Show Windows notifications when CPU, GPU, or battery temperatures exceed thresholds or battery charge drops low.",
+        ["Settings_HighCpuAlert"] = "High CPU Temp Alert",
+        ["Settings_HighGpuAlert"] = "High GPU Temp Alert",
+        ["Settings_HighBatteryTempAlert"] = "High Battery Temp Alert",
+        ["Settings_LowBatteryAlert"] = "Low Battery Alert",
+        ["Settings_ThresholdC"] = "Threshold (°C)",
+        ["Settings_ThresholdPercent"] = "Threshold (%)",
+        ["Alert_HighCpuTitle"] = "High CPU Temperature",
+        ["Alert_HighCpuBody"] = "CPU temperature reached {0}.",
+        ["Alert_HighGpuTitle"] = "High GPU Temperature",
+        ["Alert_HighGpuBody"] = "GPU temperature reached {0}.",
+        ["Alert_HighBatteryTempTitle"] = "High Battery Temperature",
+        ["Alert_HighBatteryTempBody"] = "Battery temperature reached {0}.",
+        ["Alert_LowBatteryTitle"] = "Low Battery",
+        ["Alert_LowBatteryBody"] = "Battery charge is at {0}%.",
         ["Settings_StartupDisabledByUser"] = "Startup is disabled in Windows Settings. Please enable VICTUS Control Center under Windows Settings > Apps > Startup.",
         ["Settings_StartupDisabledByPolicy"] = "Startup is blocked by system administrator policy.",
         ["Settings_ServiceSection"] = "Background Admin Service",
@@ -845,6 +1079,29 @@ public sealed class AppPreferencesService
         ["Perf_FooterCpuTemp"] = "CPU Sıcaklığı:",
         ["Perf_FooterGpuTemp"] = "GPU Sıcaklığı:",
         ["Perf_FooterCpuUtil"] = "CPU Kullanımı:",
+        ["Perf_PowerTuningTitle"] = "CPU VE EKRAN GÜÇ AYARLARI",
+        ["Perf_CpuBoostMode"] = "CPU Boost Modu",
+        ["Perf_BoostDefault"] = "Sistem Varsayılanı",
+        ["Perf_BoostDisabled"] = "Kapalı",
+        ["Perf_BoostEnabled"] = "Etkin",
+        ["Perf_BoostEfficient"] = "Verimli Etkin",
+        ["Perf_BoostAggressive"] = "Agresif",
+        ["Perf_BoostEffAggressive"] = "Verimli Agresif",
+        ["Perf_MaxCpuBattery"] = "Pilde Maksimum CPU Durumu",
+        ["Perf_AutoRefreshRate"] = "Otomatik Yenileme Hızı (Priz / Pil)",
+        ["Perf_RefreshAcHeader"] = "Priz",
+        ["Perf_RefreshBatteryHeader"] = "Pil",
+        ["Perf_CurrentHzFormat"] = "Ekran: {0} Hz",
+        ["Perf_RefreshAutoMax"] = "Otomatik (Maks)",
+        ["Perf_RefreshAutoMin"] = "Otomatik (Min)",
+        ["Vitals_PowerBattery"] = "GÜÇ VE BATARYA",
+        ["Vitals_PowerSource"] = "GÜÇ KAYNAĞI",
+        ["Vitals_PowerRate"] = "GÜÇ AKIŞI",
+        ["Vitals_AcAdapter"] = "AC Adaptör",
+        ["Vitals_OnBattery"] = "Pil Gücünde",
+        ["Vitals_Charging"] = "Şarj Oluyor",
+        ["Vitals_Discharging"] = "Deşarj Oluyor",
+        ["Vitals_Idle"] = "Boşta",
         ["Perf_LiveFans"] = "Anlık fanlar:",
         ["Perf_LiveFansUnknown"] = "Anlık fanlar: -- RPM",
         ["Perf_ServiceOffline"] = "Servis çevrimdışı",
@@ -911,6 +1168,14 @@ public sealed class AppPreferencesService
         ["Lighting_Zone2"] = "Bölge 2 (Orta-Sol)",
         ["Lighting_Zone3"] = "Bölge 3 (Orta-Sağ)",
         ["Lighting_Zone4"] = "Bölge 4 (WASD / Sağ)",
+        ["Lighting_TimeoutTitle"] = "Klavye Aydınlatması Otomatik Zaman Aşımı",
+        ["Lighting_TimeoutDesc"] = "Hareketsizlik sonrası klavye ışığını otomatik kapatır, giriş yapıldığında geri açar.",
+        ["Lighting_TimeoutNever"] = "Hiçbir Zaman",
+        ["Lighting_Timeout15s"] = "15 saniye",
+        ["Lighting_Timeout30s"] = "30 saniye",
+        ["Lighting_Timeout60s"] = "60 saniye",
+        ["Lighting_Timeout120s"] = "2 dakika",
+        ["Lighting_Timeout300s"] = "5 dakika",
         ["Lighting_ApplyWmiBtn"] = "4-Bölge Aydınlatmayı Uygula",
         ["Lighting_RefreshBtn"] = "Yenile",
         ["Lighting_Presets"] = "Hızlı Önayarlar",
@@ -1046,6 +1311,22 @@ public sealed class AppPreferencesService
         ["Settings_MinimizeToTrayDesc"] = "Pencere kapatıldığında uygulamadan çıkmak yerine sistem tepsisine gizler.",
         ["Settings_StartOnStartup"] = "Windows başlangıcında başlat (sistem tepsisinde)",
         ["Settings_StartOnStartupDesc"] = "Windows oturumu açıldığında VICTUS Control Center'ı otomatik olarak sistem tepsisinde simge durumunda başlatır.",
+        ["Settings_AlertsSection"] = "Termal ve Batarya Uyarıları",
+        ["Settings_AlertsDesc"] = "CPU, GPU veya batarya sıcaklığı eşiği aştığında ya da şarj seviyesi düştüğünde Windows bildirimi gösterir.",
+        ["Settings_HighCpuAlert"] = "Yüksek CPU Sıcaklığı Uyarısı",
+        ["Settings_HighGpuAlert"] = "Yüksek GPU Sıcaklığı Uyarısı",
+        ["Settings_HighBatteryTempAlert"] = "Yüksek Batarya Sıcaklığı Uyarısı",
+        ["Settings_LowBatteryAlert"] = "Düşük Batarya Uyarısı",
+        ["Settings_ThresholdC"] = "Eşik (°C)",
+        ["Settings_ThresholdPercent"] = "Eşik (%)",
+        ["Alert_HighCpuTitle"] = "Yüksek CPU Sıcaklığı",
+        ["Alert_HighCpuBody"] = "CPU sıcaklığı {0} seviyesine ulaştı.",
+        ["Alert_HighGpuTitle"] = "Yüksek GPU Sıcaklığı",
+        ["Alert_HighGpuBody"] = "GPU sıcaklığı {0} seviyesine ulaştı.",
+        ["Alert_HighBatteryTempTitle"] = "Yüksek Batarya Sıcaklığı",
+        ["Alert_HighBatteryTempBody"] = "Batarya sıcaklığı {0} seviyesine ulaştı.",
+        ["Alert_LowBatteryTitle"] = "Düşük Batarya",
+        ["Alert_LowBatteryBody"] = "Batarya şarjı %{0} seviyesinde.",
         ["Settings_StartupDisabledByUser"] = "Başlangıçta çalıştırma Windows Ayarları'nda devre dışı bırakılmış. Lütfen Windows Ayarları > Uygulamalar > Başlangıç altından etkinleştirin.",
         ["Settings_StartupDisabledByPolicy"] = "Başlangıçta çalıştırma sistem yöneticisi ilkesi tarafından engellenmiş.",
         ["Settings_ServiceSection"] = "Arka Plan Yönetici Servisi",

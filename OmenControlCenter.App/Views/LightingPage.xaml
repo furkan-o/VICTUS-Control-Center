@@ -130,6 +130,28 @@
                         </StackPanel>
                     </Grid>
 
+                    <!-- Backlight Auto-Timeout -->
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock x:Name="BacklightTimeoutTitleText" FontWeight="SemiBold" Text="Keyboard Backlight Auto-Timeout" />
+                            <TextBlock x:Name="BacklightTimeoutDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="Automatically turns off keyboard lighting after inactivity and restores it on input." TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox x:Name="BacklightTimeoutCombo" Grid.Column="1" MinWidth="170" VerticalAlignment="Center"
+                                  SelectionChanged="BacklightTimeoutCombo_SelectionChanged">
+                            <ComboBoxItem x:Name="TimeoutNeverItem" Tag="0" Content="Never" />
+                            <ComboBoxItem x:Name="Timeout15sItem" Tag="15" Content="15 seconds" />
+                            <ComboBoxItem x:Name="Timeout30sItem" Tag="30" Content="30 seconds" />
+                            <ComboBoxItem x:Name="Timeout60sItem" Tag="60" Content="60 seconds" />
+                            <ComboBoxItem x:Name="Timeout120sItem" Tag="120" Content="2 minutes" />
+                            <ComboBoxItem x:Name="Timeout300sItem" Tag="300" Content="5 minutes" />
+                        </ComboBox>
+                    </Grid>
+
                     <!-- 4 Zone Pickers -->
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>

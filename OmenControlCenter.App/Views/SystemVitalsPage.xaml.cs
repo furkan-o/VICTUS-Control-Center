@@ -1,3 +1,4 @@
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -8,6 +9,7 @@ using OmenControlCenter.Contracts;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.UI;
@@ -33,6 +35,23 @@ public sealed partial class SystemVitalsPage : Page
     }
 
     private static readonly SolidColorBrush FallbackNormalBrush = new(Color.FromArgb(255, 61, 213, 152));
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SYSTEM_POWER_STATUS
+    {
+        public byte ACLineStatus;
+        public byte BatteryFlag;
+        public byte BatteryLifePercent;
+        public byte SystemStatusFlag;
+        public uint BatteryLifeTime;
+        public uint BatteryFullLifeTime;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS lpSystemPowerStatus);
+
+    private ChargeControlStatusDto? _latestChargeStatus;
     private static readonly SolidColorBrush FallbackWarningBrush = new(Color.FromArgb(255, 245, 166, 35));
     private static readonly SolidColorBrush FallbackHotBrush = new(Color.FromArgb(255, 255, 77, 79));
     private static readonly SolidColorBrush FallbackSecondaryBrush = new(Color.FromArgb(255, 160, 160, 175));
@@ -151,6 +170,7 @@ public sealed partial class SystemVitalsPage : Page
         {
             ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync();
             _latestState = state;
+            _latestChargeStatus = await AppServiceLocator.PipeClient.GetChargeStatusAsync();
 
             VitalsSnapshot snapshot = AppServiceLocator.VitalsReader.Sample(
                 state?.CpuTempC,
@@ -160,6 +180,7 @@ public sealed partial class SystemVitalsPage : Page
             _latestSnapshot = snapshot;
 
             RenderSnapshot(snapshot, state);
+            RenderPowerAndBattery(_latestChargeStatus, AppServiceLocator.Preferences.UseFahrenheit);
         }
         catch
         {
@@ -431,6 +452,63 @@ public sealed partial class SystemVitalsPage : Page
         NetworkCardTitle.Text = MainWindow.Loc("Vitals_Network", "NETWORK");
         DownloadLabelText.Text = MainWindow.Loc("Vitals_Download", "DOWNLOAD");
         UploadLabelText.Text = MainWindow.Loc("Vitals_Upload", "UPLOAD");
+
+        PowerCardTitle.Text = MainWindow.Loc("Vitals_PowerBattery", "POWER & BATTERY");
+        PowerSourceLabelText.Text = MainWindow.Loc("Vitals_PowerSource", "POWER SOURCE");
+        PowerRateLabelText.Text = MainWindow.Loc("Vitals_PowerRate", "POWER RATE");
+    }
+
+    private void RenderPowerAndBattery(ChargeControlStatusDto? charge, bool useF)
+    {
+        bool hasSysStatus = GetSystemPowerStatus(out SYSTEM_POWER_STATUS sysStatus);
+        bool onAc = charge?.OnAc ?? (hasSysStatus && sysStatus.ACLineStatus == 1);
+        byte pct = charge?.CapacityPercent ?? (hasSysStatus && sysStatus.BatteryLifePercent <= 100 ? sysStatus.BatteryLifePercent : (byte)0);
+
+        BatteryPercentBadgeText.Text = pct > 0 ? $"{pct}%" : "--%";
+        PowerSourceValueText.Text = onAc
+            ? MainWindow.Loc("Vitals_AcAdapter", "AC Adapter")
+            : MainWindow.Loc("Vitals_OnBattery", "On Battery");
+
+        if (charge is not null && charge.RateMw.HasValue)
+        {
+            double watts = Math.Abs(charge.RateMw.Value) / 1000.0;
+            if (charge.IsCharging && watts > 0.2)
+            {
+                PowerRateValueText.Text = $"+{watts:F1} W ({MainWindow.Loc("Vitals_Charging", "Charging")})";
+                PowerRateValueText.Foreground = ResolveBrush("OmenStatusNormalBrush", Color.FromArgb(255, 61, 213, 152));
+            }
+            else if (charge.IsDischarging && watts > 0.2)
+            {
+                PowerRateValueText.Text = $"-{watts:F1} W ({MainWindow.Loc("Vitals_Discharging", "Discharging")})";
+                PowerRateValueText.Foreground = ResolveBrush(onAc ? "OmenStatusHotBrush" : "OmenStatusWarningBrush", Color.FromArgb(255, 245, 166, 35));
+            }
+            else
+            {
+                PowerRateValueText.Text = $"0.0 W ({MainWindow.Loc("Vitals_Idle", "Idle")})";
+                PowerRateValueText.Foreground = ResolveBrush("OmenPrimaryTextBrush", Colors.White);
+            }
+        }
+        else
+        {
+            PowerRateValueText.Text = "-- W";
+            PowerRateValueText.Foreground = ResolveBrush("OmenPrimaryTextBrush", Colors.White);
+        }
+
+        var parts = new List<string>();
+        if (charge?.VoltageMv is > 0)
+        {
+            parts.Add($"{charge.VoltageMv.Value / 1000.0:F2} V");
+        }
+        if (charge?.TemperatureC is > 0)
+        {
+            parts.Add(FormatTemp(charge.TemperatureC.Value, useF));
+        }
+        if (!onAc && hasSysStatus && sysStatus.BatteryLifeTime != uint.MaxValue && sysStatus.BatteryLifeTime > 0)
+        {
+            TimeSpan rem = TimeSpan.FromSeconds(sysStatus.BatteryLifeTime);
+            parts.Add($"{(int)rem.TotalHours}h {rem.Minutes:D2}m");
+        }
+        PowerDetailSubText.Text = parts.Count > 0 ? string.Join(" · ", parts) : "--";
     }
 
     private void UpdateQuickModeVisuals(OmenPowerMode activeMode)

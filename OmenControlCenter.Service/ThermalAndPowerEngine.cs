@@ -268,6 +268,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 FourZoneEnabled = _settings.FourZoneEnabled,
                 FourZoneBrightness = _settings.FourZoneBrightness,
                 FourZoneColors = [.. _settings.FourZoneColors],
+                CpuBoostMode = _settings.CpuBoostMode,
+                MaxCpuStateOnBatteryPercent = Math.Clamp(_settings.MaxCpuStateOnBatteryPercent, 5, 100),
                 LastWmiError = _bios.LastWmiError
             };
         }
@@ -437,6 +439,21 @@ public sealed class ThermalAndPowerEngine : IDisposable
         }
     }
 
+    public (bool Success, string? Error) SetCpuPowerTuning(SetCpuPowerTuningRequest req)
+    {
+        lock (_stateLock)
+        {
+            _settings.CpuBoostMode = req.CpuBoostMode;
+            _settings.MaxCpuStateOnBatteryPercent = Math.Clamp(req.MaxCpuStateOnBatteryPercent, 5, 100);
+            bool ok = _winPower.TryApplyCpuPowerTuning(
+                _settings.CpuBoostMode,
+                _settings.MaxCpuStateOnBatteryPercent,
+                out string? error);
+            _settingsStore.Save(_settings);
+            return (ok, error);
+        }
+    }
+
     public (bool Success, string? Error) ResetToDefault(string scope)
     {
         lock (_stateLock)
@@ -597,6 +614,10 @@ public sealed class ThermalAndPowerEngine : IDisposable
             // Restore persisted mode/thermal/lighting state at service startup.
             ApplyPowerModeInternal(_settings.PowerMode, out _);
             ApplyThermalControlInternal(out _);
+            if (_settings.CpuBoostMode != CpuBoostMode.SystemDefault || _settings.MaxCpuStateOnBatteryPercent < 100)
+            {
+                _winPower.TryApplyCpuPowerTuning(_settings.CpuBoostMode, _settings.MaxCpuStateOnBatteryPercent, out _);
+            }
             if (_capabilities.SupportsFourZoneWmi)
             {
                 _bios.SetFourZoneBrightness(_settings.FourZoneEnabled, _settings.FourZoneBrightness);

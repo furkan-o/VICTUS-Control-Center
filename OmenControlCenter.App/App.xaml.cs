@@ -43,6 +43,9 @@ public partial class App : Application
         }
 
         StartOmenKeyActivationListener(window);
+        AppServiceLocator.DisplayRefreshRate.Start();
+        AppServiceLocator.KeyboardBacklightTimeout.Start();
+        AppServiceLocator.AlertMonitor.Start();
 
         if (startInTray)
         {
@@ -145,6 +148,10 @@ public partial class App : Application
         _activationListenerCts?.Cancel();
         _activationListenerCts?.Dispose();
         _activationListenerCts = null;
+
+        AppServiceLocator.DisplayRefreshRate.Dispose();
+        AppServiceLocator.KeyboardBacklightTimeout.Dispose();
+        AppServiceLocator.AlertMonitor.Dispose();
     }
 
     private static bool IsStartupOrTrayLaunch()

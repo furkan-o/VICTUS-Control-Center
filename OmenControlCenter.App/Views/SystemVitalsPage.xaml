@@ -485,9 +485,10 @@
                 </StackPanel>
             </Border>
 
-            <!-- Bottom Row: Your Settings + Network -->
+            <!-- Bottom Row: Your Settings + Power & AC + Network -->
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
@@ -571,8 +572,75 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 2. Network Card (Clean bandwidth monitor, no Network Booster) -->
+                <!-- 2. Power & AC Adapter Monitor Card -->
                 <Border Grid.Column="1" Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="12">
+                        <Grid>
+                            <TextBlock
+                                x:Name="PowerCardTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="POWER &amp; BATTERY" />
+                            <Border
+                                HorizontalAlignment="Right"
+                                Padding="8,2"
+                                Background="{ThemeResource OmenControlSurfaceBrush}"
+                                CornerRadius="4">
+                                <TextBlock
+                                    x:Name="BatteryPercentBadgeText"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                    Text="--%" />
+                            </Border>
+                        </Grid>
+
+                        <Border
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    x:Name="PowerSourceLabelText"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text="POWER SOURCE" />
+                                <TextBlock
+                                    x:Name="PowerSourceValueText"
+                                    FontSize="18"
+                                    FontWeight="Bold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="--" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    x:Name="PowerRateLabelText"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text="POWER RATE" />
+                                <TextBlock
+                                    x:Name="PowerRateValueText"
+                                    FontSize="18"
+                                    FontWeight="Bold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="-- W" />
+                                <TextBlock
+                                    x:Name="PowerDetailSubText"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                    Text="--" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Network Card (Clean bandwidth monitor, no Network Booster) -->
+                <Border Grid.Column="2" Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="14">
                         <TextBlock
                             x:Name="NetworkCardTitle"

@@ -16,4 +16,10 @@ public static class AppServiceLocator
     public static AppPreferencesService Preferences { get; } = new();
 
     public static HardlinkService Hardlink { get; } = new();
+
+    public static DisplayRefreshRateService DisplayRefreshRate { get; } = new();
+
+    public static KeyboardBacklightTimeoutService KeyboardBacklightTimeout { get; } = new();
+
+    public static AlertMonitorService AlertMonitor { get; } = new();
 }

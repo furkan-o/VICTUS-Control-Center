@@ -239,7 +239,7 @@
     <value>Fans</value>
   </data>
   <data name="Vitals_ClickConfigurePerf" xml:space="preserve">
-    <value>Click to configure Performance Control →</value>
+    <value>Click to configure Performance Control</value>
   </data>
   <data name="Vitals_ServiceChecking" xml:space="preserve">
     <value>Hardware service: checking...</value>
@@ -515,7 +515,7 @@
     <value>Loading hardware capabilities...</value>
   </data>
   <data name="Graphics_RebootNote" xml:space="preserve">
-    <value>Note: Changing MUX state on Victus 16-r0xxx requires a Windows restart to rebind the display controller.</value>
+    <value>Note: Changing MUX state on Victus requires a Windows restart to rebind the display controller.</value>
   </data>
   <data name="Graphics_NoAdapters" xml:space="preserve">
     <value>No GPU names reported by hardware service.</value>
@@ -560,7 +560,7 @@
     <value>Use Windows Dynamic Lighting natively via OMENLighting VHF driver, or fall back to direct BIOS WMI 4-Zone control.</value>
   </data>
   <data name="Lighting_WdlStatusTitle" xml:space="preserve">
-    <value>Windows Dynamic Lighting (LampArray)</value>
+    <value>Windows Dynamic Lighting</value>
   </data>
   <data name="Lighting_WdlEnabled" xml:space="preserve">
     <value>Dynamic Lighting Active</value>
@@ -602,7 +602,7 @@
     <value>Send Color to LampArray</value>
   </data>
   <data name="Lighting_FallbackTitle" xml:space="preserve">
-    <value>Direct BIOS WMI 4-Zone Fallback (hpqBIntM 0x20009)</value>
+    <value>Direct BIOS WMI 4-Zone Fallback</value>
   </data>
   <data name="Lighting_FallbackNote" xml:space="preserve">
     <value>Used when Windows Dynamic Lighting is disabled. Controls keyboard zones directly through the elevated service.</value>
@@ -635,7 +635,7 @@
     <value>Quick Presets</value>
   </data>
   <data name="Lighting_PresetRed" xml:space="preserve">
-    <value>VICTUS Crimson</value>
+    <value>OMEN Crimson</value>
   </data>
   <data name="Lighting_PresetCyan" xml:space="preserve">
     <value>Cyber Cyan</value>
@@ -653,7 +653,7 @@
     <value>Failed to install OMENLighting driver.</value>
   </data>
   <data name="Lighting_LampArraySuccess" xml:space="preserve">
-    <value>Colors sent via Windows Dynamic Lighting (LampArray).</value>
+    <value>Colors sent via Windows Dynamic Lighting.</value>
   </data>
   <data name="Lighting_LampArrayFail" xml:space="preserve">
     <value>LampArray update failed.</value>
@@ -887,7 +887,7 @@
     <value>Background Windows Service &amp; Integration</value>
   </data>
   <data name="Charge_SvcDesc" xml:space="preserve">
-    <value>HP BIOS WMI (0x2B / 0x07) runs inside OmenControlCenterService (LocalSystem). Manage service state and legacy conflict status here.</value>
+    <value>HP BIOS WMI runs inside OmenControlCenterService. Manage service state and legacy conflict status here.</value>
   </data>
   <data name="Charge_SvcCheckBtn" xml:space="preserve">
     <value>Check Status</value>
@@ -947,7 +947,7 @@
     <value>Debug &amp; WMI Diagnostics Terminal</value>
   </data>
   <data name="Charge_TermDesc" xml:space="preserve">
-    <value>Inspect live BIOS GBCC (0x2B), GBTI (0x07), HP_BIOSSetting (ABO), service state, and test commands.</value>
+    <value>Inspect live BIOS GBCC, GBTI, HP_BIOSSetting, service state, and test commands.</value>
   </data>
   <data name="Charge_TermCopyBtn" xml:space="preserve">
     <value>Copy Log</value>
@@ -1097,10 +1097,10 @@
     <value>Terminal output copied to clipboard.</value>
   </data>
   <data name="Vitals_GpuClickHint" xml:space="preserve">
-    <value>Click box for iGPU &amp; dGPU details ▾</value>
+    <value>Click box for iGPU &amp; dGPU details▾</value>
   </data>
   <data name="Vitals_CoresHint" xml:space="preserve">
-    <value>Cores ▾</value>
+    <value>Cores▾</value>
   </data>
   <data name="Vitals_GpuDetailsTitle" xml:space="preserve">
     <value>GPU &amp; iGPU TELEMETRY</value>
@@ -1136,7 +1136,7 @@
     <value>Source: --</value>
   </data>
   <data name="Vitals_CpuCoresEmpty" xml:space="preserve">
-    <value>Per-core DTS readings require the PawnIO driver (or HWiNFO64 Shared Memory).</value>
+    <value>Per-core DTS readings require the PawnIO driver.</value>
   </data>
   <data name="Vitals_CorePrefix" xml:space="preserve">
     <value>Core #</value>

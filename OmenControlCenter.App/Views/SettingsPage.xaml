@@ -82,6 +82,54 @@
                 </StackPanel>
             </Border>
 
+            <!-- Thermal & Battery Alerts -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20">
+                <StackPanel Spacing="14">
+                    <TextBlock x:Name="AlertsHeaderText" FontSize="18" FontWeight="SemiBold" Text="Thermal &amp; Battery Alerts" />
+                    <TextBlock x:Name="AlertsDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                               Text="Show Windows notifications when CPU, GPU, or battery temperatures exceed thresholds or battery charge drops low." />
+
+                    <Grid ColumnSpacing="20" RowSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
+                            <ToggleSwitch x:Name="HighCpuAlertToggle" Header="High CPU Temp Alert" Toggled="AlertSettingChanged_Toggled" />
+                            <NumberBox x:Name="HighCpuThresholdBox" Minimum="60" Maximum="105" SpinButtonPlacementMode="Compact"
+                                       ValueChanged="AlertThresholdChanged" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="6">
+                            <ToggleSwitch x:Name="HighGpuAlertToggle" Header="High GPU Temp Alert" Toggled="AlertSettingChanged_Toggled" />
+                            <NumberBox x:Name="HighGpuThresholdBox" Minimum="60" Maximum="100" SpinButtonPlacementMode="Compact"
+                                       ValueChanged="AlertThresholdChanged" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="6">
+                            <ToggleSwitch x:Name="HighBatteryTempAlertToggle" Header="High Battery Temp Alert" Toggled="AlertSettingChanged_Toggled" />
+                            <NumberBox x:Name="HighBatteryTempThresholdBox" Minimum="30" Maximum="60" SpinButtonPlacementMode="Compact"
+                                       ValueChanged="AlertThresholdChanged" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6">
+                            <ToggleSwitch x:Name="LowBatteryAlertToggle" Header="Low Battery Alert" Toggled="AlertSettingChanged_Toggled" />
+                            <NumberBox x:Name="LowBatteryThresholdBox" Minimum="5" Maximum="50" SpinButtonPlacementMode="Compact"
+                                       ValueChanged="AlertThresholdChanged" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <!-- Background Admin Service -->
             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"

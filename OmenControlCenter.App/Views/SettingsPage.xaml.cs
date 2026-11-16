@@ -84,6 +84,14 @@ public sealed partial class SettingsPage : Page
             MinimizeToTrayToggle.IsEnabled = p.ShowTrayIcon;
             TargetPathBox.Text = p.LightStudioTargetPath;
             HardlinkPathBox.Text = p.LightStudioHardlinkPath;
+            HighCpuAlertToggle.IsOn = p.HighCpuTempAlertEnabled;
+            HighCpuThresholdBox.Value = p.HighCpuTempThresholdC;
+            HighGpuAlertToggle.IsOn = p.HighGpuTempAlertEnabled;
+            HighGpuThresholdBox.Value = p.HighGpuTempThresholdC;
+            HighBatteryTempAlertToggle.IsOn = p.HighBatteryTempAlertEnabled;
+            HighBatteryTempThresholdBox.Value = p.HighBatteryTempThresholdC;
+            LowBatteryAlertToggle.IsOn = p.LowBatteryAlertEnabled;
+            LowBatteryThresholdBox.Value = p.LowBatteryThresholdPercent;
         }
         finally
         {
@@ -112,6 +120,17 @@ public sealed partial class SettingsPage : Page
         MinimizeToTrayDescText.Text = p.GetString("Settings_MinimizeToTrayDesc");
         StartOnStartupToggle.Header = p.GetString("Settings_StartOnStartup");
         StartOnStartupDescText.Text = p.GetString("Settings_StartOnStartupDesc");
+
+        AlertsHeaderText.Text = p.GetString("Settings_AlertsSection");
+        AlertsDescText.Text = p.GetString("Settings_AlertsDesc");
+        HighCpuAlertToggle.Header = p.GetString("Settings_HighCpuAlert");
+        HighCpuThresholdBox.Header = p.GetString("Settings_ThresholdC");
+        HighGpuAlertToggle.Header = p.GetString("Settings_HighGpuAlert");
+        HighGpuThresholdBox.Header = p.GetString("Settings_ThresholdC");
+        HighBatteryTempAlertToggle.Header = p.GetString("Settings_HighBatteryTempAlert");
+        HighBatteryTempThresholdBox.Header = p.GetString("Settings_ThresholdC");
+        LowBatteryAlertToggle.Header = p.GetString("Settings_LowBatteryAlert");
+        LowBatteryThresholdBox.Header = p.GetString("Settings_ThresholdPercent");
 
         ServiceHeaderText.Text = p.GetString("Settings_ServiceSection");
         ServiceDescText.Text = p.GetString("Settings_ServiceDesc");
@@ -229,6 +248,46 @@ public sealed partial class SettingsPage : Page
         }
 
         AppServiceLocator.Preferences.MinimizeToTrayOnExit = MinimizeToTrayToggle.IsOn;
+    }
+
+    private void AlertSettingChanged_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        var p = AppServiceLocator.Preferences;
+        p.HighCpuTempAlertEnabled = HighCpuAlertToggle.IsOn;
+        p.HighGpuTempAlertEnabled = HighGpuAlertToggle.IsOn;
+        p.HighBatteryTempAlertEnabled = HighBatteryTempAlertToggle.IsOn;
+        p.LowBatteryAlertEnabled = LowBatteryAlertToggle.IsOn;
+    }
+
+    private void AlertThresholdChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (_isInitializing || double.IsNaN(args.NewValue))
+        {
+            return;
+        }
+
+        var p = AppServiceLocator.Preferences;
+        if (ReferenceEquals(sender, HighCpuThresholdBox))
+        {
+            p.HighCpuTempThresholdC = args.NewValue;
+        }
+        else if (ReferenceEquals(sender, HighGpuThresholdBox))
+        {
+            p.HighGpuTempThresholdC = args.NewValue;
+        }
+        else if (ReferenceEquals(sender, HighBatteryTempThresholdBox))
+        {
+            p.HighBatteryTempThresholdC = args.NewValue;
+        }
+        else if (ReferenceEquals(sender, LowBatteryThresholdBox))
+        {
+            p.LowBatteryThresholdPercent = (int)Math.Round(args.NewValue);
+        }
     }
 
     private async Task RefreshStartupTaskStateAsync()

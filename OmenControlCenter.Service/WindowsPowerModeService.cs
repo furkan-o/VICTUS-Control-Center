@@ -12,6 +12,35 @@ public sealed class WindowsPowerModeService
     public static readonly Guid GuidPowerModeBalanced = Guid.Empty;
     public static readonly Guid GuidPowerModeBestPerformance = new("ded574b5-45a0-4f42-8737-46345c09c238");
 
+    private static readonly Guid GuidSubProcessor = new("54533251-82be-4824-96c1-47b60b740d00");
+    private static readonly Guid GuidPerfBoostMode = new("be337238-0d82-4146-a960-4f3749d470c7");
+    private static readonly Guid GuidProcThrottleMax = new("bc5038f7-23e0-4960-96da-33abaf5935ec");
+
+    [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
+    private static extern uint PowerGetActiveScheme(IntPtr userRootPowerKey, out IntPtr activePolicyGuid);
+
+    [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
+    private static extern uint PowerSetActiveScheme(IntPtr userRootPowerKey, ref Guid schemeGuid);
+
+    [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
+    private static extern uint PowerWriteACValueIndex(
+        IntPtr rootPowerKey,
+        ref Guid schemeGuid,
+        ref Guid subGroupOfPowerSettingsGuid,
+        ref Guid powerSettingGuid,
+        uint acValueIndex);
+
+    [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
+    private static extern uint PowerWriteDCValueIndex(
+        IntPtr rootPowerKey,
+        ref Guid schemeGuid,
+        ref Guid subGroupOfPowerSettingsGuid,
+        ref Guid powerSettingGuid,
+        uint dcValueIndex);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr hMem);
+
     [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
     private static extern uint PowerGetUserConfiguredACPowerMode(out Guid powerModeGuid);
 
@@ -75,6 +104,67 @@ public sealed class WindowsPowerModeService
         catch
         {
             return null;
+        }
+    }
+
+    public bool TryApplyCpuPowerTuning(CpuBoostMode boostMode, int maxCpuStateOnBatteryPercent, out string? error)
+    {
+        IntPtr schemePtr = IntPtr.Zero;
+        try
+        {
+            uint getStatus = PowerGetActiveScheme(IntPtr.Zero, out schemePtr);
+            if (getStatus != 0 || schemePtr == IntPtr.Zero)
+            {
+                error = $"PowerGetActiveScheme failed ({getStatus}).";
+                return false;
+            }
+
+            Guid scheme = Marshal.PtrToStructure<Guid>(schemePtr);
+            Guid subProc = GuidSubProcessor;
+
+            if (boostMode != CpuBoostMode.SystemDefault)
+            {
+                Guid boostGuid = GuidPerfBoostMode;
+                uint boostVal = (uint)Math.Clamp((int)boostMode, 0, 4);
+                uint acRes = PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref boostGuid, boostVal);
+                uint dcRes = PowerWriteDCValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref boostGuid, boostVal);
+                if (acRes != 0 || dcRes != 0)
+                {
+                    error = $"PowerWriteValueIndex(PERFBOOSTMODE) failed (AC={acRes}, DC={dcRes}).";
+                    return false;
+                }
+            }
+
+            Guid maxGuid = GuidProcThrottleMax;
+            uint maxBatteryVal = (uint)Math.Clamp(maxCpuStateOnBatteryPercent, 5, 100);
+            uint dcMaxRes = PowerWriteDCValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref maxGuid, maxBatteryVal);
+            if (dcMaxRes != 0)
+            {
+                error = $"PowerWriteDCValueIndex(PROCTHROTTLEMAX) failed ({dcMaxRes}).";
+                return false;
+            }
+
+            uint applyRes = PowerSetActiveScheme(IntPtr.Zero, ref scheme);
+            if (applyRes != 0)
+            {
+                error = $"PowerSetActiveScheme failed ({applyRes}).";
+                return false;
+            }
+
+            error = null;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = $"Failed to apply CPU power tuning: {ex.Message}";
+            return false;
+        }
+        finally
+        {
+            if (schemePtr != IntPtr.Zero)
+            {
+                LocalFree(schemePtr);
+            }
         }
     }
 }

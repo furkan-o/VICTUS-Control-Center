@@ -208,6 +208,14 @@ public sealed class IpcPipeServer : IDisposable
                     return new IpcResponse(ok, err);
                 }
 
+                case IpcConstants.CommandSetCpuPowerTuning:
+                {
+                    var req = DeserializePayload<SetCpuPowerTuningRequest>(request.PayloadJson);
+                    if (req is null) return new IpcResponse(false, "Invalid SetCpuPowerTuning payload.");
+                    var (ok, err) = _engine.SetCpuPowerTuning(req);
+                    return new IpcResponse(ok, err);
+                }
+
                 case IpcConstants.CommandResetToDefault:
                 {
                     string scope = UnwrapStringPayload(request.PayloadJson);

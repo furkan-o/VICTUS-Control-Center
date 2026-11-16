@@ -117,3 +117,16 @@ public enum BatteryCalibrationPhase
     Completed,
     Cancelled
 }
+
+/// <summary>
+/// Windows Power Plan Processor Performance Boost Mode (SUB_PROCESSOR / PERFBOOSTMODE).
+/// </summary>
+public enum CpuBoostMode
+{
+    SystemDefault = -1,
+    Disabled = 0,
+    Enabled = 1,
+    Aggressive = 2,
+    EfficientEnabled = 3,
+    EfficientAggressive = 4
+}
