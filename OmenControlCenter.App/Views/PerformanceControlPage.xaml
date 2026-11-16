@@ -556,6 +556,117 @@
                         </Border>
                     </StackPanel>
                 </Border>
+
+                <!-- CPU & Display Power Tuning Card -->
+                <Border Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="16">
+                        <Grid>
+                            <TextBlock
+                                x:Name="PowerTuningTitleText"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="CPU &amp; DISPLAY POWER TUNING" />
+                            <TextBlock
+                                x:Name="CurrentRefreshRateBadgeText"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                Text="" />
+                        </Grid>
+
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- CPU Boost Mode -->
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock
+                                    x:Name="CpuBoostModeLabelText"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="CPU Boost Mode" />
+                                <ComboBox
+                                    x:Name="CpuBoostModeCombo"
+                                    HorizontalAlignment="Stretch"
+                                    SelectionChanged="CpuBoostModeCombo_SelectionChanged">
+                                    <ComboBoxItem x:Name="BoostDefaultItem" Tag="-1" Content="System Default" />
+                                    <ComboBoxItem x:Name="BoostDisabledItem" Tag="0" Content="Disabled" />
+                                    <ComboBoxItem x:Name="BoostEnabledItem" Tag="1" Content="Enabled" />
+                                    <ComboBoxItem x:Name="BoostEfficientItem" Tag="3" Content="Efficient Enabled" />
+                                    <ComboBoxItem x:Name="BoostAggressiveItem" Tag="2" Content="Aggressive" />
+                                    <ComboBoxItem x:Name="BoostEffAggressiveItem" Tag="4" Content="Efficient Aggressive" />
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Max CPU State on Battery -->
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="MaxCpuBatteryLabelText"
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="Max CPU State on Battery" />
+                                    <TextBlock
+                                        x:Name="MaxCpuBatteryValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="13"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                        Text="100%" />
+                                </Grid>
+                                <Slider
+                                    x:Name="MaxCpuBatterySlider"
+                                    Minimum="50"
+                                    Maximum="100"
+                                    StepFrequency="5"
+                                    Value="100"
+                                    ValueChanged="MaxCpuBatterySlider_ValueChanged"
+                                    PointerCaptureLost="MaxCpuBatterySlider_Commit" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Auto Refresh Rate Switcher (AC vs Battery) -->
+                        <Border
+                            Padding="0,12,0,0"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="0,1,0,0">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <ToggleSwitch
+                                    x:Name="AutoRefreshRateToggle"
+                                    Grid.Column="0"
+                                    MinWidth="0"
+                                    OffContent="Auto Refresh Rate (AC vs. Battery)"
+                                    OnContent="Auto Refresh Rate (AC vs. Battery)"
+                                    Toggled="AutoRefreshRateToggle_Toggled" />
+
+                                <ComboBox
+                                    x:Name="AcRefreshRateCombo"
+                                    Grid.Column="1"
+                                    MinWidth="130"
+                                    Header="AC"
+                                    SelectionChanged="RefreshRateCombo_SelectionChanged" />
+
+                                <ComboBox
+                                    x:Name="BatteryRefreshRateCombo"
+                                    Grid.Column="2"
+                                    MinWidth="130"
+                                    Header="Battery"
+                                    SelectionChanged="RefreshRateCombo_SelectionChanged" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
 

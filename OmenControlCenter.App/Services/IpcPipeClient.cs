@@ -59,6 +59,9 @@ public sealed class IpcPipeClient
     public Task<(bool Success, string? Error)> SetFourZoneLightingAsync(SetFourZoneLightingRequest req, CancellationToken ct = default)
         => SendCommandAsync(IpcConstants.CommandSetFourZoneLighting, req, ct);
 
+    public Task<(bool Success, string? Error)> SetCpuPowerTuningAsync(SetCpuPowerTuningRequest req, CancellationToken ct = default)
+        => SendCommandAsync(IpcConstants.CommandSetCpuPowerTuning, req, ct);
+
     public Task<(bool Success, string? Error)> ResetToDefaultAsync(string scope, CancellationToken ct = default)
         => SendCommandAsync(IpcConstants.CommandResetToDefault, scope, ct);
 

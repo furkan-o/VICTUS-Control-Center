@@ -24,6 +24,8 @@ public sealed class PersistedServiceSettings
     public bool FourZoneEnabled { get; set; } = true;
     public int FourZoneBrightness { get; set; } = 100;
     public List<uint> FourZoneColors { get; set; } = [];
+    public CpuBoostMode CpuBoostMode { get; set; } = CpuBoostMode.SystemDefault;
+    public int MaxCpuStateOnBatteryPercent { get; set; } = 100;
     public GpuMuxMode? PendingMuxTarget { get; set; }
     public DateTime? PendingMuxChangedBootUtc { get; set; }
     public ChargeControlConfigDto? ChargeConfig { get; set; }

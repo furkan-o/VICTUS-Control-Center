@@ -24,6 +24,7 @@ public static class IpcConstants
     public const string CommandSetAdaptiveBatteryOptimizer = "SetAdaptiveBatteryOptimizer";
     public const string CommandRunChargeDiagnostics = "RunChargeDiagnostics";
     public const string CommandRunDebugCommand = "RunDebugCommand";
+    public const string CommandSetCpuPowerTuning = "SetCpuPowerTuning";
 }
 
 public sealed record DebugCommandRequest(string CommandLine);
@@ -95,7 +96,18 @@ public sealed class ServiceStateDto
     public bool FourZoneEnabled { get; set; }
     public int FourZoneBrightness { get; set; } = 100;
     public List<uint> FourZoneColors { get; set; } = [];
+    public CpuBoostMode CpuBoostMode { get; set; } = CpuBoostMode.SystemDefault;
+    public int MaxCpuStateOnBatteryPercent { get; set; } = 100;
     public string? LastWmiError { get; set; }
+}
+
+/// <summary>
+/// Request payload to configure Windows Processor Boost Mode and battery max CPU state.
+/// </summary>
+public sealed class SetCpuPowerTuningRequest
+{
+    public CpuBoostMode CpuBoostMode { get; set; } = CpuBoostMode.SystemDefault;
+    public int MaxCpuStateOnBatteryPercent { get; set; } = 100;
 }
 
 /// <summary>

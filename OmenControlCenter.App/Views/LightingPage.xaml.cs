@@ -80,6 +80,14 @@ public sealed partial class LightingPage : Page
         Zone3Label.Text = p.GetString("Lighting_Zone3");
         Zone4Label.Text = p.GetString("Lighting_Zone4");
         ApplyWmiButton.Content = p.GetString("Lighting_ApplyWmiBtn");
+        BacklightTimeoutTitleText.Text = p.GetString("Lighting_TimeoutTitle");
+        BacklightTimeoutDescText.Text = p.GetString("Lighting_TimeoutDesc");
+        TimeoutNeverItem.Content = p.GetString("Lighting_TimeoutNever");
+        Timeout15sItem.Content = p.GetString("Lighting_Timeout15s");
+        Timeout30sItem.Content = p.GetString("Lighting_Timeout30s");
+        Timeout60sItem.Content = p.GetString("Lighting_Timeout60s");
+        Timeout120sItem.Content = p.GetString("Lighting_Timeout120s");
+        Timeout300sItem.Content = p.GetString("Lighting_Timeout300s");
     }
 
     private async Task RefreshAllAsync()
@@ -135,6 +143,17 @@ public sealed partial class LightingPage : Page
                     UpdateZoneSwatches();
                 }
             }
+
+            int timeoutSec = prefs.KeyboardBacklightTimeoutSeconds;
+            BacklightTimeoutCombo.SelectedIndex = timeoutSec switch
+            {
+                15 => 1,
+                30 => 2,
+                60 => 3,
+                120 => 4,
+                300 => 5,
+                _ => 0
+            };
         }
         finally
         {
@@ -246,6 +265,20 @@ public sealed partial class LightingPage : Page
     private async void ApplyWmiButton_Click(object sender, RoutedEventArgs e)
     {
         await SendWmiFourZoneAsync();
+    }
+
+    private void BacklightTimeoutCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        if (BacklightTimeoutCombo.SelectedItem is ComboBoxItem { Tag: string tag } &&
+            int.TryParse(tag, out int seconds))
+        {
+            AppServiceLocator.Preferences.KeyboardBacklightTimeoutSeconds = seconds;
+        }
     }
 
     private async Task SendWmiFourZoneAsync()

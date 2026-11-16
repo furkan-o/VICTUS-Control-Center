@@ -190,6 +190,22 @@ public sealed partial class PerformanceControlPage : Page
             UpdatePowerCardVisuals();
             UpdateThermalControlVisuals();
             RedrawFanCurve();
+
+            int boostTag = (int)state.CpuBoostMode;
+            CpuBoostModeCombo.SelectedIndex = boostTag switch
+            {
+                0 => 1,
+                1 => 2,
+                3 => 3,
+                2 => 4,
+                4 => 5,
+                _ => 0
+            };
+
+            int maxCpu = Math.Clamp(state.MaxCpuStateOnBatteryPercent, 50, 100);
+            MaxCpuBatterySlider.Value = maxCpu;
+            MaxCpuBatteryValueText.Text = $"{maxCpu}%";
+            SyncRefreshRateControls();
         }
         finally
         {
@@ -1189,6 +1205,169 @@ public sealed partial class PerformanceControlPage : Page
         FooterCpuTempLabel.Text = MainWindow.Loc("Perf_FooterCpuTemp", "CPU Temp:");
         FooterGpuTempLabel.Text = MainWindow.Loc("Perf_FooterGpuTemp", "GPU Temp:");
         FooterCpuUtilLabel.Text = MainWindow.Loc("Perf_FooterCpuUtil", "CPU Utilization:");
+
+        PowerTuningTitleText.Text = MainWindow.Loc("Perf_PowerTuningTitle", "CPU & DISPLAY POWER TUNING");
+        CpuBoostModeLabelText.Text = MainWindow.Loc("Perf_CpuBoostMode", "CPU Boost Mode");
+        BoostDefaultItem.Content = MainWindow.Loc("Perf_BoostDefault", "System Default");
+        BoostDisabledItem.Content = MainWindow.Loc("Perf_BoostDisabled", "Disabled");
+        BoostEnabledItem.Content = MainWindow.Loc("Perf_BoostEnabled", "Enabled");
+        BoostEfficientItem.Content = MainWindow.Loc("Perf_BoostEfficient", "Efficient Enabled");
+        BoostAggressiveItem.Content = MainWindow.Loc("Perf_BoostAggressive", "Aggressive");
+        BoostEffAggressiveItem.Content = MainWindow.Loc("Perf_BoostEffAggressive", "Efficient Aggressive");
+        MaxCpuBatteryLabelText.Text = MainWindow.Loc("Perf_MaxCpuBattery", "Max CPU State on Battery");
+
+        string arrLabel = MainWindow.Loc("Perf_AutoRefreshRate", "Auto Refresh Rate (AC vs. Battery)");
+        AutoRefreshRateToggle.OnContent = arrLabel;
+        AutoRefreshRateToggle.OffContent = arrLabel;
+        AcRefreshRateCombo.Header = MainWindow.Loc("Perf_RefreshAcHeader", "AC");
+        BatteryRefreshRateCombo.Header = MainWindow.Loc("Perf_RefreshBatteryHeader", "Battery");
+        SyncRefreshRateControls();
+    }
+
+    private void SyncRefreshRateControls()
+    {
+        bool prevSuppress = _suppressUiEvents;
+        _suppressUiEvents = true;
+        try
+        {
+            var prefs = AppServiceLocator.Preferences;
+            AutoRefreshRateToggle.IsOn = prefs.AutoRefreshRateEnabled;
+
+            int currentHz = AppServiceLocator.DisplayRefreshRate.GetCurrentRefreshRateHz();
+            CurrentRefreshRateBadgeText.Text = currentHz > 0
+                ? string.Format(MainWindow.Loc("Perf_CurrentHzFormat", "Display: {0} Hz"), currentHz)
+                : string.Empty;
+
+            List<int> rates = AppServiceLocator.DisplayRefreshRate.GetSupportedRefreshRates();
+            if (AcRefreshRateCombo.Items.Count == 0)
+            {
+                AcRefreshRateCombo.Items.Add(new ComboBoxItem { Tag = 0, Content = MainWindow.Loc("Perf_RefreshAutoMax", "Auto (Max)") });
+                BatteryRefreshRateCombo.Items.Add(new ComboBoxItem { Tag = 0, Content = MainWindow.Loc("Perf_RefreshAutoMin", "Auto (Min)") });
+                foreach (int hz in rates)
+                {
+                    AcRefreshRateCombo.Items.Add(new ComboBoxItem { Tag = hz, Content = $"{hz} Hz" });
+                    BatteryRefreshRateCombo.Items.Add(new ComboBoxItem { Tag = hz, Content = $"{hz} Hz" });
+                }
+            }
+
+            SelectHzComboItem(AcRefreshRateCombo, prefs.AcRefreshRateHz);
+            SelectHzComboItem(BatteryRefreshRateCombo, prefs.BatteryRefreshRateHz);
+            AcRefreshRateCombo.IsEnabled = prefs.AutoRefreshRateEnabled;
+            BatteryRefreshRateCombo.IsEnabled = prefs.AutoRefreshRateEnabled;
+        }
+        finally
+        {
+            _suppressUiEvents = prevSuppress;
+        }
+    }
+
+    private static void SelectHzComboItem(ComboBox combo, int targetHz)
+    {
+        for (int i = 0; i < combo.Items.Count; i++)
+        {
+            if (combo.Items[i] is ComboBoxItem { Tag: int hz } && hz == targetHz)
+            {
+                combo.SelectedIndex = i;
+                return;
+            }
+        }
+        if (combo.Items.Count > 0)
+        {
+            combo.SelectedIndex = 0;
+        }
+    }
+
+    private async void CpuBoostModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        await SendCpuPowerTuningAsync();
+    }
+
+    private void MaxCpuBatterySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (MaxCpuBatteryValueText is not null)
+        {
+            MaxCpuBatteryValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+        }
+    }
+
+    private async void MaxCpuBatterySlider_Commit(object sender, PointerRoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        await SendCpuPowerTuningAsync();
+    }
+
+    private async Task SendCpuPowerTuningAsync()
+    {
+        CpuBoostMode boost = CpuBoostMode.SystemDefault;
+        if (CpuBoostModeCombo.SelectedItem is ComboBoxItem { Tag: string tag } &&
+            int.TryParse(tag, out int boostVal) &&
+            Enum.IsDefined(typeof(CpuBoostMode), boostVal))
+        {
+            boost = (CpuBoostMode)boostVal;
+        }
+
+        int maxBattery = Math.Clamp((int)Math.Round(MaxCpuBatterySlider.Value), 50, 100);
+        var (ok, err) = await AppServiceLocator.PipeClient.SetCpuPowerTuningAsync(new SetCpuPowerTuningRequest
+        {
+            CpuBoostMode = boost,
+            MaxCpuStateOnBatteryPercent = maxBattery
+        });
+
+        if (!ok && !string.IsNullOrWhiteSpace(err))
+        {
+            ServiceStatusBannerText.Text = err;
+        }
+    }
+
+    private void AutoRefreshRateToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        bool enabled = AutoRefreshRateToggle.IsOn;
+        AppServiceLocator.Preferences.AutoRefreshRateEnabled = enabled;
+        AcRefreshRateCombo.IsEnabled = enabled;
+        BatteryRefreshRateCombo.IsEnabled = enabled;
+        if (enabled)
+        {
+            AppServiceLocator.DisplayRefreshRate.EvaluateAndApply(force: true);
+        }
+        SyncRefreshRateControls();
+    }
+
+    private void RefreshRateCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        if (AcRefreshRateCombo.SelectedItem is ComboBoxItem { Tag: int acHz })
+        {
+            AppServiceLocator.Preferences.AcRefreshRateHz = acHz;
+        }
+
+        if (BatteryRefreshRateCombo.SelectedItem is ComboBoxItem { Tag: int batHz })
+        {
+            AppServiceLocator.Preferences.BatteryRefreshRateHz = batHz;
+        }
+
+        if (AppServiceLocator.Preferences.AutoRefreshRateEnabled)
+        {
+            AppServiceLocator.DisplayRefreshRate.EvaluateAndApply(force: true);
+            SyncRefreshRateControls();
+        }
     }
 
     private static FanCurveTableDto CloneCurveTable(FanCurveTableDto source) => new()

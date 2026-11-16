@@ -239,7 +239,7 @@
     <value>Fanlar</value>
   </data>
   <data name="Vitals_ClickConfigurePerf" xml:space="preserve">
-    <value>Performans Kontrolünü yapılandırmak için tıklayın →</value>
+    <value>Performans Kontrolünü yapılandırmak için tıklayın</value>
   </data>
   <data name="Vitals_ServiceChecking" xml:space="preserve">
     <value>Donanım servisi: kontrol ediliyor...</value>
@@ -515,7 +515,7 @@
     <value>Donanım yetenekleri yükleniyor...</value>
   </data>
   <data name="Graphics_RebootNote" xml:space="preserve">
-    <value>Not: Victus 16-r0xxx modelinde MUX durumunu değiştirmek ekran denetleyicisini yeniden bağlamak için Windows'un yeniden başlatılmasını gerektirir.</value>
+    <value>Not: Victus modelinde MUX durumunu değiştirmek ekran denetleyicisini yeniden bağlamak için Windows'un yeniden başlatılmasını gerektirir.</value>
   </data>
   <data name="Graphics_NoAdapters" xml:space="preserve">
     <value>Donanım servisi tarafından GPU adı bildirilmedi.</value>
@@ -560,7 +560,7 @@
     <value>OMENLighting VHF sürücüsü ile Windows Dinamik Aydınlatma'yı yerel olarak kullanın veya doğrudan BIOS WMI 4-Bölge kontrole geçin.</value>
   </data>
   <data name="Lighting_WdlStatusTitle" xml:space="preserve">
-    <value>Windows Dinamik Aydınlatma (LampArray)</value>
+    <value>Windows Dinamik Aydınlatma</value>
   </data>
   <data name="Lighting_WdlEnabled" xml:space="preserve">
     <value>Dinamik Aydınlatma Etkin</value>
@@ -602,7 +602,7 @@
     <value>LampArray'e Renk Gönder</value>
   </data>
   <data name="Lighting_FallbackTitle" xml:space="preserve">
-    <value>Doğrudan BIOS WMI 4-Bölge Yedek Kontrol (hpqBIntM 0x20009)</value>
+    <value>Doğrudan BIOS WMI 4-Bölge Yedek Kontrol</value>
   </data>
   <data name="Lighting_FallbackNote" xml:space="preserve">
     <value>Windows Dinamik Aydınlatma kapalıyken kullanılır. Klavye bölgelerini yönetici servisi üzerinden doğrudan kontrol eder.</value>
@@ -635,7 +635,7 @@
     <value>Hızlı Önayarlar</value>
   </data>
   <data name="Lighting_PresetRed" xml:space="preserve">
-    <value>VICTUS Kızıl</value>
+    <value>OMEN Kızıl</value>
   </data>
   <data name="Lighting_PresetCyan" xml:space="preserve">
     <value>Siber Camgöbeği</value>
@@ -653,7 +653,7 @@
     <value>OMENLighting sürücüsü kurulamadı.</value>
   </data>
   <data name="Lighting_LampArraySuccess" xml:space="preserve">
-    <value>Renkler Windows Dinamik Aydınlatma (LampArray) üzerinden gönderildi.</value>
+    <value>Renkler Windows Dinamik Aydınlatma üzerinden gönderildi.</value>
   </data>
   <data name="Lighting_LampArrayFail" xml:space="preserve">
     <value>LampArray güncellemesi başarısız oldu.</value>
@@ -887,7 +887,7 @@
     <value>Windows Arka Plan Servisi ve Durumu</value>
   </data>
   <data name="Charge_SvcDesc" xml:space="preserve">
-    <value>HP BIOS WMI (0x2B / 0x07) komutları OmenControlCenterService (LocalSystem) içinde çalışır. Servis durumunu ve eski servis çakışmalarını buradan yönetin.</value>
+    <value>HP BIOS WMI komutları OmenControlCenterService (LocalSystem) içinde çalışır. Servis durumunu ve eski servis çakışmalarını buradan yönetin.</value>
   </data>
   <data name="Charge_SvcCheckBtn" xml:space="preserve">
     <value>Durumu Kontrol Et</value>
@@ -947,7 +947,7 @@
     <value>Hata Ayıklama ve WMI Tanılama Terminali</value>
   </data>
   <data name="Charge_TermDesc" xml:space="preserve">
-    <value>Canlı BIOS GBCC (0x2B), GBTI (0x07), HP_BIOSSetting (ABO), servis durumu ve test komutlarını çalıştırın.</value>
+    <value>Canlı BIOS GBCC, GBTI, HP_BIOSSetting, servis durumu ve test komutlarını çalıştırın.</value>
   </data>
   <data name="Charge_TermCopyBtn" xml:space="preserve">
     <value>Günlüğü Kopyala</value>
@@ -1136,7 +1136,7 @@
     <value>Kaynak: --</value>
   </data>
   <data name="Vitals_CpuCoresEmpty" xml:space="preserve">
-    <value>Çekirdek bazlı DTS okumaları için PawnIO sürücüsü (veya HWiNFO64 Paylaşımlı Bellek) gerekir.</value>
+    <value>Çekirdek bazlı DTS okumaları için PawnIO sürücüsü gerekir.</value>
   </data>
   <data name="Vitals_CorePrefix" xml:space="preserve">
     <value>Çekirdek #</value>
