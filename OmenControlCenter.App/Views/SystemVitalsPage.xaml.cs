@@ -422,7 +422,10 @@ public sealed partial class SystemVitalsPage : Page
     private void ApplyLocalization()
     {
         PageTitleText.Text = MainWindow.Loc("Nav_SystemVitals", "System Vitals");
-        DeviceSubtitleText.Text = MainWindow.Loc("Vitals_DeviceSubtitle", "VICTUS by HP Gaming Laptop • 8BBE");
+        string localModel = MainWindow.ReadLocalBiosIdentity().SystemModel;
+        DeviceSubtitleText.Text = !string.IsNullOrWhiteSpace(localModel)
+            ? localModel
+            : MainWindow.Loc("Vitals_DeviceSubtitle", "VICTUS by HP Gaming Laptop");
 
         QuickEcoButton.Content = MainWindow.Loc("Mode_Eco_Upper", "ECO");
         QuickBalancedButton.Content = MainWindow.Loc("Mode_Balanced_Upper", "BALANCED");

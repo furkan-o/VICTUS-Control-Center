@@ -290,7 +290,10 @@ public sealed partial class MainWindow : Window
         BrandTitleText.Text = Loc("App_BrandPrimary", "VICTUS");
         if (!_hasConnectedHardwareModel)
         {
-            DeviceSubtitleText.Text = Loc("App_BrandSubtitle", "Control Center");
+            var (localSku, _) = ReadLocalBiosIdentity();
+            DeviceSubtitleText.Text = !string.IsNullOrWhiteSpace(localSku)
+                ? localSku
+                : Loc("App_BrandSubtitle", "Control Center");
         }
 
         _trayIcon.SetVisible(AppServiceLocator.Preferences.ShowTrayIcon, appTitle);
@@ -445,12 +448,24 @@ public sealed partial class MainWindow : Window
             HardwareCapabilitiesDto? caps = await AppServiceLocator.PipeClient.GetCapabilitiesAsync();
             bool connected = AppServiceLocator.PipeClient.IsConnected || caps is not null;
             UpdateServiceBadgeVisual(connected);
-            if (caps is not null && !string.IsNullOrWhiteSpace(caps.ModelName))
+            if (caps is not null)
             {
-                _hasConnectedHardwareModel = true;
-                DeviceSubtitleText.Text = string.IsNullOrWhiteSpace(caps.SystemId)
-                    ? caps.ModelName
-                    : $"{caps.ModelName} ({caps.SystemId})";
+                string sku = !string.IsNullOrWhiteSpace(caps.SystemSku)
+                    ? caps.SystemSku
+                    : ReadLocalBiosIdentity().SystemSku;
+
+                if (!string.IsNullOrWhiteSpace(sku))
+                {
+                    _hasConnectedHardwareModel = true;
+                    DeviceSubtitleText.Text = sku;
+                }
+                else if (!string.IsNullOrWhiteSpace(caps.ModelName))
+                {
+                    _hasConnectedHardwareModel = true;
+                    DeviceSubtitleText.Text = string.IsNullOrWhiteSpace(caps.SystemId)
+                        ? caps.ModelName
+                        : $"{caps.ModelName} ({caps.SystemId})";
+                }
             }
         }
         catch
@@ -493,5 +508,25 @@ public sealed partial class MainWindow : Window
             // Fall back to default literal when resource lookup is unavailable.
         }
         return fallback;
+    }
+
+    internal static (string SystemSku, string SystemModel) ReadLocalBiosIdentity()
+    {
+        try
+        {
+            using Microsoft.Win32.RegistryKey? biosKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
+            if (biosKey is not null)
+            {
+                string sku = (biosKey.GetValue("SystemSKU")?.ToString() ?? string.Empty).Trim();
+                string model = (biosKey.GetValue("SystemProductName")?.ToString() ?? string.Empty).Trim();
+                return (sku, model);
+            }
+        }
+        catch
+        {
+            // Ignore registry access errors in restricted environments.
+        }
+
+        return (string.Empty, string.Empty);
     }
 }

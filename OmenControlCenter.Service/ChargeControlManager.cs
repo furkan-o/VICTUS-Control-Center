@@ -1581,7 +1581,7 @@ public sealed class ChargeControlManager : IDisposable
         var items = report.Items;
 
         // 1. Machine Identity (Vendor / Model / Board / BIOS)
-        var (sysId, modelName, _, _) = BiosWmiClient.ReadSmbiosHardwareInfo();
+        var (sysId, modelName, _, _, _) = BiosWmiClient.ReadSmbiosHardwareInfo();
         string biosVersion = ReadBiosVersionString();
         items.Add(new ChargeDiagnosticItemDto
         {

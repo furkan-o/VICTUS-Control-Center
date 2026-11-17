@@ -207,6 +207,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
             return new HardwareCapabilitiesDto
             {
                 SystemId = _capabilities.SystemId,
+                SystemSku = _capabilities.SystemSku,
+                SystemModel = _capabilities.SystemModel,
                 ModelName = _capabilities.ModelName,
                 CpuName = _capabilities.CpuName,
                 GpuNames = [.. _capabilities.GpuNames],
@@ -351,6 +353,23 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 _bios.SetFanMode(_settings.PowerMode, _capabilities.ThermalPolicyVersion);
             }
         }
+
+        EnsureDiscreteGraphicsForIrBypass();
+    }
+
+    private void EnsureDiscreteGraphicsForIrBypass()
+    {
+        if (!_settings.BypassIrSensor)
+        {
+            return;
+        }
+
+        if (_latestMuxMode == GpuMuxMode.Discrete || _settings.PendingMuxTarget == GpuMuxMode.Discrete)
+        {
+            return;
+        }
+
+        SetGraphicsModeInternal(GpuMuxMode.Discrete, out _);
     }
 
     public (bool Success, string? Error) SetThermalControl(SetThermalControlRequest req)
@@ -392,29 +411,46 @@ public sealed class ThermalAndPowerEngine : IDisposable
     {
         lock (_stateLock)
         {
-            bool ok = _bios.SetGraphicsMode(req.Mode, _capabilities.GpuSwitchNeedsReboot);
-            if (!ok)
+            if (_settings.BypassIrSensor && req.Mode != GpuMuxMode.Discrete)
             {
-                return (false, _bios.LastWmiError ?? "Failed to set GPU MUX mode via BIOS WMI.");
+                return (false, "IR Sensor Bypass is active: graphics mode is forced to Discrete.");
             }
 
-            if (_capabilities.GpuSwitchNeedsReboot)
+            if (!SetGraphicsModeInternal(req.Mode, out string? error))
             {
-                _pendingRebootForMux = true;
-                _settings.PendingMuxTarget = req.Mode;
-                _settings.PendingMuxChangedBootUtc = GetCurrentBootUtc();
-            }
-            else
-            {
-                _latestMuxMode = req.Mode;
-                _pendingRebootForMux = false;
-                _settings.PendingMuxTarget = null;
-                _settings.PendingMuxChangedBootUtc = null;
+                return (false, error);
             }
 
             _settingsStore.Save(_settings);
             return (true, null);
         }
+    }
+
+    private bool SetGraphicsModeInternal(GpuMuxMode mode, out string? error)
+    {
+        bool ok = _bios.SetGraphicsMode(mode, _capabilities.GpuSwitchNeedsReboot);
+        if (!ok)
+        {
+            error = _bios.LastWmiError ?? "Failed to set GPU MUX mode via BIOS WMI.";
+            return false;
+        }
+
+        if (_capabilities.GpuSwitchNeedsReboot)
+        {
+            _pendingRebootForMux = true;
+            _settings.PendingMuxTarget = mode;
+            _settings.PendingMuxChangedBootUtc = GetCurrentBootUtc();
+        }
+        else
+        {
+            _latestMuxMode = mode;
+            _pendingRebootForMux = false;
+            _settings.PendingMuxTarget = null;
+            _settings.PendingMuxChangedBootUtc = null;
+        }
+
+        error = null;
+        return true;
     }
 
     public (bool Success, string? Error) SetFourZoneLighting(SetFourZoneLightingRequest req)
@@ -489,7 +525,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
             if (resetGraphics)
             {
-                var (gfxOk, gfxErr) = SetGraphicsMode(new SetGraphicsModeRequest { Mode = GpuMuxMode.Hybrid });
+                GpuMuxMode targetMux = _settings.BypassIrSensor ? GpuMuxMode.Discrete : GpuMuxMode.Hybrid;
+                var (gfxOk, gfxErr) = SetGraphicsMode(new SetGraphicsModeRequest { Mode = targetMux });
                 ok &= gfxOk;
                 if (!gfxOk) error ??= gfxErr;
             }
@@ -529,7 +566,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             LoadProfileData();
             _settings = _settingsStore.Load();
 
-            var (systemId, modelName, cpuName, gpuNames) = BiosWmiClient.ReadSmbiosHardwareInfo();
+            var (systemId, modelName, systemSku, cpuName, gpuNames) = BiosWmiClient.ReadSmbiosHardwareInfo();
             (DeviceEntry Device, DeviceProductEntry Product)? matchedDevice = !string.IsNullOrWhiteSpace(systemId)
                 ? OmenDataLoader.FindDeviceBySsid(systemId)
                 : null;
@@ -591,6 +628,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
             _capabilities = new HardwareCapabilitiesDto
             {
                 SystemId = systemId,
+                SystemSku = systemSku,
+                SystemModel = modelName,
                 ModelName = matchedDevice?.Device.DisplayName ?? (string.IsNullOrWhiteSpace(modelName) ? "OMEN / Victus Laptop" : modelName),
                 CpuName = cpuName,
                 GpuNames = gpuNames,
@@ -614,6 +653,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             // Restore persisted mode/thermal/lighting state at service startup.
             ApplyPowerModeInternal(_settings.PowerMode, out _);
             ApplyThermalControlInternal(out _);
+            EnsureDiscreteGraphicsForIrBypass();
             if (_settings.CpuBoostMode != CpuBoostMode.SystemDefault || _settings.MaxCpuStateOnBatteryPercent < 100)
             {
                 _winPower.TryApplyCpuPowerTuning(_settings.CpuBoostMode, _settings.MaxCpuStateOnBatteryPercent, out _);

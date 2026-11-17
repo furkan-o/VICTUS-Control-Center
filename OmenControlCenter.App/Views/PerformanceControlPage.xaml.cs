@@ -353,6 +353,31 @@ public sealed partial class PerformanceControlPage : Page
         {
             await SendThermalControlAsync();
         }
+
+        if (success && _bypassIrSensor)
+        {
+            ServiceStateDto? updated = await AppServiceLocator.PipeClient.GetStateAsync();
+            if (updated?.PendingRebootForMux == true && XamlRoot is not null)
+            {
+                ContentDialog dialog = new()
+                {
+                    XamlRoot = XamlRoot,
+                    Title = MainWindow.Loc("Graphics_RestartDialogTitle", "Restart Required"),
+                    Content = MainWindow.Loc(
+                        "Perf_IrBypassDiscreteRebootBody",
+                        "IR Sensor Bypass enforces Discrete Graphics to avoid Hybrid MUX issues on the embedded controller. Your PC must restart for the graphics switch to take effect. Restart now?"),
+                    PrimaryButtonText = MainWindow.Loc("Graphics_RestartNow", "Restart Now"),
+                    CloseButtonText = MainWindow.Loc("Graphics_RestartLater", "Restart Later"),
+                    DefaultButton = ContentDialogButton.Close
+                };
+
+                ContentDialogResult res = await dialog.ShowAsync();
+                if (res == ContentDialogResult.Primary)
+                {
+                    await AppServiceLocator.PipeClient.RebootSystemAsync();
+                }
+            }
+        }
     }
 
     private async void AutoPolicyToggle_Toggled(object sender, RoutedEventArgs e)

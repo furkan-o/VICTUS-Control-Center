@@ -47,6 +47,8 @@ public sealed record IpcResponse(bool Success, string? Error = null, string? Pay
 public sealed class HardwareCapabilitiesDto
 {
     public string SystemId { get; set; } = string.Empty;
+    public string SystemSku { get; set; } = string.Empty;
+    public string SystemModel { get; set; } = string.Empty;
     public string ModelName { get; set; } = string.Empty;
     public string CpuName { get; set; } = string.Empty;
     public List<string> GpuNames { get; set; } = [];

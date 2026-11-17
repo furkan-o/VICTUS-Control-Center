@@ -15,6 +15,7 @@ public sealed partial class GraphicsSwitcherPage : Page
     private GpuMuxMode _currentMode = GpuMuxMode.Hybrid;
     private bool _needsReboot = true;
     private bool _pendingReboot;
+    private bool _bypassIrSensor;
 
     public GraphicsSwitcherPage()
     {
@@ -68,10 +69,21 @@ public sealed partial class GraphicsSwitcherPage : Page
         {
             _currentMode = state.CurrentGpuMuxMode;
             _pendingReboot = state.PendingRebootForMux;
+            _bypassIrSensor = state.BypassIrSensor;
 
             if (_pendingReboot)
             {
                 ShowPendingRebootBanner();
+            }
+            else if (_bypassIrSensor)
+            {
+                StatusInfoBar.Severity = InfoBarSeverity.Informational;
+                StatusInfoBar.Title = MainWindow.Loc("Graphics_IrBypassLockedTitle", "Discrete Graphics Enforced");
+                StatusInfoBar.Message = MainWindow.Loc(
+                    "Graphics_IrBypassLockedMsg",
+                    "IR Sensor Bypass is active, so graphics mode is locked to Discrete to avoid Hybrid MUX bugs on the embedded controller.");
+                RestartNowBannerButton.Visibility = Visibility.Collapsed;
+                StatusInfoBar.IsOpen = true;
             }
             else if (!string.IsNullOrWhiteSpace(state.LastWmiError))
             {
@@ -255,6 +267,13 @@ public sealed partial class GraphicsSwitcherPage : Page
         HybridActiveBadge.Visibility = isHybrid ? Visibility.Visible : Visibility.Collapsed;
         DiscreteActiveBadge.Visibility = isDiscrete ? Visibility.Visible : Visibility.Collapsed;
         OptimusActiveBadge.Visibility = isOptimus ? Visibility.Visible : Visibility.Collapsed;
+
+        bool allowNonDiscrete = !_bypassIrSensor;
+        HybridModeCard.IsEnabled = allowNonDiscrete;
+        HybridModeCard.Opacity = allowNonDiscrete ? 1.0 : 0.55;
+        OptimusModeCard.IsEnabled = allowNonDiscrete;
+        OptimusModeCard.Opacity = allowNonDiscrete ? 1.0 : 0.55;
+        ResetDefaultButton.IsEnabled = allowNonDiscrete;
     }
 
     private void ApplyLocalization()

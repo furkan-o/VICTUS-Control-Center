@@ -638,10 +638,11 @@ public sealed class BiosWmiClient
         return modes;
     }
 
-    public static (string SystemId, string ModelName, string CpuName, List<string> GpuNames) ReadSmbiosHardwareInfo()
+    public static (string SystemId, string ModelName, string SystemSku, string CpuName, List<string> GpuNames) ReadSmbiosHardwareInfo()
     {
         string systemId = string.Empty;
         string modelName = string.Empty;
+        string systemSku = string.Empty;
         string cpuName = string.Empty;
         var gpuNames = new List<string>();
 
@@ -661,16 +662,44 @@ public sealed class BiosWmiClient
 
         try
         {
-            using var csSearcher = new ManagementObjectSearcher(@"root\cimv2", "SELECT Model FROM Win32_ComputerSystem");
+            using var csSearcher = new ManagementObjectSearcher(@"root\cimv2", "SELECT Model, SystemSKUNumber FROM Win32_ComputerSystem");
             foreach (ManagementObject obj in csSearcher.Get())
             {
                 modelName = (obj["Model"]?.ToString() ?? string.Empty).Trim();
-                if (!string.IsNullOrEmpty(modelName)) break;
+                systemSku = (obj["SystemSKUNumber"]?.ToString() ?? string.Empty).Trim();
+                if (!string.IsNullOrEmpty(modelName) || !string.IsNullOrEmpty(systemSku)) break;
             }
         }
         catch
         {
             // Ignore SMBIOS read errors.
+        }
+
+        if (string.IsNullOrEmpty(modelName) || string.IsNullOrEmpty(systemSku) || string.IsNullOrEmpty(systemId))
+        {
+            try
+            {
+                using Microsoft.Win32.RegistryKey? biosKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
+                if (biosKey is not null)
+                {
+                    if (string.IsNullOrEmpty(modelName))
+                    {
+                        modelName = (biosKey.GetValue("SystemProductName")?.ToString() ?? string.Empty).Trim();
+                    }
+                    if (string.IsNullOrEmpty(systemSku))
+                    {
+                        systemSku = (biosKey.GetValue("SystemSKU")?.ToString() ?? string.Empty).Trim();
+                    }
+                    if (string.IsNullOrEmpty(systemId))
+                    {
+                        systemId = (biosKey.GetValue("BaseBoardProduct")?.ToString() ?? string.Empty).Trim();
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore registry fallback errors.
+            }
         }
 
         try
@@ -704,6 +733,6 @@ public sealed class BiosWmiClient
             // Ignore SMBIOS read errors.
         }
 
-        return (systemId, modelName, cpuName, gpuNames);
+        return (systemId, modelName, systemSku, cpuName, gpuNames);
     }
 }

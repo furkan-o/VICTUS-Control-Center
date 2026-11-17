@@ -675,6 +675,9 @@ public sealed class AppPreferencesService
         ["Graphics_RestartFailed"] = "Restart Failed",
         ["Graphics_RestartPendingTitle"] = "Restart Pending",
         ["Graphics_RestartPendingMsg"] = "A system restart is required to apply the selected MUX graphics mode.",
+        ["Graphics_IrBypassLockedTitle"] = "Discrete Graphics Enforced",
+        ["Graphics_IrBypassLockedMsg"] = "IR Sensor Bypass is active, so graphics mode is locked to Discrete to avoid Hybrid MUX bugs on the embedded controller.",
+        ["Perf_IrBypassDiscreteRebootBody"] = "IR Sensor Bypass enforces Discrete Graphics to avoid Hybrid MUX issues on the embedded controller. Your PC must restart for the graphics switch to take effect. Restart now?",
 
         ["Lighting_Title"] = "Keyboard Lighting",
         ["Lighting_Subtitle"] = "Use Windows Dynamic Lighting natively with the lighting driver, or control your 4-zone keyboard directly.",
@@ -1143,6 +1146,9 @@ public sealed class AppPreferencesService
         ["Graphics_RestartFailed"] = "Yeniden Başlatma Başarısız",
         ["Graphics_RestartPendingTitle"] = "Yeniden Başlatma Bekleniyor",
         ["Graphics_RestartPendingMsg"] = "Seçilen MUX grafik modunu uygulamak için sistemin yeniden başlatılması gerekiyor.",
+        ["Graphics_IrBypassLockedTitle"] = "Ayrık (Discrete) Grafik Zorunlu",
+        ["Graphics_IrBypassLockedMsg"] = "IR Sensör Bypass etkin olduğu için gömülü denetleyicideki Hybrid grafik geçiş hatalarını önlemek amacıyla grafik modu Ayrık (Discrete) olarak kilitlendi.",
+        ["Perf_IrBypassDiscreteRebootBody"] = "IR Sensör Bypass, gömülü denetleyicideki Hybrid grafik geçiş hatalarını önlemek için Ayrık (Discrete) grafik modunu zorunlu kılar. Değişikliğin geçerli olması için bilgisayarın yeniden başlatılması gerekiyor. Şimdi yeniden başlatılsın mı?",
 
         ["Lighting_Title"] = "Klavye Aydınlatması",
         ["Lighting_Subtitle"] = "Aydınlatma sürücüsü ile Windows Dinamik Aydınlatma'yı yerel olarak kullanın veya 4 bölgeli klavyenizi doğrudan kontrol edin.",
