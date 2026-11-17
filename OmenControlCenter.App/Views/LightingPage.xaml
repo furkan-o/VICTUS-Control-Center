@@ -122,7 +122,7 @@
                         <StackPanel Grid.Column="1" Spacing="8">
                             <TextBlock x:Name="PresetsLabel" FontWeight="SemiBold" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="PresetRedButton" Content="VICTUS Crimson" Style="{StaticResource OmenSegmentButtonStyle}" Click="PresetOmenRed_Click" />
+                                <Button x:Name="PresetRedButton" Content="OMEN Red" Style="{StaticResource OmenSegmentButtonStyle}" Click="PresetOmenRed_Click" />
                                 <Button x:Name="PresetCyanButton" Content="Cyber Cyan" Style="{StaticResource OmenSegmentButtonStyle}" Click="PresetCyan_Click" />
                                 <Button x:Name="PresetSunsetButton" Content="Sunset" Style="{StaticResource OmenSegmentButtonStyle}" Click="PresetSunset_Click" />
                                 <Button x:Name="PresetWhiteButton" Content="White" Style="{StaticResource OmenSegmentButtonStyle}" Click="PresetWhite_Click" />
