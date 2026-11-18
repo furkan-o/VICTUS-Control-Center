@@ -1,0 +1,821 @@
+﻿<Page
+    x:Class="VictusControlCenter.App.Views.SystemVitalsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <ScrollViewer x:Name="VitalsScrollViewer" VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="28,24,28,28" Spacing="20">
+
+            <!-- Header & Quick Controls -->
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock
+                        x:Name="PageTitleText"
+                        Style="{StaticResource OmenSectionTitleStyle}"
+                        Text="System Vitals" />
+                    <TextBlock
+                        x:Name="DeviceSubtitleText"
+                        FontSize="13"
+                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                        Text="VICTUS by HP Gaming Laptop" />
+                </StackPanel>
+
+                <!-- Quick Mode Switcher -->
+                <Border
+                    Grid.Column="1"
+                    Padding="4"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource OmenCardBackgroundBrush}"
+                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button
+                            x:Name="QuickEcoButton"
+                            Click="QuickModeButton_Click"
+                            Content="ECO"
+                            Style="{StaticResource OmenSegmentButtonStyle}"
+                            Tag="Eco" />
+                        <Button
+                            x:Name="QuickBalancedButton"
+                            Click="QuickModeButton_Click"
+                            Content="BALANCED"
+                            Style="{StaticResource OmenSegmentButtonStyle}"
+                            Tag="Balanced" />
+                        <Button
+                            x:Name="QuickPerformanceButton"
+                            Click="QuickModeButton_Click"
+                            Content="PERFORMANCE"
+                            Style="{StaticResource OmenSegmentButtonStyle}"
+                            Tag="Performance" />
+                    </StackPanel>
+                </Border>
+
+                <!-- °C / °F Toggle -->
+                <Border
+                    Grid.Column="2"
+                    Padding="4"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource OmenCardBackgroundBrush}"
+                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button
+                            x:Name="CelsiusButton"
+                            Click="TempUnitButton_Click"
+                            Content="°C"
+                            Style="{StaticResource OmenSegmentButtonStyle}"
+                            Tag="C" />
+                        <Button
+                            x:Name="FahrenheitButton"
+                            Click="TempUnitButton_Click"
+                            Content="°F"
+                            Style="{StaticResource OmenSegmentButtonStyle}"
+                            Tag="F" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Top Row: 4 Metric Cards -->
+            <Grid ColumnSpacing="16" RowSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 1. GPU Card (Click for dGPU + iGPU details) -->
+                <Border
+                    x:Name="GpuMetricCard"
+                    Grid.Column="0"
+                    PointerPressed="GpuMetricCard_PointerPressed"
+                    Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="12">
+                        <Grid>
+                            <TextBlock
+                                x:Name="GpuCardTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="GPU" />
+                            <Border
+                                HorizontalAlignment="Right"
+                                Padding="8,2"
+                                Background="{ThemeResource OmenControlSurfaceBrush}"
+                                CornerRadius="4">
+                                <TextBlock
+                                    x:Name="GpuStateBadgeText"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                    Text="ACTIVE" />
+                            </Border>
+                        </Grid>
+
+                        <StackPanel Spacing="2">
+                            <TextBlock
+                                x:Name="GpuNameText"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                Text="NVIDIA GeForce RTX"
+                                TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,6,0,0">
+                                <StackPanel>
+                                    <TextBlock
+                                        x:Name="GpuTempLabel"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenMutedTextBrush}"
+                                        Text="TEMP" />
+                                    <TextBlock
+                                        x:Name="GpuTempText"
+                                        FontSize="24"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenStatusNormalBrush}"
+                                        Text="--°C" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock
+                                        x:Name="GpuLoadLabel"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenMutedTextBrush}"
+                                        Text="UTILIZATION" />
+                                    <TextBlock
+                                        x:Name="GpuUsageText"
+                                        FontSize="24"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="0%" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <ProgressBar
+                            x:Name="GpuUsageBar"
+                            Height="6"
+                            CornerRadius="3"
+                            Background="{ThemeResource OmenTrackBackgroundBrush}"
+                            Foreground="{ThemeResource OmenUsageGradientBrush}"
+                            Maximum="100"
+                            Value="0" />
+
+                        <TextBlock
+                            x:Name="IgpuSummaryText"
+                            FontSize="12"
+                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                            Text="iGPU: Intel Iris Xe (0%) · --°C"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            x:Name="GpuClickHintText"
+                            FontSize="11"
+                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                            Text="Click box for iGPU &amp; dGPU details ▾" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. CPU Circular Ring Card (Click for per-core temps) -->
+                <Border
+                    x:Name="CpuMetricCard"
+                    Grid.Column="1"
+                    PointerPressed="CpuMetricCard_PointerPressed"
+                    Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="10">
+                        <Grid>
+                            <TextBlock
+                                x:Name="CpuCardTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="CPU" />
+                            <TextBlock
+                                x:Name="CpuCoresHintText"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Foreground="{ThemeResource OmenMutedTextBrush}"
+                                Text="Cores ▾" />
+                        </Grid>
+
+                        <Grid Width="116" Height="116" HorizontalAlignment="Center">
+                            <Ellipse
+                                Stroke="{ThemeResource OmenTrackBackgroundBrush}"
+                                StrokeThickness="10" />
+                            <Canvas x:Name="CpuRingCanvas" Width="116" Height="116" />
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock
+                                    x:Name="CpuUsageText"
+                                    HorizontalAlignment="Center"
+                                    FontSize="22"
+                                    FontWeight="Bold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="0%" />
+                                <TextBlock
+                                    x:Name="CpuTempText"
+                                    HorizontalAlignment="Center"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenStatusNormalBrush}"
+                                    Text="--°C" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock
+                            x:Name="CpuNameText"
+                            HorizontalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                            Text="Intel Core"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. RAM Circular Ring Card -->
+                <Border Grid.Column="2" Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock
+                            x:Name="RamCardTitle"
+                            Style="{StaticResource OmenCardTitleStyle}"
+                            Text="MEMORY (RAM)" />
+
+                        <Grid Width="116" Height="116" HorizontalAlignment="Center">
+                            <Ellipse
+                                Stroke="{ThemeResource OmenTrackBackgroundBrush}"
+                                StrokeThickness="10" />
+                            <Canvas x:Name="RamRingCanvas" Width="116" Height="116" />
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock
+                                    x:Name="RamUsageText"
+                                    HorizontalAlignment="Center"
+                                    FontSize="22"
+                                    FontWeight="Bold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="0%" />
+                                <TextBlock
+                                    x:Name="RamRatioText"
+                                    HorizontalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                    Text="0 / 0 GB" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock
+                            x:Name="RamFooterText"
+                            HorizontalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                            Text="System Memory" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Storage Bars Card -->
+                <Border Grid.Column="3" Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock
+                            x:Name="StorageCardTitle"
+                            Style="{StaticResource OmenCardTitleStyle}"
+                            Text="STORAGE" />
+
+                        <ItemsControl x:Name="DrivesItemsControl">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,10" Spacing="4">
+                                        <Grid>
+                                            <TextBlock
+                                                FontSize="13"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                Text="{Binding Name}" />
+                                            <TextBlock
+                                                HorizontalAlignment="Right"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                                Text="{Binding FreeText}" />
+                                        </Grid>
+                                        <ProgressBar
+                                            Height="6"
+                                            CornerRadius="3"
+                                            Background="{ThemeResource OmenTrackBackgroundBrush}"
+                                            Foreground="{Binding UsageBrush}"
+                                            Maximum="100"
+                                            Value="{Binding UsagePercent}" />
+                                        <TextBlock
+                                            FontSize="11"
+                                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                                            Text="{Binding TotalText}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Expandable GPU / iGPU Details Drawer (Toggled by clicking GPU box) -->
+            <Border
+                x:Name="GpuDetailsDrawer"
+                Style="{StaticResource OmenCardStyle}"
+                Visibility="Collapsed">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <TextBlock
+                            x:Name="GpuDetailsTitleText"
+                            Style="{StaticResource OmenCardTitleStyle}"
+                            Text="GPU &amp; iGPU TELEMETRY" />
+                        <Button
+                            HorizontalAlignment="Right"
+                            Padding="8,2"
+                            Click="CloseGpuDetailsButton_Click"
+                            Content="✕"
+                            FontSize="11"
+                            Style="{StaticResource OmenSegmentButtonStyle}" />
+                    </Grid>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            Grid.Column="0"
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    x:Name="DgpuSectionLabelText"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text="DISCRETE GPU (NVIDIA / dGPU)" />
+                                <TextBlock
+                                    x:Name="DetailDgpuNameText"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="NVIDIA GeForce RTX" />
+                                <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,4,0,0">
+                                    <TextBlock
+                                        x:Name="DetailDgpuTempText"
+                                        FontSize="16"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenStatusNormalBrush}"
+                                        Text="Temp: --" />
+                                    <TextBlock
+                                        x:Name="DetailDgpuLoadText"
+                                        FontSize="16"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="Load: 0%" />
+                                </StackPanel>
+                                <TextBlock
+                                    x:Name="DetailDgpuExtraMetricsText"
+                                    Margin="0,4,0,0"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                    Text="Power: -- W · VRAM: -- / -- GB · Core: -- MHz · Mem: -- MHz"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                        <Border
+                            Grid.Column="1"
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    x:Name="IgpuSectionLabelText"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text="INTEGRATED GPU (iGPU)" />
+                                <TextBlock
+                                    x:Name="DetailIgpuNameText"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="Intel Iris Xe Graphics" />
+                                <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,4,0,0">
+                                    <TextBlock
+                                        x:Name="DetailIgpuTempText"
+                                        FontSize="16"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenStatusNormalBrush}"
+                                        Text="Temp: --" />
+                                    <TextBlock
+                                        x:Name="DetailIgpuLoadText"
+                                        FontSize="16"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="Load: 0%" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Expandable CPU Core Temps Drawer (Toggled by clicking CPU box) -->
+            <Border
+                x:Name="CpuDetailsDrawer"
+                Style="{StaticResource OmenCardStyle}"
+                Visibility="Collapsed">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Name="CpuCoresDrawerTitleText"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="CPU CORE TEMPERATURES" />
+                            <TextBlock
+                                x:Name="CpuSourceBadgeText"
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Foreground="{ThemeResource OmenMutedTextBrush}"
+                                Text="Source: --" />
+                        </StackPanel>
+                        <Button
+                            HorizontalAlignment="Right"
+                            Padding="8,2"
+                            Click="CloseCpuDetailsButton_Click"
+                            Content="✕"
+                            FontSize="11"
+                            Style="{StaticResource OmenSegmentButtonStyle}" />
+                    </Grid>
+                    <TextBlock
+                        x:Name="CpuCoresEmptyText"
+                        FontSize="12"
+                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                        Text="Per-core DTS readings require the PawnIO driver (or HWiNFO64 Shared Memory)."
+                        Visibility="Collapsed" />
+                    <ItemsControl x:Name="CpuCoresItemsControl">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VariableSizedWrapGrid Orientation="Horizontal" ItemWidth="158" ItemHeight="46" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    Width="148"
+                                    Margin="0,0,10,10"
+                                    Padding="10,8"
+                                    Background="{ThemeResource OmenControlSurfaceBrush}"
+                                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8">
+                                    <Grid>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                            Text="{Binding CoreName}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            FontSize="14"
+                                            FontWeight="Bold"
+                                            Foreground="{Binding TempBrush}"
+                                            Text="{Binding TempText}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Live Telemetry Charts (60s rolling history) -->
+            <Border Style="{StaticResource OmenCardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid
+                        x:Name="LiveChartsHeaderGrid"
+                        Background="Transparent"
+                        PointerPressed="LiveChartsHeader_PointerPressed">
+                        <TextBlock
+                            x:Name="LiveChartsCardTitle"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource OmenCardTitleStyle}"
+                            Text="LIVE TELEMETRY (60s)" />
+                        <Button
+                            x:Name="LiveChartsToggleButton"
+                            HorizontalAlignment="Right"
+                            Padding="8,2"
+                            Click="LiveChartsToggleButton_Click"
+                            Content="Hide ▴"
+                            FontSize="11"
+                            Style="{StaticResource OmenSegmentButtonStyle}" />
+                    </Grid>
+
+                    <Grid x:Name="LiveChartsContentGrid" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- CPU Temp & Load -->
+                        <Border
+                            Grid.Column="0"
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="6">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="ChartCpuLabel"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenMutedTextBrush}"
+                                        Text="CPU TEMP &amp; LOAD" />
+                                    <TextBlock
+                                        x:Name="ChartCpuValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="--" />
+                                </Grid>
+                                <Canvas
+                                    x:Name="ChartCpuCanvas"
+                                    Height="64"
+                                    SizeChanged="TelemetryChartCanvas_SizeChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- GPU Temp & Power -->
+                        <Border
+                            Grid.Column="1"
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="6">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="ChartGpuLabel"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenMutedTextBrush}"
+                                        Text="GPU TEMP &amp; POWER" />
+                                    <TextBlock
+                                        x:Name="ChartGpuValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="--" />
+                                </Grid>
+                                <Canvas
+                                    x:Name="ChartGpuCanvas"
+                                    Height="64"
+                                    SizeChanged="TelemetryChartCanvas_SizeChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Fan Speed (RPM) -->
+                        <Border
+                            Grid.Column="2"
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="6">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="ChartFanLabel"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenMutedTextBrush}"
+                                        Text="FAN SPEED (RPM)" />
+                                    <TextBlock
+                                        x:Name="ChartFanValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="-- RPM" />
+                                </Grid>
+                                <Canvas
+                                    x:Name="ChartFanCanvas"
+                                    Height="64"
+                                    SizeChanged="TelemetryChartCanvas_SizeChanged" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Bottom Row: Your Settings + Power & AC + Network -->
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 1. Your Settings Card -->
+                <Border Grid.Column="0" Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="14">
+                        <TextBlock
+                            x:Name="YourSettingsTitle"
+                            Style="{StaticResource OmenCardTitleStyle}"
+                            Text="YOUR SETTINGS" />
+
+                        <Button
+                            x:Name="YourSettingsBadgeButton"
+                            Padding="14,12"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            Click="YourSettingsBadgeButton_Click"
+                            CornerRadius="8">
+                            <StackPanel Spacing="8">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="SettingPowerLabel"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Text="Power Mode" />
+                                    <TextBlock
+                                        x:Name="SettingPowerValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="13"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                        Text="Balanced" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="SettingThermalLabel"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Text="Thermal Control" />
+                                    <TextBlock
+                                        x:Name="SettingThermalValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="Auto" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="SettingFansLabel"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Text="Fans" />
+                                    <TextBlock
+                                        x:Name="SettingFansValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="-- RPM" />
+                                </Grid>
+                                <TextBlock
+                                    x:Name="SettingNavigateHintText"
+                                    Margin="0,4,0,0"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                    Text="Click to configure Performance Control →" />
+                            </StackPanel>
+                        </Button>
+
+                        <TextBlock
+                            x:Name="ServiceLinkStatusText"
+                            FontSize="12"
+                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                            Text="Hardware service: checking..."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. Power & AC Adapter Monitor Card -->
+                <Border Grid.Column="1" Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="12">
+                        <Grid>
+                            <TextBlock
+                                x:Name="PowerCardTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="POWER &amp; BATTERY" />
+                            <Border
+                                HorizontalAlignment="Right"
+                                Padding="8,2"
+                                Background="{ThemeResource OmenControlSurfaceBrush}"
+                                CornerRadius="4">
+                                <TextBlock
+                                    x:Name="BatteryPercentBadgeText"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                    Text="--%" />
+                            </Border>
+                        </Grid>
+
+                        <Border
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    x:Name="PowerSourceLabelText"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text="POWER SOURCE" />
+                                <TextBlock
+                                    x:Name="PowerSourceValueText"
+                                    FontSize="18"
+                                    FontWeight="Bold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="--" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    x:Name="PowerRateLabelText"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text="POWER RATE" />
+                                <TextBlock
+                                    x:Name="PowerRateValueText"
+                                    FontSize="18"
+                                    FontWeight="Bold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="-- W" />
+                                <TextBlock
+                                    x:Name="PowerDetailSubText"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                    Text="--" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Network Card (Clean bandwidth monitor, no Network Booster) -->
+                <Border Grid.Column="2" Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="14">
+                        <TextBlock
+                            x:Name="NetworkCardTitle"
+                            Style="{StaticResource OmenCardTitleStyle}"
+                            Text="NETWORK" />
+
+                        <Border
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    x:Name="DownloadLabelText"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text="DOWNLOAD" />
+                                <TextBlock
+                                    x:Name="DownloadSpeedText"
+                                    FontSize="22"
+                                    FontWeight="Bold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="0.00 Mbps" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    x:Name="UploadLabelText"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text="UPLOAD" />
+                                <TextBlock
+                                    x:Name="UploadSpeedText"
+                                    FontSize="22"
+                                    FontWeight="Bold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="0.00 Mbps" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

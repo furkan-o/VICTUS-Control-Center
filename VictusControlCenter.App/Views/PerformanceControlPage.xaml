@@ -1,0 +1,886 @@
+﻿<Page
+    x:Class="VictusControlCenter.App.Views.PerformanceControlPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="28,24,28,20" Spacing="20">
+
+                <!-- Page Header -->
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock
+                            x:Name="PageTitleText"
+                            Style="{StaticResource OmenSectionTitleStyle}"
+                            Text="Performance Control" />
+                        <TextBlock
+                            x:Name="PageSubtitleText"
+                            FontSize="13"
+                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                            Text="Power modes, dynamic power &amp; custom thermal fan curves" />
+                    </StackPanel>
+
+                    <TextBlock
+                        x:Name="ServiceStatusBannerText"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                        Text="" />
+                </Grid>
+
+                <!-- Power Mode Card -->
+                <Border Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock
+                                x:Name="PowerModeSectionTitle"
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="POWER MODE" />
+
+                            <StackPanel
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="4">
+                                <ToggleSwitch
+                                    x:Name="DynamicPowerToggle"
+                                    MinWidth="0"
+                                    OffContent="VICTUS Dynamic Power"
+                                    OnContent="VICTUS Dynamic Power"
+                                    Toggled="DynamicPowerToggle_Toggled" />
+
+                                <Button
+                                    x:Name="DynamicPowerInfoButton"
+                                    Width="20"
+                                    Height="20"
+                                    MinWidth="20"
+                                    MinHeight="20"
+                                    Margin="0,-4,0,0"
+                                    Padding="0"
+                                    VerticalAlignment="Top"
+                                    Background="{ThemeResource OmenControlSurfaceBrush}"
+                                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    ToolTipService.ToolTip="About VICTUS Dynamic Power">
+                                    <FontIcon
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Glyph="&#xE946;" />
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedRight">
+                                            <StackPanel MaxWidth="320" Padding="4" Spacing="6">
+                                                <TextBlock
+                                                    x:Name="DynamicPowerInfoTitleText"
+                                                    FontSize="13"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                    Text="VICTUS Dynamic Power" />
+                                                <TextBlock
+                                                    x:Name="DynamicPowerInfoDescText"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+
+                            <Button
+                                x:Name="AutoPowerSettingsButton"
+                                Grid.Column="2"
+                                Padding="12,8"
+                                Background="{ThemeResource OmenControlSurfaceBrush}"
+                                BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                BorderThickness="1"
+                                Content="Auto Power Mode Settings"
+                                CornerRadius="6">
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <StackPanel Width="310" Padding="4" Spacing="12">
+                                            <TextBlock
+                                                x:Name="FlyoutTitleText"
+                                                FontSize="14"
+                                                FontWeight="SemiBold"
+                                                Text="Auto Power Mode Settings" />
+                                            <ToggleSwitch
+                                                x:Name="AutoEcoBatteryToggle"
+                                                Header="Auto ECO on Battery"
+                                                Toggled="AutoPolicyToggle_Toggled" />
+                                            <ToggleSwitch
+                                                x:Name="AutoPerfGameToggle"
+                                                Header="Auto Performance on Game Launch"
+                                                Toggled="AutoPolicyToggle_Toggled" />
+                                            <ToggleSwitch
+                                                x:Name="Win11PowerSyncToggle"
+                                                Header="Sync Windows 11 Power Mode"
+                                                Toggled="AutoPolicyToggle_Toggled" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+
+                        <!-- 3 Power Mode Cards -->
+                        <Grid ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button
+                                x:Name="EcoModeCardButton"
+                                Grid.Column="0"
+                                Padding="16"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                VerticalContentAlignment="Top"
+                                Background="{ThemeResource OmenControlSurfaceBrush}"
+                                BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                BorderThickness="2"
+                                Click="PowerModeCard_Click"
+                                CornerRadius="10"
+                                Tag="Eco">
+                                <StackPanel Spacing="6">
+                                    <TextBlock
+                                        x:Name="EcoCardTitleText"
+                                        FontSize="15"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="ECO" />
+                                    <TextBlock
+                                        x:Name="EcoCardDescText"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Text="Prioritizes battery life, quiet acoustics and low power draw."
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                x:Name="BalancedModeCardButton"
+                                Grid.Column="1"
+                                Padding="16"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                VerticalContentAlignment="Top"
+                                Background="{ThemeResource OmenControlSurfaceBrush}"
+                                BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                BorderThickness="2"
+                                Click="PowerModeCard_Click"
+                                CornerRadius="10"
+                                Tag="Balanced">
+                                <StackPanel Spacing="6">
+                                    <TextBlock
+                                        x:Name="BalancedCardTitleText"
+                                        FontSize="15"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="BALANCED" />
+                                    <TextBlock
+                                        x:Name="BalancedCardDescText"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Text="Balances thermal headroom (55W PL1 / 90°C) with acoustic comfort."
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                x:Name="PerformanceModeCardButton"
+                                Grid.Column="2"
+                                Padding="16"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                VerticalContentAlignment="Top"
+                                Background="{ThemeResource OmenControlSurfaceBrush}"
+                                BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                BorderThickness="2"
+                                Click="PowerModeCard_Click"
+                                CornerRadius="10"
+                                Tag="Performance">
+                                <StackPanel Spacing="6">
+                                    <TextBlock
+                                        x:Name="PerformanceCardTitleText"
+                                        FontSize="15"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="PERFORMANCE" />
+                                    <TextBlock
+                                        x:Name="PerformanceCardDescText"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Text="Unlocks maximum CPU/GPU boost (up to 90W PL1 / 95°C) for gaming."
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <!-- Hall-Effect / IR Sensor Bypass -->
+                        <Border
+                            Padding="0,12,0,0"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="0,1,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <ToggleSwitch
+                                    x:Name="IrBypassToggle"
+                                    MinWidth="0"
+                                    OffContent="IR Sensor Bypass (Hall-Effect Cable Removed)"
+                                    OnContent="IR Sensor Bypass (Hall-Effect Cable Removed)"
+                                    Toggled="IrBypassToggle_Toggled" />
+
+                                <Button
+                                    x:Name="IrBypassInfoButton"
+                                    Width="20"
+                                    Height="20"
+                                    MinWidth="20"
+                                    MinHeight="20"
+                                    Margin="0,-4,0,0"
+                                    Padding="0"
+                                    VerticalAlignment="Top"
+                                    Background="{ThemeResource OmenControlSurfaceBrush}"
+                                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    ToolTipService.ToolTip="About IR Sensor Bypass">
+                                    <FontIcon
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Glyph="&#xE946;" />
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedLeft">
+                                            <StackPanel MaxWidth="360" Padding="4" Spacing="6">
+                                                <TextBlock
+                                                    x:Name="IrBypassInfoTitleText"
+                                                    FontSize="13"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                    Text="IR Sensor Bypass (Hall-Effect Fix)" />
+                                                <TextBlock
+                                                    x:Name="IrBypassInfoDescText"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Thermal Control Card -->
+                <Border Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="18">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock
+                                    x:Name="ThermalControlTitle"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="THERMAL CONTROL" />
+                                <TextBlock
+                                    x:Name="ThermalFanReadoutText"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                    Text="Live fans: -- RPM" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                                <Border
+                                    Padding="4"
+                                    Background="{ThemeResource OmenControlSurfaceBrush}"
+                                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Button
+                                            x:Name="ThermalMaxButton"
+                                            Click="ThermalModeButton_Click"
+                                            Content="MAX"
+                                            Style="{StaticResource OmenSegmentButtonStyle}"
+                                            Tag="Max" />
+                                        <Button
+                                            x:Name="ThermalAutoButton"
+                                            Click="ThermalModeButton_Click"
+                                            Content="AUTO"
+                                            Style="{StaticResource OmenSegmentButtonStyle}"
+                                            Tag="Auto" />
+                                        <Button
+                                            x:Name="ThermalQuietButton"
+                                            Click="ThermalModeButton_Click"
+                                            Content="QUIET"
+                                            Style="{StaticResource OmenSegmentButtonStyle}"
+                                            Tag="Quiet" />
+                                        <Button
+                                            x:Name="ThermalManualButton"
+                                            Click="ThermalModeButton_Click"
+                                            Content="MANUAL"
+                                            Style="{StaticResource OmenSegmentButtonStyle}"
+                                            Tag="Manual" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Button
+                                    x:Name="MaxFanPurgeButton"
+                                    Padding="12,8"
+                                    Style="{StaticResource OmenSegmentButtonStyle}"
+                                    Click="MaxFanPurgeButton_Click"
+                                    Content="60s Max Fan Cooldown" />
+
+                                <Button
+                                    x:Name="ResetDefaultButton"
+                                    Padding="12,8"
+                                    Background="{ThemeResource OmenControlSurfaceBrush}"
+                                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                    BorderThickness="1"
+                                    Click="ResetDefaultButton_Click"
+                                    Content="Reset to default"
+                                    CornerRadius="6" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Manual Controls Row -->
+                        <Grid ColumnSpacing="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- System Fan / Fan 1 & Fan 2 RPM Sliders -->
+                            <StackPanel Grid.Column="0" Spacing="10">
+                                <StackPanel Spacing="6">
+                                    <Grid>
+                                        <TextBlock
+                                            x:Name="SystemFanSliderLabel"
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                            Text="System fan (RPM)" />
+                                        <TextBlock
+                                            x:Name="FanSliderValueText"
+                                            HorizontalAlignment="Right"
+                                            FontSize="13"
+                                            FontWeight="Bold"
+                                            Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                            Text="50%" />
+                                    </Grid>
+
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            x:Name="FanLowLabelText"
+                                            Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                                            Text="LOW" />
+                                        <Slider
+                                            x:Name="ManualFanSlider"
+                                            Grid.Column="1"
+                                            IsThumbToolTipEnabled="True"
+                                            Maximum="100"
+                                            Minimum="0"
+                                            PointerCaptureLost="ManualFanSlider_PointerCaptureLost"
+                                            StepFrequency="1"
+                                            ValueChanged="ManualFanSlider_ValueChanged"
+                                            Value="50" />
+                                        <TextBlock
+                                            x:Name="FanHighLabelText"
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                                            Text="HIGH" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <StackPanel x:Name="Fan2SliderContainer" Spacing="6" Visibility="Collapsed">
+                                    <Grid>
+                                        <TextBlock
+                                            x:Name="Fan2SliderLabel"
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                            Text="Fan 2 — GPU (RPM)" />
+                                        <TextBlock
+                                            x:Name="Fan2SliderValueText"
+                                            HorizontalAlignment="Right"
+                                            FontSize="13"
+                                            FontWeight="Bold"
+                                            Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                            Text="50%" />
+                                    </Grid>
+
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            x:Name="Fan2LowLabelText"
+                                            Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                                            Text="LOW" />
+                                        <Slider
+                                            x:Name="ManualFan2Slider"
+                                            Grid.Column="1"
+                                            IsThumbToolTipEnabled="True"
+                                            Maximum="100"
+                                            Minimum="0"
+                                            PointerCaptureLost="ManualFan2Slider_PointerCaptureLost"
+                                            StepFrequency="1"
+                                            ValueChanged="ManualFan2Slider_ValueChanged"
+                                            Value="50" />
+                                        <TextBlock
+                                            x:Name="Fan2HighLabelText"
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                                            Text="HIGH" />
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Fan Options + Reference Temp Selector -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <CheckBox
+                                        x:Name="IndependentFanCheckBox"
+                                        Checked="IndependentFanCheckBox_Changed"
+                                        Content="Separate Fan 1 / Fan 2"
+                                        Unchecked="IndependentFanCheckBox_Changed" />
+                                    <CheckBox
+                                        x:Name="DynamicFanCurveCheckBox"
+                                        Checked="DynamicFanCurveCheckBox_Changed"
+                                        Content="Dynamic fan curve"
+                                        Unchecked="DynamicFanCurveCheckBox_Changed" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock
+                                        x:Name="ReferenceTempLabelText"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenMutedTextBrush}"
+                                        Text="Reference Temp" />
+                                    <Border
+                                        Padding="3"
+                                        Background="{ThemeResource OmenControlSurfaceBrush}"
+                                        BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <Button
+                                                x:Name="RefCpuButton"
+                                                Click="ReferenceTempButton_Click"
+                                                Content="CPU"
+                                                Style="{StaticResource OmenSegmentButtonStyle}"
+                                                Tag="Cpu" />
+                                            <Button
+                                                x:Name="RefGpuButton"
+                                                Click="ReferenceTempButton_Click"
+                                                Content="GPU"
+                                                Style="{StaticResource OmenSegmentButtonStyle}"
+                                                Tag="Gpu" />
+                                            <Button
+                                                x:Name="RefIrButton"
+                                                Click="ReferenceTempButton_Click"
+                                                Content="IR"
+                                                Style="{StaticResource OmenSegmentButtonStyle}"
+                                                Tag="Ir" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Interactive Fan Curve Canvas -->
+                        <Border
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="8">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="CurveInstructionText"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Text="Click or drag nodes on the curve to customize fan speed (krpm) across temperatures." />
+                                    <TextBlock
+                                        x:Name="HoveredNodeInfoText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                        Text="" />
+                                </Grid>
+
+                                <Canvas
+                                    x:Name="FanCurveCanvas"
+                                    Height="250"
+                                    Background="Transparent"
+                                    PointerExited="FanCurveCanvas_PointerExited"
+                                    PointerMoved="FanCurveCanvas_PointerMoved"
+                                    PointerPressed="FanCurveCanvas_PointerPressed"
+                                    PointerReleased="FanCurveCanvas_PointerReleased"
+                                    SizeChanged="FanCurveCanvas_SizeChanged" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- CPU & Display Power Tuning Card -->
+                <Border Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="16">
+                        <Grid>
+                            <TextBlock
+                                x:Name="PowerTuningTitleText"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="CPU &amp; DISPLAY POWER TUNING" />
+                            <TextBlock
+                                x:Name="CurrentRefreshRateBadgeText"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                Text="" />
+                        </Grid>
+
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- CPU Boost Mode -->
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock
+                                    x:Name="CpuBoostModeLabelText"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="CPU Boost Mode" />
+                                <ComboBox
+                                    x:Name="CpuBoostModeCombo"
+                                    HorizontalAlignment="Stretch"
+                                    SelectionChanged="CpuBoostModeCombo_SelectionChanged">
+                                    <ComboBoxItem x:Name="BoostDefaultItem" Tag="-1" Content="System Default" />
+                                    <ComboBoxItem x:Name="BoostDisabledItem" Tag="0" Content="Disabled" />
+                                    <ComboBoxItem x:Name="BoostEnabledItem" Tag="1" Content="Enabled" />
+                                    <ComboBoxItem x:Name="BoostEfficientItem" Tag="3" Content="Efficient Enabled" />
+                                    <ComboBoxItem x:Name="BoostAggressiveItem" Tag="2" Content="Aggressive" />
+                                    <ComboBoxItem x:Name="BoostEffAggressiveItem" Tag="4" Content="Efficient Aggressive" />
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Max CPU State on Battery -->
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="MaxCpuBatteryLabelText"
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="Max CPU State on Battery" />
+                                    <TextBlock
+                                        x:Name="MaxCpuBatteryValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="13"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                        Text="100%" />
+                                </Grid>
+                                <Slider
+                                    x:Name="MaxCpuBatterySlider"
+                                    Minimum="50"
+                                    Maximum="100"
+                                    StepFrequency="5"
+                                    Value="100"
+                                    ValueChanged="MaxCpuBatterySlider_ValueChanged"
+                                    PointerCaptureLost="MaxCpuBatterySlider_Commit" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- CPU Power Limits (PL1 / PL2) & TCC Offset -->
+                        <Border
+                            Padding="0,12,0,0"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="0,1,0,0">
+                            <StackPanel Spacing="12">
+                                <Grid>
+                                    <ToggleSwitch
+                                        x:Name="CustomPowerLimitsToggle"
+                                        MinWidth="0"
+                                        OffContent="Custom CPU Power Limits (PL1 / PL2)"
+                                        OnContent="Custom CPU Power Limits (PL1 / PL2)"
+                                        Toggled="CustomPowerLimitsToggle_Toggled" />
+                                    <TextBlock
+                                        x:Name="EffectiveCpuLimitsBadgeText"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Text="" />
+                                </Grid>
+
+                                <Grid ColumnSpacing="20">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- PL1 Sustained Power Limit -->
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <Grid>
+                                            <TextBlock
+                                                x:Name="Pl1LabelText"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                Text="PL1 (Sustained)" />
+                                            <TextBlock
+                                                x:Name="Pl1SliderValueText"
+                                                HorizontalAlignment="Right"
+                                                FontSize="12"
+                                                FontWeight="Bold"
+                                                Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                                Text="55 W" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="Pl1PowerSlider"
+                                            Minimum="15"
+                                            Maximum="120"
+                                            StepFrequency="1"
+                                            Value="55"
+                                            ValueChanged="PowerLimitSlider_ValueChanged"
+                                            PointerCaptureLost="PowerLimitSlider_Commit" />
+                                    </StackPanel>
+
+                                    <!-- PL2 Boost Power Limit -->
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <Grid>
+                                            <TextBlock
+                                                x:Name="Pl2LabelText"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                Text="PL2 (Short Boost)" />
+                                            <TextBlock
+                                                x:Name="Pl2SliderValueText"
+                                                HorizontalAlignment="Right"
+                                                FontSize="12"
+                                                FontWeight="Bold"
+                                                Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                                Text="90 W" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="Pl2PowerSlider"
+                                            Minimum="25"
+                                            Maximum="150"
+                                            StepFrequency="1"
+                                            Value="90"
+                                            ValueChanged="PowerLimitSlider_ValueChanged"
+                                            PointerCaptureLost="PowerLimitSlider_Commit" />
+                                    </StackPanel>
+
+                                    <!-- TCC Offset -->
+                                    <StackPanel Grid.Column="2" Spacing="4">
+                                        <Grid>
+                                            <TextBlock
+                                                x:Name="TccOffsetLabelText"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                Text="TCC Offset" />
+                                            <TextBlock
+                                                x:Name="TccOffsetSliderValueText"
+                                                HorizontalAlignment="Right"
+                                                FontSize="12"
+                                                FontWeight="Bold"
+                                                Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                                Text="0°C (100°C max)" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="TccOffsetSlider"
+                                            Minimum="0"
+                                            Maximum="35"
+                                            StepFrequency="1"
+                                            Value="0"
+                                            ValueChanged="PowerLimitSlider_ValueChanged"
+                                            PointerCaptureLost="PowerLimitSlider_Commit" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Auto Refresh Rate Switcher (AC vs Battery) -->
+                        <Border
+                            Padding="0,12,0,0"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="0,1,0,0">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <ToggleSwitch
+                                    x:Name="AutoRefreshRateToggle"
+                                    Grid.Column="0"
+                                    MinWidth="0"
+                                    OffContent="Auto Refresh Rate (AC vs. Battery)"
+                                    OnContent="Auto Refresh Rate (AC vs. Battery)"
+                                    Toggled="AutoRefreshRateToggle_Toggled" />
+
+                                <ComboBox
+                                    x:Name="AcRefreshRateCombo"
+                                    Grid.Column="1"
+                                    MinWidth="130"
+                                    Header="AC"
+                                    SelectionChanged="RefreshRateCombo_SelectionChanged" />
+
+                                <ComboBox
+                                    x:Name="BatteryRefreshRateCombo"
+                                    Grid.Column="2"
+                                    MinWidth="130"
+                                    Header="Battery"
+                                    SelectionChanged="RefreshRateCombo_SelectionChanged" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Windows Key Lock (Game Mode) -->
+                        <Border
+                            Padding="0,12,0,0"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="0,1,0,0">
+                            <ToggleSwitch
+                                x:Name="WinKeyLockToggle"
+                                MinWidth="0"
+                                OffContent="Windows Key Lock (Game Mode)"
+                                OnContent="Windows Key Lock (Game Mode)"
+                                Toggled="WinKeyLockToggle_Toggled" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- System Temperature Footer Bar -->
+        <Border
+            Grid.Row="1"
+            Padding="28,12"
+            Background="{ThemeResource OmenHeaderBackgroundBrush}"
+            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+            BorderThickness="0,1,0,0">
+            <Grid ColumnSpacing="32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                    <TextBlock
+                        x:Name="FooterCpuTempLabel"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                        Text="CPU Temp:" />
+                    <TextBlock
+                        x:Name="FooterCpuTempValue"
+                        VerticalAlignment="Center"
+                        FontSize="15"
+                        FontWeight="Bold"
+                        Foreground="{ThemeResource OmenStatusNormalBrush}"
+                        Text="--°C" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <TextBlock
+                        x:Name="FooterGpuTempLabel"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                        Text="GPU Temp:" />
+                    <TextBlock
+                        x:Name="FooterGpuTempValue"
+                        VerticalAlignment="Center"
+                        FontSize="15"
+                        FontWeight="Bold"
+                        Foreground="{ThemeResource OmenStatusNormalBrush}"
+                        Text="--°C" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <TextBlock
+                        x:Name="FooterCpuUtilLabel"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                        Text="CPU Utilization:" />
+                    <TextBlock
+                        x:Name="FooterCpuUtilValue"
+                        VerticalAlignment="Center"
+                        FontSize="15"
+                        FontWeight="Bold"
+                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                        Text="0%" />
+                </StackPanel>
+
+                <TextBlock
+                    x:Name="FooterFanLevelSummary"
+                    Grid.Column="3"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                    Text="" />
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

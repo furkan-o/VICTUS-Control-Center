@@ -1,0 +1,738 @@
+﻿using System.Diagnostics;
+using System.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using VictusControlCenter.App.Services;
+using VictusControlCenter.Contracts;
+using Windows.ApplicationModel;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+using Windows.Storage.Pickers;
+using Windows.System;
+using Windows.UI;
+using WinRT.Interop;
+
+namespace VictusControlCenter.App.Views;
+
+/// <summary>
+/// Configures appearance theme, live localization, temperature unit, service diagnostics, Light Studio hardlink, and debug terminal.
+/// </summary>
+public sealed partial class SettingsPage : Page
+{
+    private static readonly HashSet<string> ServiceDebugCommands = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "help", "?", "state", "caps", "temps", "sensors", "fan-status", "wmi-log", "omen-key", "test-max", "test-sw", "wmi"
+    };
+
+    private bool _isInitializing = true;
+    private readonly List<string> _termHistory = [];
+    private int _termHistoryIndex = -1;
+    private readonly StringBuilder _termBuffer = new();
+    private bool _isExecutingTerminal;
+
+    public SettingsPage()
+    {
+        InitializeComponent();
+        Loaded += SettingsPage_Loaded;
+        Unloaded += SettingsPage_Unloaded;
+    }
+
+    private async void SettingsPage_Loaded(object sender, RoutedEventArgs e)
+    {
+        AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
+        LoadControlValues();
+        ApplyLocalization();
+        if (_termBuffer.Length == 0)
+        {
+            AppendTerminalLine(AppServiceLocator.Preferences.GetString("Settings_DebugTermReady"));
+        }
+        UpdateHardlinkStatus();
+        await RefreshStartupTaskStateAsync();
+        await CheckServiceAsync();
+    }
+
+    private void SettingsPage_Unloaded(object sender, RoutedEventArgs e)
+    {
+        AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
+    }
+
+    private void OnPreferencesChanged()
+    {
+        _ = DispatcherQueue.TryEnqueue(async () =>
+        {
+            ApplyLocalization();
+            UpdateHardlinkStatus();
+            await CheckServiceAsync();
+        });
+    }
+
+    private void LoadControlValues()
+    {
+        _isInitializing = true;
+        try
+        {
+            var p = AppServiceLocator.Preferences;
+            ThemeCombo.SelectedIndex = p.ThemeMode switch
+            {
+                "Light" => 1,
+                "System" => 2,
+                _ => 0
+            };
+            LanguageCombo.SelectedIndex = string.Equals(p.LanguageCode, "tr-TR", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            FahrenheitToggle.IsOn = p.UseFahrenheit;
+            ShowTrayIconToggle.IsOn = p.ShowTrayIcon;
+            MinimizeToTrayToggle.IsOn = p.MinimizeToTrayOnExit;
+            MinimizeToTrayToggle.IsEnabled = p.ShowTrayIcon;
+            TargetPathBox.Text = p.LightStudioTargetPath;
+            HardlinkPathBox.Text = p.LightStudioHardlinkPath;
+            HighCpuAlertToggle.IsOn = p.HighCpuTempAlertEnabled;
+            HighCpuThresholdBox.Value = p.HighCpuTempThresholdC;
+            HighGpuAlertToggle.IsOn = p.HighGpuTempAlertEnabled;
+            HighGpuThresholdBox.Value = p.HighGpuTempThresholdC;
+            HighBatteryTempAlertToggle.IsOn = p.HighBatteryTempAlertEnabled;
+            HighBatteryTempThresholdBox.Value = p.HighBatteryTempThresholdC;
+            LowBatteryAlertToggle.IsOn = p.LowBatteryAlertEnabled;
+            LowBatteryThresholdBox.Value = p.LowBatteryThresholdPercent;
+        }
+        finally
+        {
+            _isInitializing = false;
+        }
+    }
+
+    private void ApplyLocalization()
+    {
+        var p = AppServiceLocator.Preferences;
+        TitleText.Text = p.GetString("Settings_Title");
+        AppearanceHeaderText.Text = p.GetString("Settings_Appearance");
+        ThemeCombo.Header = p.GetString("Settings_ThemeMode");
+        ThemeDarkItem.Content = p.GetString("Settings_ThemeDark");
+        ThemeLightItem.Content = p.GetString("Settings_ThemeLight");
+        ThemeSystemItem.Content = p.GetString("Settings_ThemeSystem");
+        LanguageCombo.Header = p.GetString("Settings_Language");
+        LangEnItem.Content = p.GetString("Settings_LangEn");
+        LangTrItem.Content = p.GetString("Settings_LangTr");
+        FahrenheitToggle.Header = p.GetString("Settings_TempUnit");
+
+        TrayHeaderText.Text = p.GetString("Settings_TraySection");
+        ShowTrayIconToggle.Header = p.GetString("Settings_ShowTrayIcon");
+        ShowTrayIconDescText.Text = p.GetString("Settings_ShowTrayIconDesc");
+        MinimizeToTrayToggle.Header = p.GetString("Settings_MinimizeToTray");
+        MinimizeToTrayDescText.Text = p.GetString("Settings_MinimizeToTrayDesc");
+        StartOnStartupToggle.Header = p.GetString("Settings_StartOnStartup");
+        StartOnStartupDescText.Text = p.GetString("Settings_StartOnStartupDesc");
+
+        AlertsHeaderText.Text = p.GetString("Settings_AlertsSection");
+        AlertsDescText.Text = p.GetString("Settings_AlertsDesc");
+        HighCpuAlertToggle.Header = p.GetString("Settings_HighCpuAlert");
+        HighCpuThresholdBox.Header = p.GetString("Settings_ThresholdC");
+        HighGpuAlertToggle.Header = p.GetString("Settings_HighGpuAlert");
+        HighGpuThresholdBox.Header = p.GetString("Settings_ThresholdC");
+        HighBatteryTempAlertToggle.Header = p.GetString("Settings_HighBatteryTempAlert");
+        HighBatteryTempThresholdBox.Header = p.GetString("Settings_ThresholdC");
+        LowBatteryAlertToggle.Header = p.GetString("Settings_LowBatteryAlert");
+        LowBatteryThresholdBox.Header = p.GetString("Settings_ThresholdPercent");
+
+        ServiceHeaderText.Text = p.GetString("Settings_ServiceSection");
+        ServiceDescText.Text = p.GetString("Settings_ServiceDesc");
+        InstallHintText.Text = p.GetString("Settings_InstallHint");
+        CheckServiceButton.Content = p.GetString("Settings_CheckServiceBtn");
+
+        HardlinkHeaderText.Text = p.GetString("Settings_HardlinkSection");
+        HardlinkDescText.Text = p.GetString("Settings_HardlinkDesc");
+        TargetPathBox.Header = p.GetString("Settings_TargetPath");
+        HardlinkPathBox.Header = p.GetString("Settings_HardlinkPath");
+        CreateHardlinkButton.Content = p.GetString("Settings_CreateHardlinkBtn");
+        LaunchHardlinkButton.Content = p.GetString("Settings_LaunchHardlinkBtn");
+
+        BackupHeaderText.Text = p.GetString("Settings_BackupSection");
+        BackupDescText.Text = p.GetString("Settings_BackupDesc");
+        ExportConfigButton.Content = p.GetString("Settings_ExportConfigBtn");
+        ImportConfigButton.Content = p.GetString("Settings_ImportConfigBtn");
+
+        DebugTermHeaderText.Text = p.GetString("Settings_DebugTermTitle");
+        DebugTermDescText.Text = p.GetString("Settings_DebugTermDesc");
+        DebugTermInputBox.PlaceholderText = p.GetString("Settings_DebugTermPlaceholder");
+        DebugTermRunButton.Content = p.GetString("Settings_DebugTermRunBtn");
+        DebugTermClearButton.Content = p.GetString("Settings_DebugTermClearBtn");
+        DebugTermCopyButton.Content = p.GetString("Settings_DebugTermCopyBtn");
+    }
+
+    private async Task CheckServiceAsync()
+    {
+        var p = AppServiceLocator.Preferences;
+        HardwareCapabilitiesDto? caps = await AppServiceLocator.PipeClient.GetCapabilitiesAsync();
+        ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync();
+        bool connected = AppServiceLocator.PipeClient.IsConnected && caps is not null;
+
+        ServiceBadgeText.Text = connected ? p.GetString("Service_Connected") : p.GetString("Service_Disconnected");
+        ServiceBadge.Background = new SolidColorBrush(connected
+            ? Color.FromArgb(64, 46, 204, 113)
+            : Color.FromArgb(64, 231, 76, 60));
+
+        string wmiErr = string.IsNullOrWhiteSpace(state?.LastWmiError)
+            ? p.GetString("Common_None")
+            : state!.LastWmiError!;
+
+        ServiceHardwareText.Text = connected
+            ? string.Format(
+                p.GetString("Settings_PipeFormat"),
+                IpcConstants.PipeName,
+                caps!.SystemId,
+                caps.ModelName,
+                caps.NumFans,
+                caps.ThermalPolicyVersion,
+                wmiErr)
+            : string.Format(p.GetString("Settings_PipeNotResponding"), IpcConstants.PipeName);
+    }
+
+    private void UpdateHardlinkStatus()
+    {
+        var p = AppServiceLocator.Preferences;
+        bool valid = AppServiceLocator.Hardlink.IsHardlinkValid(HardlinkPathBox.Text);
+        HardlinkStatusText.Text = valid ? p.GetString("Settings_HardlinkReady") : p.GetString("Settings_HardlinkMissing");
+        LaunchHardlinkButton.IsEnabled = valid;
+    }
+
+    private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        if (ThemeCombo.SelectedItem is ComboBoxItem { Tag: string theme })
+        {
+            AppServiceLocator.Preferences.ThemeMode = theme;
+            if (XamlRoot?.Content is FrameworkElement root)
+            {
+                AppServiceLocator.Preferences.ApplyTheme(root);
+            }
+        }
+    }
+
+    private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        if (LanguageCombo.SelectedItem is ComboBoxItem { Tag: string culture })
+        {
+            AppServiceLocator.Preferences.SetLanguage(culture);
+        }
+    }
+
+    private void FahrenheitToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        AppServiceLocator.Preferences.UseFahrenheit = FahrenheitToggle.IsOn;
+    }
+
+    private void ShowTrayIconToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        bool show = ShowTrayIconToggle.IsOn;
+        AppServiceLocator.Preferences.ShowTrayIcon = show;
+        MinimizeToTrayToggle.IsEnabled = show;
+    }
+
+    private void MinimizeToTrayToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        AppServiceLocator.Preferences.MinimizeToTrayOnExit = MinimizeToTrayToggle.IsOn;
+    }
+
+    private void AlertSettingChanged_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        var p = AppServiceLocator.Preferences;
+        p.HighCpuTempAlertEnabled = HighCpuAlertToggle.IsOn;
+        p.HighGpuTempAlertEnabled = HighGpuAlertToggle.IsOn;
+        p.HighBatteryTempAlertEnabled = HighBatteryTempAlertToggle.IsOn;
+        p.LowBatteryAlertEnabled = LowBatteryAlertToggle.IsOn;
+    }
+
+    private void AlertThresholdChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (_isInitializing || double.IsNaN(args.NewValue))
+        {
+            return;
+        }
+
+        var p = AppServiceLocator.Preferences;
+        if (ReferenceEquals(sender, HighCpuThresholdBox))
+        {
+            p.HighCpuTempThresholdC = args.NewValue;
+        }
+        else if (ReferenceEquals(sender, HighGpuThresholdBox))
+        {
+            p.HighGpuTempThresholdC = args.NewValue;
+        }
+        else if (ReferenceEquals(sender, HighBatteryTempThresholdBox))
+        {
+            p.HighBatteryTempThresholdC = args.NewValue;
+        }
+        else if (ReferenceEquals(sender, LowBatteryThresholdBox))
+        {
+            p.LowBatteryThresholdPercent = (int)Math.Round(args.NewValue);
+        }
+    }
+
+    private async Task RefreshStartupTaskStateAsync()
+    {
+        _isInitializing = true;
+        try
+        {
+            StartupTask task = await StartupTask.GetAsync("VictusControlCenterStartup");
+            StartOnStartupToggle.IsOn = task.State is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+            StartOnStartupToggle.IsEnabled = task.State is not StartupTaskState.DisabledByPolicy and not StartupTaskState.EnabledByPolicy;
+        }
+        catch
+        {
+            StartOnStartupToggle.IsEnabled = false;
+        }
+        finally
+        {
+            _isInitializing = false;
+        }
+    }
+
+    private async void StartOnStartupToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        var p = AppServiceLocator.Preferences;
+        bool wantEnabled = StartOnStartupToggle.IsOn;
+
+        try
+        {
+            StartupTask task = await StartupTask.GetAsync("VictusControlCenterStartup");
+            if (wantEnabled)
+            {
+                StartupTaskState result = await task.RequestEnableAsync();
+                _isInitializing = true;
+                StartOnStartupToggle.IsOn = result is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+                _isInitializing = false;
+
+                if (result == StartupTaskState.DisabledByUser)
+                {
+                    StatusInfoBar.Message = p.GetString("Settings_StartupDisabledByUser");
+                    StatusInfoBar.Severity = InfoBarSeverity.Warning;
+                    StatusInfoBar.IsOpen = true;
+                }
+                else if (result == StartupTaskState.DisabledByPolicy)
+                {
+                    StatusInfoBar.Message = p.GetString("Settings_StartupDisabledByPolicy");
+                    StatusInfoBar.Severity = InfoBarSeverity.Warning;
+                    StatusInfoBar.IsOpen = true;
+                }
+            }
+            else
+            {
+                task.Disable();
+            }
+        }
+        catch
+        {
+            _isInitializing = true;
+            StartOnStartupToggle.IsOn = false;
+            _isInitializing = false;
+        }
+    }
+
+    private void PathBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        AppServiceLocator.Preferences.LightStudioTargetPath = TargetPathBox.Text;
+        AppServiceLocator.Preferences.LightStudioHardlinkPath = HardlinkPathBox.Text;
+        UpdateHardlinkStatus();
+    }
+
+    private async void CheckServiceButton_Click(object sender, RoutedEventArgs e)
+    {
+        await CheckServiceAsync();
+    }
+
+    private void CreateHardlinkButton_Click(object sender, RoutedEventArgs e)
+    {
+        AppServiceLocator.Preferences.LightStudioTargetPath = TargetPathBox.Text;
+        AppServiceLocator.Preferences.LightStudioHardlinkPath = HardlinkPathBox.Text;
+
+        var p = AppServiceLocator.Preferences;
+        bool ok = AppServiceLocator.Hardlink.CreateHardlink(TargetPathBox.Text, HardlinkPathBox.Text, out string? error);
+        StatusInfoBar.Message = ok ? p.GetString("Settings_HardlinkCreated") : (error ?? p.GetString("Settings_HardlinkFailed"));
+        StatusInfoBar.Severity = ok ? InfoBarSeverity.Success : InfoBarSeverity.Error;
+        StatusInfoBar.IsOpen = true;
+        UpdateHardlinkStatus();
+    }
+
+    private void LaunchHardlinkButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!AppServiceLocator.Hardlink.Launch(HardlinkPathBox.Text, out string? error))
+        {
+            StatusInfoBar.Message = error ?? AppServiceLocator.Preferences.GetString("Settings_HardlinkLaunchFailed");
+            StatusInfoBar.Severity = InfoBarSeverity.Error;
+            StatusInfoBar.IsOpen = true;
+        }
+    }
+
+    private async void ExportConfigButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.CurrentMainWindow is null)
+        {
+            return;
+        }
+
+        var picker = new FileSavePicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+            SuggestedFileName = $"victus-control-center-config-{DateTime.Now:yyyyMMdd}"
+        };
+        picker.FileTypeChoices.Add("JSON Configuration", [".json"]);
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.CurrentMainWindow));
+
+        StorageFile? file = await picker.PickSaveFileAsync();
+        if (file is null)
+        {
+            return;
+        }
+
+        ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync();
+        ChargeControlStatusDto? charge = await AppServiceLocator.PipeClient.GetChargeStatusAsync();
+        string json = AppServiceLocator.Preferences.ExportBackupJson(state, charge?.Config);
+        await FileIO.WriteTextAsync(file, json);
+
+        StatusInfoBar.Message = string.Format(AppServiceLocator.Preferences.GetString("Settings_ExportSuccess"), file.Name);
+        StatusInfoBar.Severity = InfoBarSeverity.Success;
+        StatusInfoBar.IsOpen = true;
+    }
+
+    private async void ImportConfigButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.CurrentMainWindow is null)
+        {
+            return;
+        }
+
+        var picker = new FileOpenPicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary
+        };
+        picker.FileTypeFilter.Add(".json");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.CurrentMainWindow));
+
+        StorageFile? file = await picker.PickSingleFileAsync();
+        if (file is null)
+        {
+            return;
+        }
+
+        var p = AppServiceLocator.Preferences;
+        string json = await FileIO.ReadTextAsync(file);
+        if (!p.TryImportBackupJson(json, out ServiceStateDto? importedState, out ChargeControlConfigDto? importedCharge, out string? error))
+        {
+            StatusInfoBar.Message = $"{p.GetString("Settings_ImportFailed")} {error}".Trim();
+            StatusInfoBar.Severity = InfoBarSeverity.Error;
+            StatusInfoBar.IsOpen = true;
+            return;
+        }
+
+        LoadControlValues();
+        if (XamlRoot?.Content is FrameworkElement root)
+        {
+            p.ApplyTheme(root);
+        }
+
+        if (importedState is not null)
+        {
+            await AppServiceLocator.PipeClient.SetPowerModeAsync(new SetPowerModeRequest
+            {
+                PowerMode = importedState.PowerMode,
+                DynamicPowerEnabled = importedState.DynamicPowerEnabled,
+                BypassIrSensor = importedState.BypassIrSensor,
+                AutoEcoOnBattery = importedState.AutoEcoOnBattery,
+                AutoPerformanceOnGame = importedState.AutoPerformanceOnGame,
+                Win11PowerModeSync = importedState.Win11PowerModeSync
+            });
+
+            await AppServiceLocator.PipeClient.SetThermalControlAsync(new SetThermalControlRequest
+            {
+                ThermalMode = importedState.ThermalMode,
+                ManualFanPercent = importedState.ManualFanPercent,
+                IndependentFanControl = importedState.IndependentFanControl,
+                ManualFan2Percent = importedState.ManualFan2Percent,
+                DynamicFanCurveEnabled = importedState.DynamicFanCurveEnabled,
+                ReferenceTemp = importedState.ReferenceTemp,
+                BypassIrSensor = importedState.BypassIrSensor,
+                CustomFanCurve = importedState.CustomFanCurve
+            });
+
+            await AppServiceLocator.PipeClient.SetFourZoneLightingAsync(new SetFourZoneLightingRequest
+            {
+                Enabled = importedState.FourZoneEnabled,
+                Brightness = importedState.FourZoneBrightness,
+                ZoneColors = importedState.FourZoneColors
+            });
+
+            await AppServiceLocator.PipeClient.SetCpuPowerTuningAsync(new SetCpuPowerTuningRequest
+            {
+                CpuBoostMode = importedState.CpuBoostMode,
+                MaxCpuStateOnBatteryPercent = importedState.MaxCpuStateOnBatteryPercent,
+                CustomPowerLimitsEnabled = importedState.CustomPowerLimitsEnabled,
+                Pl1Watts = importedState.Pl1Watts,
+                Pl2Watts = importedState.Pl2Watts,
+                TccOffsetC = importedState.TccOffsetC
+            });
+        }
+
+        if (importedCharge is not null)
+        {
+            await AppServiceLocator.PipeClient.SetChargeConfigAsync(importedCharge);
+        }
+
+        StatusInfoBar.Message = p.GetString("Settings_ImportSuccess");
+        StatusInfoBar.Severity = InfoBarSeverity.Success;
+        StatusInfoBar.IsOpen = true;
+    }
+
+    private async void QuickDebugCommand_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string cmd })
+        {
+            await ExecuteDebugCommandAsync(cmd);
+        }
+    }
+
+    private async void DebugTermRunButton_Click(object sender, RoutedEventArgs e)
+    {
+        string cmd = DebugTermInputBox.Text;
+        DebugTermInputBox.Text = string.Empty;
+        await ExecuteDebugCommandAsync(cmd);
+    }
+
+    private async void DebugTermInputBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            string cmd = DebugTermInputBox.Text;
+            DebugTermInputBox.Text = string.Empty;
+            await ExecuteDebugCommandAsync(cmd);
+            return;
+        }
+
+        if (_termHistory.Count == 0)
+        {
+            return;
+        }
+
+        if (e.Key == VirtualKey.Up)
+        {
+            e.Handled = true;
+            _termHistoryIndex = _termHistoryIndex <= 0 ? 0 : _termHistoryIndex - 1;
+            DebugTermInputBox.Text = _termHistory[_termHistoryIndex];
+            DebugTermInputBox.SelectionStart = DebugTermInputBox.Text.Length;
+        }
+        else if (e.Key == VirtualKey.Down)
+        {
+            e.Handled = true;
+            if (_termHistoryIndex < _termHistory.Count - 1)
+            {
+                _termHistoryIndex++;
+                DebugTermInputBox.Text = _termHistory[_termHistoryIndex];
+                DebugTermInputBox.SelectionStart = DebugTermInputBox.Text.Length;
+            }
+            else
+            {
+                _termHistoryIndex = _termHistory.Count;
+                DebugTermInputBox.Text = string.Empty;
+            }
+        }
+    }
+
+    private void DebugTermClearButton_Click(object sender, RoutedEventArgs e)
+    {
+        _termBuffer.Clear();
+        AppendTerminalLine(AppServiceLocator.Preferences.GetString("Settings_DebugTermReady"));
+    }
+
+    private void DebugTermCopyButton_Click(object sender, RoutedEventArgs e)
+    {
+        var pkg = new DataPackage();
+        pkg.SetText(_termBuffer.ToString());
+        Clipboard.SetContent(pkg);
+        StatusInfoBar.Message = AppServiceLocator.Preferences.GetString("Settings_DebugTermCopied");
+        StatusInfoBar.Severity = InfoBarSeverity.Informational;
+        StatusInfoBar.IsOpen = true;
+    }
+
+    private async Task ExecuteDebugCommandAsync(string rawCommand)
+    {
+        string trimmed = (rawCommand ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(trimmed) || _isExecutingTerminal)
+        {
+            return;
+        }
+
+        if (_termHistory.Count == 0 || !string.Equals(_termHistory[^1], trimmed, StringComparison.Ordinal))
+        {
+            _termHistory.Add(trimmed);
+        }
+        _termHistoryIndex = _termHistory.Count;
+
+        if (trimmed.Equals("clear", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("cls", StringComparison.OrdinalIgnoreCase))
+        {
+            _termBuffer.Clear();
+            AppendTerminalLine(AppServiceLocator.Preferences.GetString("Settings_DebugTermReady"));
+            return;
+        }
+
+        _isExecutingTerminal = true;
+        DebugTermRunButton.IsEnabled = false;
+        AppendTerminalLine($"$ {trimmed}");
+
+        try
+        {
+            string[] tokens = trimmed.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            string first = tokens[0];
+            bool explicitSvc = first.Equals("svc", StringComparison.OrdinalIgnoreCase);
+            bool explicitPs = first.Equals("ps", StringComparison.OrdinalIgnoreCase);
+
+            if (explicitSvc || (!explicitPs && ServiceDebugCommands.Contains(first)))
+            {
+                string svcCommand = explicitSvc ? (tokens.Length > 1 ? tokens[1] : "help") : trimmed;
+                DebugCommandResponse resp = await AppServiceLocator.PipeClient.RunDebugCommandAsync(svcCommand);
+                if (!string.IsNullOrWhiteSpace(resp.Output))
+                {
+                    AppendTerminalLine(resp.Output);
+                }
+
+                if (!resp.Success && !string.IsNullOrWhiteSpace(resp.Error))
+                {
+                    AppendTerminalLine($"[ERR] {resp.Error}");
+                }
+            }
+            else
+            {
+                string psCommand = explicitPs ? (tokens.Length > 1 ? tokens[1] : string.Empty) : trimmed;
+                if (string.IsNullOrWhiteSpace(psCommand))
+                {
+                    AppendTerminalLine("[ERR] Empty PowerShell command.");
+                }
+                else
+                {
+                    string psOutput = await RunLocalPowerShellAsync(psCommand);
+                    if (!string.IsNullOrWhiteSpace(psOutput))
+                    {
+                        AppendTerminalLine(psOutput);
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppendTerminalLine($"[ERR] {ex.Message}");
+        }
+        finally
+        {
+            _isExecutingTerminal = false;
+            DebugTermRunButton.IsEnabled = true;
+        }
+    }
+
+    private static async Task<string> RunLocalPowerShellAsync(string command)
+    {
+        string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(command));
+        var psi = new ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            Arguments = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encoded}",
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+
+        using var proc = Process.Start(psi);
+        if (proc is null)
+        {
+            return "[ERR] Failed to start powershell.exe.";
+        }
+
+        Task<string> stdoutTask = proc.StandardOutput.ReadToEndAsync();
+        Task<string> stderrTask = proc.StandardError.ReadToEndAsync();
+        using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        try
+        {
+            await proc.WaitForExitAsync(timeoutCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try
+            {
+                proc.Kill(entireProcessTree: true);
+            }
+            catch
+            {
+                // Ignore kill errors on timed-out child process.
+            }
+            return "[ERR] Command timed out after 15 seconds.";
+        }
+
+        string stdout = (await stdoutTask).TrimEnd();
+        string stderr = (await stderrTask).TrimEnd();
+        if (!string.IsNullOrEmpty(stderr))
+        {
+            return string.IsNullOrEmpty(stdout) ? $"[STDERR]\n{stderr}" : $"{stdout}\n[STDERR]\n{stderr}";
+        }
+
+        return string.IsNullOrEmpty(stdout) ? $"(exit {proc.ExitCode})" : stdout;
+    }
+
+    private void AppendTerminalLine(string text)
+    {
+        if (_termBuffer.Length > 0)
+        {
+            _termBuffer.AppendLine();
+        }
+        _termBuffer.Append(text);
+
+        if (_termBuffer.Length > 32768)
+        {
+            string trimmedTail = _termBuffer.ToString(_termBuffer.Length - 24576, 24576);
+            _termBuffer.Clear();
+            _termBuffer.Append(trimmedTail);
+        }
+
+        DebugTermOutputText.Text = _termBuffer.ToString();
+        _ = DispatcherQueue.TryEnqueue(() =>
+        {
+            DebugTermScrollViewer.ChangeView(null, DebugTermScrollViewer.ScrollableHeight, null);
+        });
+    }
+}

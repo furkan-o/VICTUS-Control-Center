@@ -1,4 +1,4 @@
-# VICTUS Control Center
+﻿# VICTUS Control Center
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D4?style=flat-square)](https://learn.microsoft.com/windows/apps/winui/winui3/)
 [![Framework](https://img.shields.io/badge/.NET-11.0%20%7C%20WinUI%203-512BD4?style=flat-square)](https://dotnet.microsoft.com/)
@@ -49,9 +49,9 @@ A lightweight, telemetry-free **WinUI 3 + Elevated LocalSystem Service** control
 
 | Component | Target | Purpose |
 | :--- | :--- | :--- |
-| `OmenControlCenter.Contracts` | `net8.0-windows10.0.19041.0` | Shared enums, IPC DTOs (`IpcContracts`), and bundled JSON profile loader (`OmenDataLoader`). |
-| `OmenControlCenter.Service` | `net8.0-windows10.0.19041.0` | Elevated `LocalSystem` Windows Service (`OmenControlCenterService`) owning serialized access to `root\wmi:hpqBIntM` (`0x20008`, `0x20009`, `0x01`/`0x02`, `0x2B`, `0x07`), thermal loop, and `ChargeControlManager`. Exposes Named Pipe `\\.\pipe\OmenControlService_IPC`. |
-| `OmenControlCenter.App` | `net8.0-windows10.0.19041.0` | Packaged WinUI 3 desktop client (`runFullTrust`) using Windows App SDK 1.6. |
+| `VictusControlCenter.Contracts` | `net8.0-windows10.0.19041.0` | Shared enums, IPC DTOs (`IpcContracts`), and bundled JSON profile loader (`OmenDataLoader`). |
+| `VictusControlCenter.Service` | `net8.0-windows10.0.19041.0` | Elevated `LocalSystem` Windows Service (`VictusControlCenterService`) owning serialized access to `root\wmi:hpqBIntM` (`0x20008`, `0x20009`, `0x01`/`0x02`, `0x2B`, `0x07`), thermal loop, and `ChargeControlManager`. Exposes Named Pipe `\\.\pipe\OmenControlService_IPC`. |
+| `VictusControlCenter.App` | `net8.0-windows10.0.19041.0` | Packaged WinUI 3 desktop client (`runFullTrust`) using Windows App SDK 1.6. |
 
 ---
 
@@ -63,7 +63,7 @@ A lightweight, telemetry-free **WinUI 3 + Elevated LocalSystem Service** control
 - Visual Studio 2022+ (or MSBuild Build Tools) with **Windows App SDK 1.6** & **Windows SDK `10.0.26100.0`**
 
 ### 1. Generate a Local Code-Signing Certificate (First Clone Only)
-MSIX signing certificates (`*.pfx` / `*.cer`) are excluded via `.gitignore`. Before building the MSIX package on a fresh clone, create or assign a self-signed certificate in `OmenControlCenter.App\` matching `<PackageCertificateKeyFile>OmenControlCenter_Dev.pfx</PackageCertificateKeyFile>` (or update `PackageCertificateKeyFile` in `OmenControlCenter.App.csproj`):
+MSIX signing certificates (`*.pfx` / `*.cer`) are excluded via `.gitignore`. Before building the MSIX package on a fresh clone, create or assign a self-signed certificate in `VictusControlCenter.App\` matching `<PackageCertificateKeyFile>VictusControlCenter_Dev.pfx</PackageCertificateKeyFile>` (or update `PackageCertificateKeyFile` in `VictusControlCenter.App.csproj`):
 
 ```powershell
 # Example (Visual Studio -> Project -> Packaging -> Create Test Certificate, or PowerShell):
@@ -72,13 +72,13 @@ $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=OmenControlCenterDev
   -CertStoreLocation "Cert:\CurrentUser\My" `
   -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
 $pwd = ConvertTo-SecureString -String "ChangeMe123!" -Force -AsPlainText
-Export-PfxCertificate -Cert $cert -FilePath ".\OmenControlCenter.App\OmenControlCenter_Dev.pfx" -Password $pwd
+Export-PfxCertificate -Cert $cert -FilePath ".\VictusControlCenter.App\VictusControlCenter_Dev.pfx" -Password $pwd
 ```
 
 ### 2. Build (`Release | x64`)
 ```powershell
-dotnet restore OmenControlCenter.sln
-& "C:\Program Files\Microsoft Visual Studio\18\Professional\MSBuild\Current\Bin\amd64\MSBuild.exe" OmenControlCenter.sln /t:Build /p:Configuration=Release /p:Platform=x64 /m:1 /v:minimal
+dotnet restore VictusControlCenter.sln
+& "C:\Program Files\Microsoft Visual Studio\18\Professional\MSBuild\Current\Bin\amd64\MSBuild.exe" VictusControlCenter.sln /t:Build /p:Configuration=Release /p:Platform=x64 /m:1 /v:minimal
 ```
 *(Adjust the `MSBuild.exe` path for VS 2022 Enterprise/Community if needed.)*
 
@@ -90,16 +90,16 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\Scripts\Install-All.ps1 -InstallLightingDriver
 ```
 
-> **Note for `Victus-Charge-Limiter` / `hp-charge-limit-rs` users:** `OmenControlCenterService` natively handles `0x2B` charge limiting and automatically migrates settings from `%ProgramData%\hp-charge-limit-rs\config.json` if found. Stop and disable `hp-charge-limit-rs` so only one service writes to BIOS WMI:
+> **Note for `Victus-Charge-Limiter` / `hp-charge-limit-rs` users:** `VictusControlCenterService` natively handles `0x2B` charge limiting and automatically migrates settings from `%ProgramData%\hp-charge-limit-rs\config.json` if found. Stop and disable `hp-charge-limit-rs` so only one service writes to BIOS WMI:
 > ```powershell
 > Stop-Service hp-charge-limit-rs -Force -ErrorAction SilentlyContinue
 > Set-Service hp-charge-limit-rs -StartupType Disabled -ErrorAction SilentlyContinue
 > ```
 
 Individual helper scripts under `Scripts\`:
-- `.\Scripts\Install-OmenControlService.ps1 -Configuration Release` — installs/updates `OmenControlCenterService` (`-UseScheduledTask` fallback supported).
+- `.\Scripts\Install-OmenControlService.ps1 -Configuration Release` — installs/updates `VictusControlCenterService` (`-UseScheduledTask` fallback supported).
 - `.\Scripts\Install-OmenLightingDriver.ps1 -LightingDevice 0` — optional `OMENLighting` VHF driver setup.
-- `.\Scripts\Uninstall-OmenControlService.ps1` — removes service (add `-RemoveProgramData` to remove `%ProgramData%\OmenControlCenter`).
+- `.\Scripts\Uninstall-OmenControlService.ps1` — removes service (add `-RemoveProgramData` to remove `%ProgramData%\VictusControlCenter`).
 
 ---
 
@@ -133,9 +133,9 @@ Licensed under the **[PolyForm Noncommercial License 1.0.0](./LICENSE)** (`PolyF
 
 ### Kurulum (Yönetici PowerShell)
 ```powershell
-# İsteğe bağlı olarak ilk klonda kendi dev sertifikanızı OmenControlCenter.App\OmenControlCenter_Dev.pfx olarak oluşturduktan sonra:
-dotnet restore OmenControlCenter.sln
-& "C:\Program Files\Microsoft Visual Studio\18\Professional\MSBuild\Current\Bin\amd64\MSBuild.exe" OmenControlCenter.sln /t:Build /p:Configuration=Release /p:Platform=x64 /m:1 /v:minimal
+# İsteğe bağlı olarak ilk klonda kendi dev sertifikanızı VictusControlCenter.App\VictusControlCenter_Dev.pfx olarak oluşturduktan sonra:
+dotnet restore VictusControlCenter.sln
+& "C:\Program Files\Microsoft Visual Studio\18\Professional\MSBuild\Current\Bin\amd64\MSBuild.exe" VictusControlCenter.sln /t:Build /p:Configuration=Release /p:Platform=x64 /m:1 /v:minimal
 
 Set-ExecutionPolicy -Scope Process Bypass
 .\Scripts\Install-All.ps1 -InstallLightingDriver

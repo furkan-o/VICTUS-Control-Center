@@ -1,0 +1,114 @@
+﻿<Window
+    x:Class="VictusControlCenter.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="VICTUS Control Center">
+
+    <Grid x:Name="RootGrid" Background="Transparent" Loaded="RootGrid_Loaded">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Seamless Windows 11 Settings-Style Header & Drag Bar (No Titlebar Icon) -->
+        <Border x:Name="HeaderBar"
+                Grid.Row="0"
+                Background="{ThemeResource OmenHeaderBackgroundBrush}"
+                BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="24,10,0,0"
+                SizeChanged="HeaderBar_SizeChanged">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="138" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Brand Icon + Text -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,20,10">
+                    <Image Source="ms-appx:///Assets/Square44x44Logo.altform-unplated_targetsize-256.png"
+                           Width="34"
+                           Height="34"
+                           VerticalAlignment="Center" />
+                    <StackPanel Spacing="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="BrandTitleText" Text="VICTUS" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        <TextBlock x:Name="DeviceSubtitleText" Text="Control Center" FontSize="11" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Primary Tabs -->
+                <StackPanel x:Name="HeaderTabsPanel"
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Bottom"
+                            SizeChanged="HeaderInteractivePanel_SizeChanged">
+                    <Button x:Name="TabSystemVitals"
+                            Style="{StaticResource OmenNavTabButtonStyle}"
+                            Click="OnTabClick"
+                            Tag="SystemVitals"
+                            Content="System Vitals" />
+                    <Button x:Name="TabPerformanceControl"
+                            Style="{StaticResource OmenNavTabButtonStyle}"
+                            Click="OnTabClick"
+                            Tag="PerformanceControl"
+                            Content="Performance Control" />
+                    <Button x:Name="TabGraphicsSwitcher"
+                            Style="{StaticResource OmenNavTabButtonStyle}"
+                            Click="OnTabClick"
+                            Tag="GraphicsSwitcher"
+                            Content="Graphics Switcher" />
+                    <Button x:Name="TabLighting"
+                            Style="{StaticResource OmenNavTabButtonStyle}"
+                            Click="OnTabClick"
+                            Tag="Lighting"
+                            Content="Lighting" />
+                    <Button x:Name="TabChargeControl"
+                            Style="{StaticResource OmenNavTabButtonStyle}"
+                            Click="OnTabClick"
+                            Tag="ChargeControl"
+                            Content="Charge Control" />
+                </StackPanel>
+
+                <!-- Right Controls: Service Status, Theme Toggle, Language Toggle, Settings -->
+                <StackPanel x:Name="HeaderRightControlsPanel"
+                            Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center"
+                            Margin="8,0,8,10"
+                            SizeChanged="HeaderInteractivePanel_SizeChanged">
+                    <Border x:Name="ServiceStatusBadge"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="14"
+                            Padding="10,5">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Ellipse x:Name="ServiceStatusDot" Width="8" Height="8" Fill="{ThemeResource OmenStatusHotBrush}" />
+                            <TextBlock x:Name="ServiceStatusText" Text="Service Offline" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Button x:Name="SettingsButton"
+                            Style="{StaticResource OmenSegmentButtonStyle}"
+                            Padding="9,6"
+                            Click="OnTabClick"
+                            Tag="Settings"
+                            ToolTipService.ToolTip="Settings">
+                        <FontIcon Glyph="&#xE713;" FontSize="14" />
+                    </Button>
+                </StackPanel>
+
+                <!-- Spacer for Native Windows 11 Caption Buttons (Minimize / Maximize / Close) -->
+                <Grid x:Name="CaptionButtonsPlaceholder" Grid.Column="3" />
+            </Grid>
+        </Border>
+
+        <!-- Page Frame -->
+        <Frame x:Name="ContentFrame" Grid.Row="1" />
+    </Grid>
+</Window>

@@ -1,15 +1,15 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Stops and uninstalls OmenControlCenterService (and any fallback scheduled task).
+    Stops and uninstalls VictusControlCenterService (and any fallback scheduled task).
 .PARAMETER InstallDir
-    Installation directory to remove (default: "$env:ProgramFiles\OmenControlCenter\Service").
+    Installation directory to remove (default: "$env:ProgramFiles\VictusControlCenter\Service").
 .PARAMETER RemoveProgramData
-    Also delete persisted %ProgramData%\OmenControlCenter\service-settings.json.
+    Also delete persisted %ProgramData%\VictusControlCenter\service-settings.json.
 #>
 [CmdletBinding()]
 param(
-    [string]$InstallDir = (Join-Path $env:ProgramFiles "OmenControlCenter\Service"),
+    [string]$InstallDir = (Join-Path $env:ProgramFiles "VictusControlCenter\Service"),
     [switch]$RemoveProgramData
 )
 
@@ -26,32 +26,36 @@ if (-not (Test-IsAdministrator)) {
     throw "This script must be run from an elevated (Administrator) PowerShell prompt."
 }
 
-$ServiceName = "OmenControlCenterService"
-$TaskName = "OmenControlCenterServiceTask"
+$ServiceName = "VictusControlCenterService"
+$TaskName = "VictusControlCenterServiceTask"
 
-$svc = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
-if ($null -ne $svc) {
-    Write-Host "Stopping '$ServiceName'..." -ForegroundColor Yellow
-    if ($svc.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
-        Stop-Service -Name $ServiceName -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Seconds 2
+foreach ($svcName in @($ServiceName, "OmenControlCenterService")) {
+    $svc = Get-Service -Name $svcName -ErrorAction SilentlyContinue
+    if ($null -ne $svc) {
+        Write-Host "Stopping '$svcName'..." -ForegroundColor Yellow
+        if ($svc.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
+            Stop-Service -Name $svcName -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+        }
+        Write-Host "Removing service '$svcName'..." -ForegroundColor Cyan
+        & sc.exe delete $svcName | Out-Null
     }
-    Write-Host "Removing service '$ServiceName'..." -ForegroundColor Cyan
-    & sc.exe delete $ServiceName | Out-Null
-}
-else {
-    Write-Host "Windows Service '$ServiceName' is not installed." -ForegroundColor DarkGray
+    elseif ($svcName -eq $ServiceName) {
+        Write-Host "Windows Service '$svcName' is not installed." -ForegroundColor DarkGray
+    }
 }
 
-$task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-if ($null -ne $task) {
-    Write-Host "Removing Scheduled Task '$TaskName'..." -ForegroundColor Cyan
-    Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-    Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
+foreach ($tName in @($TaskName, "OmenControlCenterServiceTask")) {
+    $task = Get-ScheduledTask -TaskName $tName -ErrorAction SilentlyContinue
+    if ($null -ne $task) {
+        Write-Host "Removing Scheduled Task '$tName'..." -ForegroundColor Cyan
+        Stop-ScheduledTask -TaskName $tName -ErrorAction SilentlyContinue
+        Unregister-ScheduledTask -TaskName $tName -Confirm:$false
+    }
 }
 
 # Terminate lingering console instances if any.
-Get-Process -Name "OmenControlCenter.Service" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name "VictusControlCenter.Service","OmenControlCenter.Service" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 if (Test-Path $InstallDir) {
     Write-Host "Removing installation directory '$InstallDir'..." -ForegroundColor Cyan
@@ -59,7 +63,7 @@ if (Test-Path $InstallDir) {
 }
 
 if ($RemoveProgramData) {
-    $progDataDir = Join-Path $env:ProgramData "OmenControlCenter"
+    $progDataDir = Join-Path $env:ProgramData "VictusControlCenter"
     if (Test-Path $progDataDir) {
         Write-Host "Removing persisted settings '$progDataDir'..." -ForegroundColor Yellow
         Remove-Item -Path $progDataDir -Recurse -Force

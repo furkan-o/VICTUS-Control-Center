@@ -1,7 +1,7 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Installs OmenControlCenterService (LocalSystem), trusts the dev certificate, and sideloads the OmenControlCenter.App MSIX package.
+    Installs VictusControlCenterService (LocalSystem), trusts the dev certificate, and sideloads the VictusControlCenter.App MSIX package.
 .PARAMETER InstallLightingDriver
     Also install the OMENLighting VHF driver for Windows Dynamic Lighting (LampArray).
 .PARAMETER Configuration
@@ -30,7 +30,7 @@ if (-not (Test-IsAdministrator)) {
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 
-Write-Host "1/3 Installing OmenControlCenterService..." -ForegroundColor Cyan
+Write-Host "1/3 Installing VictusControlCenterService..." -ForegroundColor Cyan
 & (Join-Path $PSScriptRoot "Install-OmenControlService.ps1") -Configuration $Configuration
 
 if ($InstallLightingDriver) {
@@ -38,20 +38,20 @@ if ($InstallLightingDriver) {
     & (Join-Path $PSScriptRoot "Install-OmenLightingDriver.ps1") -LightingDevice 0
 }
 
-$AppPackagesRoot = Join-Path $RepoRoot "OmenControlCenter.App\bin\x64\$Configuration\net11.0-windows10.0.19041.0\win-x64\AppPackages"
-$PkgDir = Get-ChildItem -Path $AppPackagesRoot -Directory -Filter "OmenControlCenter.App_*_x64_Test" -ErrorAction SilentlyContinue |
+$AppPackagesRoot = Join-Path $RepoRoot "VictusControlCenter.App\bin\x64\$Configuration\net11.0-windows10.0.19041.0\win-x64\AppPackages"
+$PkgDir = Get-ChildItem -Path $AppPackagesRoot -Directory -Filter "VictusControlCenter.App_*_x64_Test" -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1 -ExpandProperty FullName
 
 if (-not $PkgDir) {
-    throw "MSIX package folder not found under '$AppPackagesRoot'. Build OmenControlCenter.sln in $Configuration|x64 first."
+    throw "MSIX package folder not found under '$AppPackagesRoot'. Build VictusControlCenter.sln in $Configuration|x64 first."
 }
 
 $CerPath = Get-ChildItem -Path $PkgDir -Filter "*.cer" | Select-Object -First 1 -ExpandProperty FullName
 $MsixPath = Get-ChildItem -Path $PkgDir -Filter "*.msix" | Select-Object -First 1 -ExpandProperty FullName
 
 if (-not $CerPath -or -not $MsixPath) {
-    throw "MSIX package or certificate not found in '$PkgDir'. Build OmenControlCenter.sln in $Configuration|x64 first."
+    throw "MSIX package or certificate not found in '$PkgDir'. Build VictusControlCenter.sln in $Configuration|x64 first."
 }
 
 Write-Host "2/3 Trusting MSIX signing certificate..." -ForegroundColor Cyan
@@ -74,5 +74,5 @@ else {
 }
 
 Write-Host "`nVerification:" -ForegroundColor Green
-Get-Service -Name "OmenControlCenterService" | Format-Table Name, Status, StartType -AutoSize
-Get-AppxPackage -Name "*OmenControlCenter*" | Select-Object Name, PackageFullName, Version | Format-List
+Get-Service -Name "VictusControlCenterService" | Format-Table Name, Status, StartType -AutoSize
+Get-AppxPackage -Name "*VictusControlCenter*" | Select-Object Name, PackageFullName, Version | Format-List

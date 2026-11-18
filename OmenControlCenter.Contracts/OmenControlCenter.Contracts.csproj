@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <RootNamespace>OmenControlCenter.Contracts</RootNamespace>
-    <AssemblyName>OmenControlCenter.Contracts</AssemblyName>
-  </PropertyGroup>
-</Project>

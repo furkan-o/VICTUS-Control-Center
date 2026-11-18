@@ -1,11 +1,11 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Installs and starts the OMEN Control Center Hardware Service (LocalSystem Windows Service or Scheduled Task).
 .PARAMETER Configuration
-    Build configuration used when locating or building OmenControlCenter.Service.exe (default: Release).
+    Build configuration used when locating or building VictusControlCenter.Service.exe (default: Release).
 .PARAMETER InstallDir
-    Target installation directory accessible to LocalSystem (default: "$env:ProgramFiles\OmenControlCenter\Service").
+    Target installation directory accessible to LocalSystem (default: "$env:ProgramFiles\VictusControlCenter\Service").
 .PARAMETER UseScheduledTask
     Register an elevated LocalSystem startup Scheduled Task (--console) instead of a Windows Service.
 #>
@@ -14,7 +14,7 @@ param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release",
 
-    [string]$InstallDir = (Join-Path $env:ProgramFiles "OmenControlCenter\Service"),
+    [string]$InstallDir = (Join-Path $env:ProgramFiles "VictusControlCenter\Service"),
 
     [switch]$UseScheduledTask
 )
@@ -32,42 +32,49 @@ if (-not (Test-IsAdministrator)) {
     throw "This script must be run from an elevated (Administrator) PowerShell prompt."
 }
 
-$ServiceName = "OmenControlCenterService"
-$TaskName = "OmenControlCenterServiceTask"
+$ServiceName = "VictusControlCenterService"
+$TaskName = "VictusControlCenterServiceTask"
 $DisplayName = "OMEN Control Center Hardware Service"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$CsprojPath = Join-Path $RepoRoot "OmenControlCenter.Service\OmenControlCenter.Service.csproj"
-$BuildOutDir = Join-Path $RepoRoot "OmenControlCenter.Service\bin\x64\$Configuration\net11.0-windows10.0.19041.0\win-x64"
+$CsprojPath = Join-Path $RepoRoot "VictusControlCenter.Service\VictusControlCenter.Service.csproj"
+$BuildOutDir = Join-Path $RepoRoot "VictusControlCenter.Service\bin\x64\$Configuration\net11.0-windows10.0.19041.0\win-x64"
 
-if (-not (Test-Path (Join-Path $BuildOutDir "OmenControlCenter.Service.exe"))) {
-    Write-Host "Building OmenControlCenter.Service ($Configuration)..." -ForegroundColor Cyan
+if (-not (Test-Path (Join-Path $BuildOutDir "VictusControlCenter.Service.exe"))) {
+    Write-Host "Building VictusControlCenter.Service ($Configuration)..." -ForegroundColor Cyan
     & dotnet build $CsprojPath -c $Configuration -p:Platform=x64 --disable-build-servers
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet build failed with exit code $LASTEXITCODE."
     }
 }
 
-if (-not (Test-Path (Join-Path $BuildOutDir "OmenControlCenter.Service.exe"))) {
-    throw "Build output missing: $BuildOutDir\OmenControlCenter.Service.exe"
+if (-not (Test-Path (Join-Path $BuildOutDir "VictusControlCenter.Service.exe"))) {
+    throw "Build output missing: $BuildOutDir\VictusControlCenter.Service.exe"
 }
 
-# Stop existing service or scheduled task before replacing files.
-$existingSvc = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
-if ($null -ne $existingSvc) {
-    Write-Host "Stopping existing service '$ServiceName'..." -ForegroundColor Yellow
-    if ($existingSvc.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
-        Stop-Service -Name $ServiceName -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Seconds 2
+# Stop existing or legacy service / scheduled task before replacing files.
+foreach ($svcToStop in @($ServiceName, "OmenControlCenterService")) {
+    $existingSvc = Get-Service -Name $svcToStop -ErrorAction SilentlyContinue
+    if ($null -ne $existingSvc) {
+        Write-Host "Stopping existing service '$svcToStop'..." -ForegroundColor Yellow
+        if ($existingSvc.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
+            Stop-Service -Name $svcToStop -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+        }
+        & sc.exe delete $svcToStop | Out-Null
+        Start-Sleep -Seconds 1
     }
-    & sc.exe delete $ServiceName | Out-Null
-    Start-Sleep -Seconds 1
 }
 
-$existingTask = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-if ($null -ne $existingTask) {
-    Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-    Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
+foreach ($taskToRemove in @($TaskName, "OmenControlCenterServiceTask")) {
+    $existingTask = Get-ScheduledTask -TaskName $taskToRemove -ErrorAction SilentlyContinue
+    if ($null -ne $existingTask) {
+        Stop-ScheduledTask -TaskName $taskToRemove -ErrorAction SilentlyContinue
+        Unregister-ScheduledTask -TaskName $taskToRemove -Confirm:$false
+    }
 }
+
+Get-Process -Name "OmenControlCenter.Service" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name "VictusControlCenter.Service" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 Write-Host "Copying service binaries and assets to '$InstallDir'..." -ForegroundColor Cyan
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
@@ -90,7 +97,7 @@ elseif ($null -ne $pawnIoSvc) {
     Write-Host "PawnIO driver already present ($($pawnIoSvc.Status))." -ForegroundColor DarkGreen
 }
 
-$ExePath = Join-Path $InstallDir "OmenControlCenter.Service.exe"
+$ExePath = Join-Path $InstallDir "VictusControlCenter.Service.exe"
 
 if ($UseScheduledTask) {
     Write-Host "Registering elevated LocalSystem Scheduled Task '$TaskName'..." -ForegroundColor Cyan
