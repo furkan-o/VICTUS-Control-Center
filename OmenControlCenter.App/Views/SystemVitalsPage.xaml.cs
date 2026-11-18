@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.UI.Xaml.Shapes;
 using OmenControlCenter.App.Services;
 using OmenControlCenter.Contracts;
 using System;
@@ -51,6 +52,10 @@ public sealed partial class SystemVitalsPage : Page
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS lpSystemPowerStatus);
 
+    private const int MaxHistorySamples = 30;
+    private readonly Queue<double> _cpuTempHistory = new();
+    private readonly Queue<double> _gpuTempHistory = new();
+    private readonly Queue<double> _fanRpmHistory = new();
     private ChargeControlStatusDto? _latestChargeStatus;
     private static readonly SolidColorBrush FallbackWarningBrush = new(Color.FromArgb(255, 245, 166, 35));
     private static readonly SolidColorBrush FallbackHotBrush = new(Color.FromArgb(255, 255, 77, 79));
@@ -127,7 +132,7 @@ public sealed partial class SystemVitalsPage : Page
             BindStartupDrives();
             if (_latestSnapshot is not null)
             {
-                RenderSnapshot(_latestSnapshot, _latestState);
+                RenderSnapshot(_latestSnapshot, _latestState, recordHistory: false);
             }
             _ = RefreshAllAsync();
         });
@@ -179,7 +184,7 @@ public sealed partial class SystemVitalsPage : Page
                 state?.DgpuLoadPercent);
             _latestSnapshot = snapshot;
 
-            RenderSnapshot(snapshot, state);
+            RenderSnapshot(snapshot, state, recordHistory: true);
             RenderPowerAndBattery(_latestChargeStatus, AppServiceLocator.Preferences.UseFahrenheit);
         }
         catch
@@ -192,7 +197,7 @@ public sealed partial class SystemVitalsPage : Page
         }
     }
 
-    private void RenderSnapshot(VitalsSnapshot snapshot, ServiceStateDto? state)
+    private void RenderSnapshot(VitalsSnapshot snapshot, ServiceStateDto? state, bool recordHistory = true)
     {
         bool useF = AppServiceLocator.Preferences.UseFahrenheit;
 
@@ -247,6 +252,16 @@ public sealed partial class SystemVitalsPage : Page
             ? string.Format(MainWindow.Loc("Vitals_LoadFormat", "Load: {0}%"), $"{dgpuLoad:F0}")
             : MainWindow.Loc("Vitals_LoadIdle", "Load: Idle");
 
+        string pwrStr = snapshot.DiscreteGpuPowerW.HasValue ? $"{snapshot.DiscreteGpuPowerW.Value:F1} W" : "-- W";
+        string vramStr = snapshot.DiscreteGpuVramUsedGb.HasValue && snapshot.DiscreteGpuVramTotalGb.HasValue
+            ? $"{snapshot.DiscreteGpuVramUsedGb.Value:F2} / {snapshot.DiscreteGpuVramTotalGb.Value:F1} GB"
+            : "-- / -- GB";
+        string coreClkStr = snapshot.DiscreteGpuClockCoreMhz.HasValue ? $"{snapshot.DiscreteGpuClockCoreMhz.Value} MHz" : "-- MHz";
+        string memClkStr = snapshot.DiscreteGpuClockMemoryMhz.HasValue ? $"{snapshot.DiscreteGpuClockMemoryMhz.Value} MHz" : "-- MHz";
+        DetailDgpuExtraMetricsText.Text = string.Format(
+            MainWindow.Loc("Vitals_DgpuExtraFormat", "Power: {0} · VRAM: {1} · Core: {2} · Mem: {3}"),
+            pwrStr, vramStr, coreClkStr, memClkStr);
+
         DetailIgpuNameText.Text = igpuName;
         DetailIgpuTempText.Text = igpuTemp is > 0
             ? string.Format(MainWindow.Loc("Vitals_TempPrefixFormat", "Temp: {0}"), FormatTemp(igpuTemp.Value, useF))
@@ -290,6 +305,28 @@ public sealed partial class SystemVitalsPage : Page
         // Network (Storage is bound once at startup via BindStartupDrives to prevent visual jumping)
         DownloadSpeedText.Text = $"{snapshot.NetworkDownloadMbps:F2} Mbps";
         UploadSpeedText.Text = $"{snapshot.NetworkUploadMbps:F2} Mbps";
+
+        // 60-second live telemetry charts
+        double cpuVal = snapshot.CpuTempC ?? state?.CpuTempC ?? 0;
+        double gpuVal = dgpuTemp ?? igpuTemp ?? 0;
+        double fanMaxRpm = state?.CurrentFanRpms.Count > 0 ? state.CurrentFanRpms.Max() : 0;
+
+        if (recordHistory)
+        {
+            EnqueueHistorySample(_cpuTempHistory, cpuVal);
+            EnqueueHistorySample(_gpuTempHistory, gpuVal);
+            EnqueueHistorySample(_fanRpmHistory, fanMaxRpm);
+        }
+
+        string cpuTempDisp = cpuVal > 0 ? FormatTemp(cpuVal, useF) : "--";
+        ChartCpuValueText.Text = $"{cpuTempDisp} · {cpuUsage:F0}%";
+
+        string gpuTempDisp = gpuVal > 0 ? FormatTemp(gpuVal, useF) : "--";
+        string gpuPwrDisp = snapshot.DiscreteGpuPowerW.HasValue ? $" · {snapshot.DiscreteGpuPowerW.Value:F1} W" : string.Empty;
+        ChartGpuValueText.Text = $"{gpuTempDisp}{gpuPwrDisp}";
+
+        ChartFanValueText.Text = fanMaxRpm > 0 ? $"{fanMaxRpm:F0} RPM" : "-- RPM";
+        RedrawTelemetryCharts();
 
         // Your Settings + Service status
         if (state is not null)
@@ -354,7 +391,7 @@ public sealed partial class SystemVitalsPage : Page
             UpdateUnitToggleVisuals();
             if (_latestSnapshot is not null)
             {
-                RenderSnapshot(_latestSnapshot, _latestState);
+                RenderSnapshot(_latestSnapshot, _latestState, recordHistory: false);
             }
         }
     }
@@ -459,6 +496,99 @@ public sealed partial class SystemVitalsPage : Page
         PowerCardTitle.Text = MainWindow.Loc("Vitals_PowerBattery", "POWER & BATTERY");
         PowerSourceLabelText.Text = MainWindow.Loc("Vitals_PowerSource", "POWER SOURCE");
         PowerRateLabelText.Text = MainWindow.Loc("Vitals_PowerRate", "POWER RATE");
+
+        LiveChartsCardTitle.Text = MainWindow.Loc("Vitals_LiveChartsTitle", "LIVE TELEMETRY (60s)");
+        ChartCpuLabel.Text = MainWindow.Loc("Vitals_ChartCpuLabel", "CPU TEMP & LOAD");
+        ChartGpuLabel.Text = MainWindow.Loc("Vitals_ChartGpuLabel", "GPU TEMP & POWER");
+        ChartFanLabel.Text = MainWindow.Loc("Vitals_ChartFanLabel", "FAN SPEED (RPM)");
+    }
+
+    private void TelemetryChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        RedrawTelemetryCharts();
+    }
+
+    private static void EnqueueHistorySample(Queue<double> queue, double value)
+    {
+        queue.Enqueue(Math.Max(0, value));
+        while (queue.Count > MaxHistorySamples)
+        {
+            queue.Dequeue();
+        }
+    }
+
+    private void RedrawTelemetryCharts()
+    {
+        DrawSparkline(ChartCpuCanvas, _cpuTempHistory, 25.0, 100.0, Color.FromArgb(255, 233, 46, 99));
+        DrawSparkline(ChartGpuCanvas, _gpuTempHistory, 25.0, 95.0, Color.FromArgb(255, 255, 122, 24));
+        DrawSparkline(ChartFanCanvas, _fanRpmHistory, 0.0, 6000.0, Color.FromArgb(255, 56, 189, 248));
+    }
+
+    private static void DrawSparkline(Canvas canvas, Queue<double> samples, double minVal, double maxVal, Color strokeColor)
+    {
+        canvas.Children.Clear();
+        double w = canvas.ActualWidth;
+        double h = canvas.ActualHeight;
+        if (w <= 4 || h <= 4 || samples.Count == 0)
+        {
+            return;
+        }
+
+        double[] arr = [.. samples];
+        double range = Math.Max(1.0, maxVal - minVal);
+        const double padY = 4.0;
+        double usableH = Math.Max(4.0, h - padY * 2);
+
+        var linePoints = new PointCollection();
+        var fillPoints = new PointCollection();
+
+        if (arr.Length == 1)
+        {
+            double norm = Math.Clamp((arr[0] - minVal) / range, 0.0, 1.0);
+            double y = h - padY - norm * usableH;
+            linePoints.Add(new Point(0, y));
+            linePoints.Add(new Point(w, y));
+            fillPoints.Add(new Point(0, h));
+            fillPoints.Add(new Point(0, y));
+            fillPoints.Add(new Point(w, y));
+            fillPoints.Add(new Point(w, h));
+        }
+        else
+        {
+            fillPoints.Add(new Point(0, h));
+            for (int i = 0; i < arr.Length; i++)
+            {
+                double x = (double)i / (MaxHistorySamples - 1) * w;
+                if (arr.Length < MaxHistorySamples)
+                {
+                    x = (double)i / (arr.Length - 1) * w;
+                }
+
+                double norm = Math.Clamp((arr[i] - minVal) / range, 0.0, 1.0);
+                double y = h - padY - norm * usableH;
+                var pt = new Point(x, y);
+                linePoints.Add(pt);
+                fillPoints.Add(pt);
+            }
+            double lastX = linePoints[^1].X;
+            fillPoints.Add(new Point(lastX, h));
+        }
+
+        var fillPolygon = new Polygon
+        {
+            Points = fillPoints,
+            Fill = new SolidColorBrush(Color.FromArgb(36, strokeColor.R, strokeColor.G, strokeColor.B))
+        };
+        canvas.Children.Add(fillPolygon);
+
+        var polyline = new Polyline
+        {
+            Points = linePoints,
+            Stroke = new SolidColorBrush(strokeColor),
+            StrokeThickness = 2,
+            StrokeLineJoin = PenLineJoin.Round
+        };
+        canvas.Children.Add(polyline);
     }
 
     private void RenderPowerAndBattery(ChargeControlStatusDto? charge, bool useF)

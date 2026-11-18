@@ -8,8 +8,11 @@ using OmenControlCenter.App.Services;
 using OmenControlCenter.Contracts;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+using Windows.Storage.Pickers;
 using Windows.System;
 using Windows.UI;
+using WinRT.Interop;
 
 namespace OmenControlCenter.App.Views;
 
@@ -143,6 +146,11 @@ public sealed partial class SettingsPage : Page
         HardlinkPathBox.Header = p.GetString("Settings_HardlinkPath");
         CreateHardlinkButton.Content = p.GetString("Settings_CreateHardlinkBtn");
         LaunchHardlinkButton.Content = p.GetString("Settings_LaunchHardlinkBtn");
+
+        BackupHeaderText.Text = p.GetString("Settings_BackupSection");
+        BackupDescText.Text = p.GetString("Settings_BackupDesc");
+        ExportConfigButton.Content = p.GetString("Settings_ExportConfigBtn");
+        ImportConfigButton.Content = p.GetString("Settings_ImportConfigBtn");
 
         DebugTermHeaderText.Text = p.GetString("Settings_DebugTermTitle");
         DebugTermDescText.Text = p.GetString("Settings_DebugTermDesc");
@@ -388,6 +396,121 @@ public sealed partial class SettingsPage : Page
             StatusInfoBar.Severity = InfoBarSeverity.Error;
             StatusInfoBar.IsOpen = true;
         }
+    }
+
+    private async void ExportConfigButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.CurrentMainWindow is null)
+        {
+            return;
+        }
+
+        var picker = new FileSavePicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+            SuggestedFileName = $"victus-control-center-config-{DateTime.Now:yyyyMMdd}"
+        };
+        picker.FileTypeChoices.Add("JSON Configuration", [".json"]);
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.CurrentMainWindow));
+
+        StorageFile? file = await picker.PickSaveFileAsync();
+        if (file is null)
+        {
+            return;
+        }
+
+        ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync();
+        ChargeControlStatusDto? charge = await AppServiceLocator.PipeClient.GetChargeStatusAsync();
+        string json = AppServiceLocator.Preferences.ExportBackupJson(state, charge?.Config);
+        await FileIO.WriteTextAsync(file, json);
+
+        StatusInfoBar.Message = string.Format(AppServiceLocator.Preferences.GetString("Settings_ExportSuccess"), file.Name);
+        StatusInfoBar.Severity = InfoBarSeverity.Success;
+        StatusInfoBar.IsOpen = true;
+    }
+
+    private async void ImportConfigButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.CurrentMainWindow is null)
+        {
+            return;
+        }
+
+        var picker = new FileOpenPicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary
+        };
+        picker.FileTypeFilter.Add(".json");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.CurrentMainWindow));
+
+        StorageFile? file = await picker.PickSingleFileAsync();
+        if (file is null)
+        {
+            return;
+        }
+
+        var p = AppServiceLocator.Preferences;
+        string json = await FileIO.ReadTextAsync(file);
+        if (!p.TryImportBackupJson(json, out ServiceStateDto? importedState, out ChargeControlConfigDto? importedCharge, out string? error))
+        {
+            StatusInfoBar.Message = $"{p.GetString("Settings_ImportFailed")} {error}".Trim();
+            StatusInfoBar.Severity = InfoBarSeverity.Error;
+            StatusInfoBar.IsOpen = true;
+            return;
+        }
+
+        LoadControlValues();
+        if (XamlRoot?.Content is FrameworkElement root)
+        {
+            p.ApplyTheme(root);
+        }
+
+        if (importedState is not null)
+        {
+            await AppServiceLocator.PipeClient.SetPowerModeAsync(new SetPowerModeRequest
+            {
+                PowerMode = importedState.PowerMode,
+                DynamicPowerEnabled = importedState.DynamicPowerEnabled,
+                BypassIrSensor = importedState.BypassIrSensor,
+                AutoEcoOnBattery = importedState.AutoEcoOnBattery,
+                AutoPerformanceOnGame = importedState.AutoPerformanceOnGame,
+                Win11PowerModeSync = importedState.Win11PowerModeSync
+            });
+
+            await AppServiceLocator.PipeClient.SetThermalControlAsync(new SetThermalControlRequest
+            {
+                ThermalMode = importedState.ThermalMode,
+                ManualFanPercent = importedState.ManualFanPercent,
+                IndependentFanControl = importedState.IndependentFanControl,
+                ManualFan2Percent = importedState.ManualFan2Percent,
+                DynamicFanCurveEnabled = importedState.DynamicFanCurveEnabled,
+                ReferenceTemp = importedState.ReferenceTemp,
+                BypassIrSensor = importedState.BypassIrSensor,
+                CustomFanCurve = importedState.CustomFanCurve
+            });
+
+            await AppServiceLocator.PipeClient.SetFourZoneLightingAsync(new SetFourZoneLightingRequest
+            {
+                Enabled = importedState.FourZoneEnabled,
+                Brightness = importedState.FourZoneBrightness,
+                ZoneColors = importedState.FourZoneColors
+            });
+
+            await AppServiceLocator.PipeClient.SetCpuPowerTuningAsync(new SetCpuPowerTuningRequest
+            {
+                CpuBoostMode = importedState.CpuBoostMode,
+                MaxCpuStateOnBatteryPercent = importedState.MaxCpuStateOnBatteryPercent
+            });
+        }
+
+        if (importedCharge is not null)
+        {
+            await AppServiceLocator.PipeClient.SetChargeConfigAsync(importedCharge);
+        }
+
+        StatusInfoBar.Message = p.GetString("Settings_ImportSuccess");
+        StatusInfoBar.Severity = InfoBarSeverity.Success;
+        StatusInfoBar.IsOpen = true;
     }
 
     private async void QuickDebugCommand_Click(object sender, RoutedEventArgs e)

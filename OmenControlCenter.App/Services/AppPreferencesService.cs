@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
+using OmenControlCenter.Contracts;
 
 namespace OmenControlCenter.App.Services;
 
@@ -10,7 +11,7 @@ namespace OmenControlCenter.App.Services;
 /// </summary>
 public sealed class AppPreferencesService
 {
-    private sealed class PreferencesData
+    public sealed class PreferencesData
     {
         public string ThemeMode { get; set; } = "Dark";
         public string LanguageCode { get; set; } = "en-US";
@@ -31,7 +32,23 @@ public sealed class AppPreferencesService
         public double HighBatteryTempThresholdC { get; set; } = 42.0;
         public bool LowBatteryAlertEnabled { get; set; }
         public int LowBatteryThresholdPercent { get; set; } = 15;
+        public bool WinKeyLockEnabled { get; set; }
     }
+
+    public sealed class FullConfigBackupDto
+    {
+        public int SchemaVersion { get; set; } = 1;
+        public DateTime ExportedUtc { get; set; } = DateTime.UtcNow;
+        public PreferencesData Preferences { get; set; } = new();
+        public ServiceStateDto? ServiceState { get; set; }
+        public ChargeControlConfigDto? ChargeConfig { get; set; }
+    }
+
+    private static readonly JsonSerializerOptions BackupJsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
 
     private const string DefaultTargetPath = @"C:\Program Files\WindowsApps\AD2F1837.OMENLightStudio_1.0.0.0_x64__v10z8vjag6ke6\LightStudio-ui\LightStudio-ui.exe";
 
@@ -323,6 +340,20 @@ public sealed class AppPreferencesService
         }
     }
 
+    public bool WinKeyLockEnabled
+    {
+        get => _data.WinKeyLockEnabled;
+        set
+        {
+            if (_data.WinKeyLockEnabled != value)
+            {
+                _data.WinKeyLockEnabled = value;
+                Save();
+                PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
     public void ApplyTheme(FrameworkElement root)
     {
         if (root is null)
@@ -381,6 +412,98 @@ public sealed class AppPreferencesService
 
         string unit = _data.UseFahrenheit ? "°F" : "°C";
         return $"{Math.Round(ConvertTemp(celsius.Value)):0}{unit}";
+    }
+
+    public string ExportBackupJson(ServiceStateDto? serviceState, ChargeControlConfigDto? chargeConfig)
+    {
+        var snapshot = new PreferencesData
+        {
+            ThemeMode = _data.ThemeMode,
+            LanguageCode = _data.LanguageCode,
+            UseFahrenheit = _data.UseFahrenheit,
+            ShowTrayIcon = _data.ShowTrayIcon,
+            MinimizeToTrayOnExit = _data.MinimizeToTrayOnExit,
+            LightStudioTargetPath = _data.LightStudioTargetPath,
+            LightStudioHardlinkPath = _data.LightStudioHardlinkPath,
+            AutoRefreshRateEnabled = _data.AutoRefreshRateEnabled,
+            AcRefreshRateHz = _data.AcRefreshRateHz,
+            BatteryRefreshRateHz = _data.BatteryRefreshRateHz,
+            KeyboardBacklightTimeoutSeconds = _data.KeyboardBacklightTimeoutSeconds,
+            HighCpuTempAlertEnabled = _data.HighCpuTempAlertEnabled,
+            HighCpuTempThresholdC = _data.HighCpuTempThresholdC,
+            HighGpuTempAlertEnabled = _data.HighGpuTempAlertEnabled,
+            HighGpuTempThresholdC = _data.HighGpuTempThresholdC,
+            HighBatteryTempAlertEnabled = _data.HighBatteryTempAlertEnabled,
+            HighBatteryTempThresholdC = _data.HighBatteryTempThresholdC,
+            LowBatteryAlertEnabled = _data.LowBatteryAlertEnabled,
+            LowBatteryThresholdPercent = _data.LowBatteryThresholdPercent,
+            WinKeyLockEnabled = _data.WinKeyLockEnabled
+        };
+
+        var backup = new FullConfigBackupDto
+        {
+            ExportedUtc = DateTime.UtcNow,
+            Preferences = snapshot,
+            ServiceState = serviceState,
+            ChargeConfig = chargeConfig
+        };
+
+        return JsonSerializer.Serialize(backup, BackupJsonOptions);
+    }
+
+    public bool TryImportBackupJson(
+        string json,
+        out ServiceStateDto? serviceState,
+        out ChargeControlConfigDto? chargeConfig,
+        out string? error)
+    {
+        serviceState = null;
+        chargeConfig = null;
+        try
+        {
+            FullConfigBackupDto? backup = JsonSerializer.Deserialize<FullConfigBackupDto>(json, BackupJsonOptions);
+            if (backup?.Preferences is null)
+            {
+                error = "Invalid configuration backup file.";
+                return false;
+            }
+
+            PreferencesData p = backup.Preferences;
+            _data.ThemeMode = p.ThemeMode is "Light" or "System" ? p.ThemeMode : "Dark";
+            _data.LanguageCode = string.Equals(p.LanguageCode, "tr-TR", StringComparison.OrdinalIgnoreCase) ? "tr-TR" : "en-US";
+            _data.UseFahrenheit = p.UseFahrenheit;
+            _data.ShowTrayIcon = p.ShowTrayIcon;
+            _data.MinimizeToTrayOnExit = p.MinimizeToTrayOnExit;
+            _data.LightStudioTargetPath = string.IsNullOrWhiteSpace(p.LightStudioTargetPath) ? DefaultTargetPath : p.LightStudioTargetPath;
+            _data.LightStudioHardlinkPath = string.IsNullOrWhiteSpace(p.LightStudioHardlinkPath) ? DefaultHardlinkPath : p.LightStudioHardlinkPath;
+            _data.AutoRefreshRateEnabled = p.AutoRefreshRateEnabled;
+            _data.AcRefreshRateHz = Math.Max(0, p.AcRefreshRateHz);
+            _data.BatteryRefreshRateHz = Math.Max(0, p.BatteryRefreshRateHz);
+            _data.KeyboardBacklightTimeoutSeconds = Math.Max(0, p.KeyboardBacklightTimeoutSeconds);
+            _data.HighCpuTempAlertEnabled = p.HighCpuTempAlertEnabled;
+            _data.HighCpuTempThresholdC = p.HighCpuTempThresholdC <= 0 ? 92.0 : Math.Clamp(p.HighCpuTempThresholdC, 60.0, 105.0);
+            _data.HighGpuTempAlertEnabled = p.HighGpuTempAlertEnabled;
+            _data.HighGpuTempThresholdC = p.HighGpuTempThresholdC <= 0 ? 85.0 : Math.Clamp(p.HighGpuTempThresholdC, 60.0, 100.0);
+            _data.HighBatteryTempAlertEnabled = p.HighBatteryTempAlertEnabled;
+            _data.HighBatteryTempThresholdC = p.HighBatteryTempThresholdC <= 0 ? 42.0 : Math.Clamp(p.HighBatteryTempThresholdC, 30.0, 60.0);
+            _data.LowBatteryAlertEnabled = p.LowBatteryAlertEnabled;
+            _data.LowBatteryThresholdPercent = p.LowBatteryThresholdPercent <= 0 ? 15 : Math.Clamp(p.LowBatteryThresholdPercent, 5, 50);
+            _data.WinKeyLockEnabled = p.WinKeyLockEnabled;
+
+            ApplyCulture(_data.LanguageCode);
+            Save();
+            PreferencesChanged?.Invoke();
+
+            serviceState = backup.ServiceState;
+            chargeConfig = backup.ChargeConfig;
+            error = null;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
     }
 
     private static void ApplyCulture(string cultureCode)
@@ -626,6 +749,9 @@ public sealed class AppPreferencesService
         ["Perf_CurrentHzFormat"] = "Display: {0} Hz",
         ["Perf_RefreshAutoMax"] = "Auto (Max)",
         ["Perf_RefreshAutoMin"] = "Auto (Min)",
+        ["Perf_WinKeyLock"] = "Windows Key Lock (Game Mode)",
+        ["Perf_MaxFanCooldown"] = "60s Max Fan Cooldown",
+        ["Perf_StopCooldownFormat"] = "Stop Cooldown ({0}s)",
         ["Vitals_PowerBattery"] = "POWER & BATTERY",
         ["Vitals_PowerSource"] = "POWER SOURCE",
         ["Vitals_PowerRate"] = "POWER RATE",
@@ -889,6 +1015,13 @@ public sealed class AppPreferencesService
         ["Settings_DebugTermClearBtn"] = "Clear",
         ["Settings_DebugTermCopyBtn"] = "Copy",
         ["Settings_DebugTermCopied"] = "Terminal output copied to clipboard.",
+        ["Settings_BackupSection"] = "Backup & Restore Configuration",
+        ["Settings_BackupDesc"] = "Export or import your app preferences, fan curves, CPU power tuning, keyboard lighting, and charge thresholds to a JSON file.",
+        ["Settings_ExportConfigBtn"] = "Export Config",
+        ["Settings_ImportConfigBtn"] = "Import Config",
+        ["Settings_ExportSuccess"] = "Configuration exported to {0}.",
+        ["Settings_ImportSuccess"] = "Configuration imported and applied.",
+        ["Settings_ImportFailed"] = "Failed to import configuration.",
 
         ["Vitals_GpuClickHint"] = "Click box for iGPU & dGPU details ▾",
         ["Vitals_CoresHint"] = "Cores ▾",
@@ -900,6 +1033,11 @@ public sealed class AppPreferencesService
         ["Vitals_TempUnknown"] = "Temp: --",
         ["Vitals_LoadFormat"] = "Load: {0}%",
         ["Vitals_LoadIdle"] = "Load: Idle",
+        ["Vitals_DgpuExtraFormat"] = "Power: {0} · VRAM: {1} · Core: {2} · Mem: {3}",
+        ["Vitals_LiveChartsTitle"] = "LIVE TELEMETRY (60s)",
+        ["Vitals_ChartCpuLabel"] = "CPU TEMP & LOAD",
+        ["Vitals_ChartGpuLabel"] = "GPU TEMP & POWER",
+        ["Vitals_ChartFanLabel"] = "FAN SPEED (RPM)",
         ["Vitals_CpuCoresTitle"] = "CPU CORE TEMPERATURES",
         ["Vitals_SourceFormat"] = "Source: {0}",
         ["Vitals_SourceUnknown"] = "Source: --",
@@ -1097,6 +1235,9 @@ public sealed class AppPreferencesService
         ["Perf_CurrentHzFormat"] = "Ekran: {0} Hz",
         ["Perf_RefreshAutoMax"] = "Otomatik (Maks)",
         ["Perf_RefreshAutoMin"] = "Otomatik (Min)",
+        ["Perf_WinKeyLock"] = "Windows Tuşu Kilidi (Oyun Modu)",
+        ["Perf_MaxFanCooldown"] = "60 sn Maks Fan Soğutma",
+        ["Perf_StopCooldownFormat"] = "Soğutmayı Durdur ({0} sn)",
         ["Vitals_PowerBattery"] = "GÜÇ VE BATARYA",
         ["Vitals_PowerSource"] = "GÜÇ KAYNAĞI",
         ["Vitals_PowerRate"] = "GÜÇ AKIŞI",
@@ -1360,6 +1501,13 @@ public sealed class AppPreferencesService
         ["Settings_DebugTermClearBtn"] = "Temizle",
         ["Settings_DebugTermCopyBtn"] = "Kopyala",
         ["Settings_DebugTermCopied"] = "Terminal çıktısı panoya kopyalandı.",
+        ["Settings_BackupSection"] = "Yapılandırmayı Yedekle ve Geri Yükle",
+        ["Settings_BackupDesc"] = "Uygulama tercihlerinizi, fan eğrilerini, CPU güç ayarlarını, klavye aydınlatmasını ve şarj eşiklerini JSON dosyasına aktarın veya geri yükleyin.",
+        ["Settings_ExportConfigBtn"] = "Ayarları Dışa Aktar",
+        ["Settings_ImportConfigBtn"] = "Ayarları İçe Aktar",
+        ["Settings_ExportSuccess"] = "Yapılandırma şu dosyaya aktarıldı: {0}.",
+        ["Settings_ImportSuccess"] = "Yapılandırma içe aktarıldı ve uygulandı.",
+        ["Settings_ImportFailed"] = "Yapılandırma içe aktarılamadı.",
 
         ["Vitals_GpuClickHint"] = "iGPU ve dGPU detayları için kutuya tıklayın ▾",
         ["Vitals_CoresHint"] = "Çekirdekler ▾",
@@ -1371,6 +1519,11 @@ public sealed class AppPreferencesService
         ["Vitals_TempUnknown"] = "Sıcaklık: --",
         ["Vitals_LoadFormat"] = "Yük: %{0}",
         ["Vitals_LoadIdle"] = "Yük: Boşta",
+        ["Vitals_DgpuExtraFormat"] = "Güç: {0} · VRAM: {1} · Çekirdek: {2} · Bellek: {3}",
+        ["Vitals_LiveChartsTitle"] = "CANLI TELEMETRİ (60 sn)",
+        ["Vitals_ChartCpuLabel"] = "CPU SICAKLIĞI VE YÜK",
+        ["Vitals_ChartGpuLabel"] = "GPU SICAKLIĞI VE GÜÇ",
+        ["Vitals_ChartFanLabel"] = "FAN HIZI (RPM)",
         ["Vitals_CpuCoresTitle"] = "CPU ÇEKİRDEK SICAKLIKLARI",
         ["Vitals_SourceFormat"] = "Kaynak: {0}",
         ["Vitals_SourceUnknown"] = "Kaynak: --",

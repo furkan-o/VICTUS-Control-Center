@@ -46,6 +46,7 @@ public partial class App : Application
         AppServiceLocator.DisplayRefreshRate.Start();
         AppServiceLocator.KeyboardBacklightTimeout.Start();
         AppServiceLocator.AlertMonitor.Start();
+        AppServiceLocator.WinKeyLock.Start(window.DispatcherQueue);
 
         if (startInTray)
         {
@@ -152,6 +153,7 @@ public partial class App : Application
         AppServiceLocator.DisplayRefreshRate.Dispose();
         AppServiceLocator.KeyboardBacklightTimeout.Dispose();
         AppServiceLocator.AlertMonitor.Dispose();
+        AppServiceLocator.WinKeyLock.Dispose();
     }
 
     private static bool IsStartupOrTrayLaunch()

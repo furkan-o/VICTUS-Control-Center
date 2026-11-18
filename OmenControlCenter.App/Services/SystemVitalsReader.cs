@@ -31,6 +31,11 @@ public sealed class VitalsSnapshot
     public string DiscreteGpuName { get; set; } = string.Empty;
     public double? DiscreteGpuTempC { get; set; }
     public double DiscreteGpuUsagePercent { get; set; }
+    public double? DiscreteGpuPowerW { get; set; }
+    public uint? DiscreteGpuClockCoreMhz { get; set; }
+    public uint? DiscreteGpuClockMemoryMhz { get; set; }
+    public double? DiscreteGpuVramUsedGb { get; set; }
+    public double? DiscreteGpuVramTotalGb { get; set; }
     public string IntegratedGpuName { get; set; } = string.Empty;
     public double IntegratedGpuUsagePercent { get; set; }
     public double? IntegratedGpuTempC { get; set; }
@@ -151,6 +156,23 @@ public sealed class SystemVitalsReader
 
     [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetUtilizationRates", ExactSpelling = true)]
     private static extern int NvmlDeviceGetUtilizationRates(IntPtr device, out NvmlUtilization util);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NvmlMemory
+    {
+        public ulong total;
+        public ulong free;
+        public ulong used;
+    }
+
+    [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetPowerUsage", ExactSpelling = true)]
+    private static extern int NvmlDeviceGetPowerUsage(IntPtr device, out uint powerMw);
+
+    [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetClockInfo", ExactSpelling = true)]
+    private static extern int NvmlDeviceGetClockInfo(IntPtr device, int clockType, out uint clockMhz);
+
+    [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetMemoryInfo", ExactSpelling = true)]
+    private static extern int NvmlDeviceGetMemoryInfo(IntPtr device, out NvmlMemory memory);
 
     private const uint PdhFmtDouble = 0x00000200;
     private const uint PdhMoreData = 0x800007D2;
@@ -502,6 +524,28 @@ public sealed class SystemVitalsReader
                 if (NvmlDeviceGetUtilizationRates(_nvmlDevice, out NvmlUtilization nvmlUtil) == 0 && nvmlUtil.gpu <= 100)
                 {
                     utilPct = Math.Max(utilPct, (int)nvmlUtil.gpu);
+                }
+
+                if (NvmlDeviceGetPowerUsage(_nvmlDevice, out uint powerMw) == 0 && powerMw is > 0 and < 500_000)
+                {
+                    snapshot.DiscreteGpuPowerW = Math.Round(powerMw / 1000.0, 1);
+                }
+
+                if (NvmlDeviceGetClockInfo(_nvmlDevice, 0, out uint coreMhz) == 0 && coreMhz > 0)
+                {
+                    snapshot.DiscreteGpuClockCoreMhz = coreMhz;
+                }
+
+                if (NvmlDeviceGetClockInfo(_nvmlDevice, 2, out uint memMhz) == 0 && memMhz > 0)
+                {
+                    snapshot.DiscreteGpuClockMemoryMhz = memMhz;
+                }
+
+                if (NvmlDeviceGetMemoryInfo(_nvmlDevice, out NvmlMemory memInfo) == 0 && memInfo.total > 0)
+                {
+                    const double OneGb = 1024.0 * 1024.0 * 1024.0;
+                    snapshot.DiscreteGpuVramTotalGb = Math.Round(memInfo.total / OneGb, 1);
+                    snapshot.DiscreteGpuVramUsedGb = Math.Round(memInfo.used / OneGb, 2);
                 }
             }
         }

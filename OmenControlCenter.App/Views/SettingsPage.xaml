@@ -180,6 +180,24 @@
                 </StackPanel>
             </Border>
 
+            <!-- Backup & Restore Configuration -->
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock x:Name="BackupHeaderText" FontSize="18" FontWeight="SemiBold" Text="Backup &amp; Restore Configuration" />
+                    <TextBlock x:Name="BackupDescText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                               Text="Export or import your app preferences, fan curves, CPU power tuning, keyboard lighting, and charge thresholds to a JSON file." />
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button x:Name="ExportConfigButton" Style="{StaticResource OmenAccentButtonStyle}" Click="ExportConfigButton_Click" Content="Export Config" />
+                        <Button x:Name="ImportConfigButton" Style="{StaticResource OmenSegmentButtonStyle}" Click="ImportConfigButton_Click" Content="Import Config" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Debug Terminal -->
             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"

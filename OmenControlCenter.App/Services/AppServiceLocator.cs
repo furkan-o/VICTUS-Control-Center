@@ -22,4 +22,6 @@ public static class AppServiceLocator
     public static KeyboardBacklightTimeoutService KeyboardBacklightTimeout { get; } = new();
 
     public static AlertMonitorService AlertMonitor { get; } = new();
+
+    public static WinKeyLockService WinKeyLock { get; } = new();
 }

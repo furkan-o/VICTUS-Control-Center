@@ -25,6 +25,9 @@ public sealed partial class PerformanceControlPage : Page
 
     private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _fanSliderDebounceTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
+    private DispatcherTimer? _purgeTimer;
+    private int _purgeRemainingSeconds;
+    private OmenThermalMode _modeBeforePurge = OmenThermalMode.Auto;
 
     private PowerControlProfile? _roareeProfile;
     private FanCurveTableDto _curveTable = new();
@@ -87,6 +90,10 @@ public sealed partial class PerformanceControlPage : Page
     {
         _refreshTimer.Stop();
         _fanSliderDebounceTimer.Stop();
+        if (_purgeRemainingSeconds > 0)
+        {
+            _ = StopMaxFanPurgeAsync(restorePreviousMode: true);
+        }
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         if (App.CurrentMainWindow is not null)
         {
@@ -414,6 +421,11 @@ public sealed partial class PerformanceControlPage : Page
         if (sender is not Button btn || btn.Tag is not string tag)
         {
             return;
+        }
+
+        if (_purgeRemainingSeconds > 0)
+        {
+            await StopMaxFanPurgeAsync(restorePreviousMode: false);
         }
 
         _thermalMode = tag switch
@@ -1213,6 +1225,7 @@ public sealed partial class PerformanceControlPage : Page
         ThermalAutoButton.Content = MainWindow.Loc("Thermal_Auto_Upper", "AUTO");
         ThermalManualButton.Content = MainWindow.Loc("Thermal_Manual_Upper", "MANUAL");
         ResetDefaultButton.Content = MainWindow.Loc("Common_ResetDefault", "Reset to default");
+        UpdateMaxFanPurgeButtonVisual();
 
         SystemFanSliderLabel.Text = _independentFanControl
             ? MainWindow.Loc("Perf_Fan1CpuRpm", "Fan 1 — CPU (RPM)")
@@ -1246,6 +1259,11 @@ public sealed partial class PerformanceControlPage : Page
         AutoRefreshRateToggle.OffContent = arrLabel;
         AcRefreshRateCombo.Header = MainWindow.Loc("Perf_RefreshAcHeader", "AC");
         BatteryRefreshRateCombo.Header = MainWindow.Loc("Perf_RefreshBatteryHeader", "Battery");
+
+        string winKeyLabel = MainWindow.Loc("Perf_WinKeyLock", "Windows Key Lock (Game Mode)");
+        WinKeyLockToggle.OnContent = winKeyLabel;
+        WinKeyLockToggle.OffContent = winKeyLabel;
+
         SyncRefreshRateControls();
     }
 
@@ -1257,6 +1275,7 @@ public sealed partial class PerformanceControlPage : Page
         {
             var prefs = AppServiceLocator.Preferences;
             AutoRefreshRateToggle.IsOn = prefs.AutoRefreshRateEnabled;
+            WinKeyLockToggle.IsOn = prefs.WinKeyLockEnabled;
 
             int currentHz = AppServiceLocator.DisplayRefreshRate.GetCurrentRefreshRateHz();
             CurrentRefreshRateBadgeText.Text = currentHz > 0
@@ -1393,6 +1412,80 @@ public sealed partial class PerformanceControlPage : Page
             AppServiceLocator.DisplayRefreshRate.EvaluateAndApply(force: true);
             SyncRefreshRateControls();
         }
+    }
+
+    private void WinKeyLockToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        AppServiceLocator.Preferences.WinKeyLockEnabled = WinKeyLockToggle.IsOn;
+    }
+
+    private async void MaxFanPurgeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_purgeTimer is not null && _purgeRemainingSeconds > 0)
+        {
+            await StopMaxFanPurgeAsync(restorePreviousMode: true);
+            return;
+        }
+
+        _modeBeforePurge = _thermalMode == OmenThermalMode.Max ? OmenThermalMode.Auto : _thermalMode;
+        _purgeRemainingSeconds = 60;
+        _thermalMode = OmenThermalMode.Max;
+        UpdateThermalControlVisuals();
+        UpdateMaxFanPurgeButtonVisual();
+        await SendThermalControlAsync();
+
+        _purgeTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _purgeTimer.Tick -= PurgeTimer_Tick;
+        _purgeTimer.Tick += PurgeTimer_Tick;
+        _purgeTimer.Start();
+    }
+
+    private async void PurgeTimer_Tick(object? sender, object e)
+    {
+        _purgeRemainingSeconds--;
+        if (_purgeRemainingSeconds <= 0)
+        {
+            await StopMaxFanPurgeAsync(restorePreviousMode: true);
+            return;
+        }
+
+        UpdateMaxFanPurgeButtonVisual();
+    }
+
+    private async Task StopMaxFanPurgeAsync(bool restorePreviousMode)
+    {
+        if (_purgeTimer is not null)
+        {
+            _purgeTimer.Stop();
+            _purgeTimer.Tick -= PurgeTimer_Tick;
+        }
+
+        _purgeRemainingSeconds = 0;
+        if (restorePreviousMode)
+        {
+            _thermalMode = _modeBeforePurge;
+            UpdateThermalControlVisuals();
+            await SendThermalControlAsync();
+        }
+
+        UpdateMaxFanPurgeButtonVisual();
+    }
+
+    private void UpdateMaxFanPurgeButtonVisual()
+    {
+        bool active = _purgeRemainingSeconds > 0;
+        MainWindow.ApplyGradientButtonState(
+            MaxFanPurgeButton,
+            active,
+            ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175)));
+        MaxFanPurgeButton.Content = active
+            ? string.Format(MainWindow.Loc("Perf_StopCooldownFormat", "Stop Cooldown ({0}s)"), _purgeRemainingSeconds)
+            : MainWindow.Loc("Perf_MaxFanCooldown", "60s Max Fan Cooldown");
     }
 
     private static FanCurveTableDto CloneCurveTable(FanCurveTableDto source) => new()

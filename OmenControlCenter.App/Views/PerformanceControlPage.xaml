@@ -347,6 +347,13 @@
                                 </Border>
 
                                 <Button
+                                    x:Name="MaxFanPurgeButton"
+                                    Padding="12,8"
+                                    Style="{StaticResource OmenSegmentButtonStyle}"
+                                    Click="MaxFanPurgeButton_Click"
+                                    Content="60s Max Fan Cooldown" />
+
+                                <Button
                                     x:Name="ResetDefaultButton"
                                     Padding="12,8"
                                     Background="{ThemeResource OmenControlSurfaceBrush}"
@@ -664,6 +671,19 @@
                                     Header="Battery"
                                     SelectionChanged="RefreshRateCombo_SelectionChanged" />
                             </Grid>
+                        </Border>
+
+                        <!-- Windows Key Lock (Game Mode) -->
+                        <Border
+                            Padding="0,12,0,0"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="0,1,0,0">
+                            <ToggleSwitch
+                                x:Name="WinKeyLockToggle"
+                                MinWidth="0"
+                                OffContent="Windows Key Lock (Game Mode)"
+                                OnContent="Windows Key Lock (Game Mode)"
+                                Toggled="WinKeyLockToggle_Toggled" />
                         </Border>
                     </StackPanel>
                 </Border>

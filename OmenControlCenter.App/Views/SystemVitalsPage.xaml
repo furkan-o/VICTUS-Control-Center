@@ -373,6 +373,13 @@
                                         Foreground="{ThemeResource OmenPrimaryTextBrush}"
                                         Text="Load: 0%" />
                                 </StackPanel>
+                                <TextBlock
+                                    x:Name="DetailDgpuExtraMetricsText"
+                                    Margin="0,4,0,0"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                    Text="Power: -- W · VRAM: -- / -- GB · Core: -- MHz · Mem: -- MHz"
+                                    TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                         <Border
@@ -482,6 +489,114 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Live Telemetry Charts (60s rolling history) -->
+            <Border Style="{StaticResource OmenCardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock
+                        x:Name="LiveChartsCardTitle"
+                        Style="{StaticResource OmenCardTitleStyle}"
+                        Text="LIVE TELEMETRY (60s)" />
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- CPU Temp & Load -->
+                        <Border
+                            Grid.Column="0"
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="6">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="ChartCpuLabel"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenMutedTextBrush}"
+                                        Text="CPU TEMP &amp; LOAD" />
+                                    <TextBlock
+                                        x:Name="ChartCpuValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="--" />
+                                </Grid>
+                                <Canvas
+                                    x:Name="ChartCpuCanvas"
+                                    Height="64"
+                                    SizeChanged="TelemetryChartCanvas_SizeChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- GPU Temp & Power -->
+                        <Border
+                            Grid.Column="1"
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="6">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="ChartGpuLabel"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenMutedTextBrush}"
+                                        Text="GPU TEMP &amp; POWER" />
+                                    <TextBlock
+                                        x:Name="ChartGpuValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="--" />
+                                </Grid>
+                                <Canvas
+                                    x:Name="ChartGpuCanvas"
+                                    Height="64"
+                                    SizeChanged="TelemetryChartCanvas_SizeChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Fan Speed (RPM) -->
+                        <Border
+                            Grid.Column="2"
+                            Padding="12"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="6">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="ChartFanLabel"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenMutedTextBrush}"
+                                        Text="FAN SPEED (RPM)" />
+                                    <TextBlock
+                                        x:Name="ChartFanValueText"
+                                        HorizontalAlignment="Right"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                        Text="-- RPM" />
+                                </Grid>
+                                <Canvas
+                                    x:Name="ChartFanCanvas"
+                                    Height="64"
+                                    SizeChanged="TelemetryChartCanvas_SizeChanged" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </StackPanel>
             </Border>
 
