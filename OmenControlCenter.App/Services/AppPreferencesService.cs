@@ -33,6 +33,7 @@ public sealed class AppPreferencesService
         public bool LowBatteryAlertEnabled { get; set; }
         public int LowBatteryThresholdPercent { get; set; } = 15;
         public bool WinKeyLockEnabled { get; set; }
+        public bool LiveTelemetryCollapsed { get; set; }
     }
 
     public sealed class FullConfigBackupDto
@@ -350,6 +351,19 @@ public sealed class AppPreferencesService
                 _data.WinKeyLockEnabled = value;
                 Save();
                 PreferencesChanged?.Invoke();
+            }
+        }
+    }
+
+    public bool LiveTelemetryCollapsed
+    {
+        get => _data.LiveTelemetryCollapsed;
+        set
+        {
+            if (_data.LiveTelemetryCollapsed != value)
+            {
+                _data.LiveTelemetryCollapsed = value;
+                Save();
             }
         }
     }
@@ -1035,6 +1049,8 @@ public sealed class AppPreferencesService
         ["Vitals_LoadIdle"] = "Load: Idle",
         ["Vitals_DgpuExtraFormat"] = "Power: {0} · VRAM: {1} · Core: {2} · Mem: {3}",
         ["Vitals_LiveChartsTitle"] = "LIVE TELEMETRY (60s)",
+        ["Vitals_HideCharts"] = "Hide ▴",
+        ["Vitals_ShowCharts"] = "Show ▾",
         ["Vitals_ChartCpuLabel"] = "CPU TEMP & LOAD",
         ["Vitals_ChartGpuLabel"] = "GPU TEMP & POWER",
         ["Vitals_ChartFanLabel"] = "FAN SPEED (RPM)",
@@ -1521,6 +1537,8 @@ public sealed class AppPreferencesService
         ["Vitals_LoadIdle"] = "Yük: Boşta",
         ["Vitals_DgpuExtraFormat"] = "Güç: {0} · VRAM: {1} · Çekirdek: {2} · Bellek: {3}",
         ["Vitals_LiveChartsTitle"] = "CANLI TELEMETRİ (60 sn)",
+        ["Vitals_HideCharts"] = "Gizle ▴",
+        ["Vitals_ShowCharts"] = "Göster ▾",
         ["Vitals_ChartCpuLabel"] = "CPU SICAKLIĞI VE YÜK",
         ["Vitals_ChartGpuLabel"] = "GPU SICAKLIĞI VE GÜÇ",
         ["Vitals_ChartFanLabel"] = "FAN HIZI (RPM)",

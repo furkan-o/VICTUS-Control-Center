@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="Transparent">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer x:Name="VitalsScrollViewer" VerticalScrollBarVisibility="Auto">
         <StackPanel Padding="28,24,28,28" Spacing="20">
 
             <!-- Header & Quick Controls -->
@@ -457,7 +457,7 @@
                     <ItemsControl x:Name="CpuCoresItemsControl">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <ItemsWrapGrid Orientation="Horizontal" />
+                                <VariableSizedWrapGrid Orientation="Horizontal" ItemWidth="158" ItemHeight="46" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
@@ -495,12 +495,26 @@
             <!-- Live Telemetry Charts (60s rolling history) -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="12">
-                    <TextBlock
-                        x:Name="LiveChartsCardTitle"
-                        Style="{StaticResource OmenCardTitleStyle}"
-                        Text="LIVE TELEMETRY (60s)" />
+                    <Grid
+                        x:Name="LiveChartsHeaderGrid"
+                        Background="Transparent"
+                        PointerPressed="LiveChartsHeader_PointerPressed">
+                        <TextBlock
+                            x:Name="LiveChartsCardTitle"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource OmenCardTitleStyle}"
+                            Text="LIVE TELEMETRY (60s)" />
+                        <Button
+                            x:Name="LiveChartsToggleButton"
+                            HorizontalAlignment="Right"
+                            Padding="8,2"
+                            Click="LiveChartsToggleButton_Click"
+                            Content="Hide ▴"
+                            FontSize="11"
+                            Style="{StaticResource OmenSegmentButtonStyle}" />
+                    </Grid>
 
-                    <Grid ColumnSpacing="16">
+                    <Grid x:Name="LiveChartsContentGrid" ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />

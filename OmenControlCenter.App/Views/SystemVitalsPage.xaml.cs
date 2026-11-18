@@ -9,6 +9,8 @@ using OmenControlCenter.App.Services;
 using OmenControlCenter.Contracts;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -28,11 +30,52 @@ public sealed partial class SystemVitalsPage : Page
         public Brush UsageBrush { get; init; } = MainWindow.CreateUsageGradientBrush(0);
     }
 
-    private sealed class CoreTempDisplayRow
+    private sealed class CoreTempDisplayRow : INotifyPropertyChanged
     {
-        public string CoreName { get; init; } = string.Empty;
-        public string TempText { get; init; } = string.Empty;
-        public Brush TempBrush { get; init; } = FallbackNormalBrush;
+        private string _coreName = string.Empty;
+        private string _tempText = string.Empty;
+        private Brush _tempBrush = FallbackNormalBrush;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public string CoreName
+        {
+            get => _coreName;
+            set
+            {
+                if (_coreName != value)
+                {
+                    _coreName = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CoreName)));
+                }
+            }
+        }
+
+        public string TempText
+        {
+            get => _tempText;
+            set
+            {
+                if (_tempText != value)
+                {
+                    _tempText = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TempText)));
+                }
+            }
+        }
+
+        public Brush TempBrush
+        {
+            get => _tempBrush;
+            set
+            {
+                if (!ReferenceEquals(_tempBrush, value))
+                {
+                    _tempBrush = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TempBrush)));
+                }
+            }
+        }
     }
 
     private static readonly SolidColorBrush FallbackNormalBrush = new(Color.FromArgb(255, 61, 213, 152));
@@ -56,6 +99,7 @@ public sealed partial class SystemVitalsPage : Page
     private readonly Queue<double> _cpuTempHistory = new();
     private readonly Queue<double> _gpuTempHistory = new();
     private readonly Queue<double> _fanRpmHistory = new();
+    private readonly ObservableCollection<CoreTempDisplayRow> _coreTempRows = [];
     private ChargeControlStatusDto? _latestChargeStatus;
     private static readonly SolidColorBrush FallbackWarningBrush = new(Color.FromArgb(255, 245, 166, 35));
     private static readonly SolidColorBrush FallbackHotBrush = new(Color.FromArgb(255, 255, 77, 79));
@@ -72,6 +116,7 @@ public sealed partial class SystemVitalsPage : Page
     public SystemVitalsPage()
     {
         InitializeComponent();
+        CpuCoresItemsControl.ItemsSource = _coreTempRows;
         _refreshTimer.Tick += RefreshTimer_Tick;
     }
 
@@ -326,7 +371,10 @@ public sealed partial class SystemVitalsPage : Page
         ChartGpuValueText.Text = $"{gpuTempDisp}{gpuPwrDisp}";
 
         ChartFanValueText.Text = fanMaxRpm > 0 ? $"{fanMaxRpm:F0} RPM" : "-- RPM";
-        RedrawTelemetryCharts();
+        if (LiveChartsContentGrid.Visibility == Visibility.Visible)
+        {
+            RedrawTelemetryCharts();
+        }
 
         // Your Settings + Service status
         if (state is not null)
@@ -421,10 +469,6 @@ public sealed partial class SystemVitalsPage : Page
         {
             UpdateCpuCoresDrawer(_latestState, AppServiceLocator.Preferences.UseFahrenheit);
         }
-        else
-        {
-            CpuCoresItemsControl.ItemsSource = null;
-        }
     }
 
     private void UpdateCpuCoresDrawer(ServiceStateDto? state, bool useF)
@@ -436,16 +480,42 @@ public sealed partial class SystemVitalsPage : Page
         if (cores.Count > 0)
         {
             CpuCoresEmptyText.Visibility = Visibility.Collapsed;
-            CpuCoresItemsControl.ItemsSource = cores.Select(c => new CoreTempDisplayRow
+            CpuCoresItemsControl.Visibility = Visibility.Visible;
+
+            while (_coreTempRows.Count > cores.Count)
             {
-                CoreName = LocalizeCoreName(c.Name),
-                TempText = FormatTemp(c.TempC, useF),
-                TempBrush = ResolveTemperatureBrush(c.TempC, isCpu: true)
-            }).ToList();
+                _coreTempRows.RemoveAt(_coreTempRows.Count - 1);
+            }
+
+            for (int i = 0; i < cores.Count; i++)
+            {
+                CpuCoreTempDto c = cores[i];
+                string name = LocalizeCoreName(c.Name);
+                string tempText = FormatTemp(c.TempC, useF);
+                Brush brush = ResolveTemperatureBrush(c.TempC, isCpu: true);
+
+                if (i < _coreTempRows.Count)
+                {
+                    CoreTempDisplayRow row = _coreTempRows[i];
+                    row.CoreName = name;
+                    row.TempText = tempText;
+                    row.TempBrush = brush;
+                }
+                else
+                {
+                    _coreTempRows.Add(new CoreTempDisplayRow
+                    {
+                        CoreName = name,
+                        TempText = tempText,
+                        TempBrush = brush
+                    });
+                }
+            }
         }
         else
         {
-            CpuCoresItemsControl.ItemsSource = null;
+            _coreTempRows.Clear();
+            CpuCoresItemsControl.Visibility = Visibility.Collapsed;
             CpuCoresEmptyText.Visibility = Visibility.Visible;
         }
     }
@@ -453,7 +523,35 @@ public sealed partial class SystemVitalsPage : Page
     private void CloseCpuDetailsButton_Click(object sender, RoutedEventArgs e)
     {
         CpuDetailsDrawer.Visibility = Visibility.Collapsed;
-        CpuCoresItemsControl.ItemsSource = null;
+    }
+
+    private void LiveChartsHeader_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        ToggleLiveChartsCollapsed();
+    }
+
+    private void LiveChartsToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleLiveChartsCollapsed();
+    }
+
+    private void ToggleLiveChartsCollapsed()
+    {
+        AppServiceLocator.Preferences.LiveTelemetryCollapsed = !AppServiceLocator.Preferences.LiveTelemetryCollapsed;
+        UpdateLiveChartsCollapseVisuals();
+    }
+
+    private void UpdateLiveChartsCollapseVisuals()
+    {
+        bool collapsed = AppServiceLocator.Preferences.LiveTelemetryCollapsed;
+        LiveChartsContentGrid.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        LiveChartsToggleButton.Content = collapsed
+            ? MainWindow.Loc("Vitals_ShowCharts", "Show ▾")
+            : MainWindow.Loc("Vitals_HideCharts", "Hide ▴");
+        if (!collapsed)
+        {
+            RedrawTelemetryCharts();
+        }
     }
 
     private void ApplyLocalization()
@@ -501,6 +599,7 @@ public sealed partial class SystemVitalsPage : Page
         ChartCpuLabel.Text = MainWindow.Loc("Vitals_ChartCpuLabel", "CPU TEMP & LOAD");
         ChartGpuLabel.Text = MainWindow.Loc("Vitals_ChartGpuLabel", "GPU TEMP & POWER");
         ChartFanLabel.Text = MainWindow.Loc("Vitals_ChartFanLabel", "FAN SPEED (RPM)");
+        UpdateLiveChartsCollapseVisuals();
     }
 
     private void TelemetryChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
