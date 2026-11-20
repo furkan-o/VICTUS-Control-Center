@@ -11,8 +11,10 @@ namespace VictusControlCenter.App.Services;
 public sealed class AlertMonitorService : IDisposable
 {
     private static readonly TimeSpan AlertCooldown = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan EvalInterval = TimeSpan.FromSeconds(5);
 
-    private CancellationTokenSource? _cts;
+    private bool _started;
+    private DateTime _lastEvalUtc = DateTime.MinValue;
     private DateTime _lastCpuAlertUtc = DateTime.MinValue;
     private DateTime _lastGpuAlertUtc = DateTime.MinValue;
     private DateTime _lastBatteryTempAlertUtc = DateTime.MinValue;
@@ -20,56 +22,24 @@ public sealed class AlertMonitorService : IDisposable
 
     public void Start()
     {
-        if (_cts is not null)
+        if (_started)
         {
             return;
         }
 
-        _cts = new CancellationTokenSource();
-        CancellationToken ct = _cts.Token;
-        _ = Task.Run(() => MonitorLoopAsync(ct), ct);
+        _started = true;
+        AppServiceLocator.TelemetryHub.TelemetryUpdated += OnTelemetryUpdated;
     }
 
-    private async Task MonitorLoopAsync(CancellationToken ct)
+    private void OnTelemetryUpdated(TelemetryFrame frame)
     {
-        // Initial delay so startup telemetry settles first.
-        try
-        {
-            await Task.Delay(TimeSpan.FromSeconds(10), ct);
-        }
-        catch (OperationCanceledException)
+        DateTime now = DateTime.UtcNow;
+        if (now - _lastEvalUtc < EvalInterval)
         {
             return;
         }
+        _lastEvalUtc = now;
 
-        while (!ct.IsCancellationRequested)
-        {
-            try
-            {
-                await EvaluateAlertsAsync(ct);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-            catch
-            {
-                // Ignore transient telemetry or toast failures.
-            }
-
-            try
-            {
-                await Task.Delay(TimeSpan.FromSeconds(10), ct);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-        }
-    }
-
-    private async Task EvaluateAlertsAsync(CancellationToken ct)
-    {
         var prefs = AppServiceLocator.Preferences;
         bool needServiceState = prefs.HighCpuTempAlertEnabled || prefs.HighGpuTempAlertEnabled;
         bool needChargeState = prefs.HighBatteryTempAlertEnabled || prefs.LowBatteryAlertEnabled;
@@ -78,64 +48,58 @@ public sealed class AlertMonitorService : IDisposable
             return;
         }
 
-        DateTime now = DateTime.UtcNow;
-
+        ServiceStateDto? state = frame.ServiceState;
         if (needServiceState)
         {
-            ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync(ct);
-            if (state is not null)
+            double? cpuTemp = state?.CpuTempC ?? frame.Vitals.CpuTempC;
+            if (prefs.HighCpuTempAlertEnabled &&
+                cpuTemp.HasValue &&
+                cpuTemp.Value >= prefs.HighCpuTempThresholdC &&
+                now - _lastCpuAlertUtc >= AlertCooldown)
             {
-                if (prefs.HighCpuTempAlertEnabled &&
-                    state.CpuTempC.HasValue &&
-                    state.CpuTempC.Value >= prefs.HighCpuTempThresholdC &&
-                    now - _lastCpuAlertUtc >= AlertCooldown)
-                {
-                    _lastCpuAlertUtc = now;
-                    ShowToast(
-                        prefs.GetString("Alert_HighCpuTitle"),
-                        string.Format(prefs.GetString("Alert_HighCpuBody"), prefs.FormatTemp(state.CpuTempC.Value)));
-                }
+                _lastCpuAlertUtc = now;
+                ShowToast(
+                    prefs.GetString("Alert_HighCpuTitle"),
+                    string.Format(prefs.GetString("Alert_HighCpuBody"), prefs.FormatTemp(cpuTemp.Value)));
+            }
 
-                if (prefs.HighGpuTempAlertEnabled &&
-                    state.GpuTempC.HasValue &&
-                    state.GpuTempC.Value >= prefs.HighGpuTempThresholdC &&
-                    now - _lastGpuAlertUtc >= AlertCooldown)
-                {
-                    _lastGpuAlertUtc = now;
-                    ShowToast(
-                        prefs.GetString("Alert_HighGpuTitle"),
-                        string.Format(prefs.GetString("Alert_HighGpuBody"), prefs.FormatTemp(state.GpuTempC.Value)));
-                }
+            double? gpuTemp = state?.GpuTempC ?? frame.Vitals.DiscreteGpuTempC;
+            if (prefs.HighGpuTempAlertEnabled &&
+                gpuTemp.HasValue &&
+                gpuTemp.Value >= prefs.HighGpuTempThresholdC &&
+                now - _lastGpuAlertUtc >= AlertCooldown)
+            {
+                _lastGpuAlertUtc = now;
+                ShowToast(
+                    prefs.GetString("Alert_HighGpuTitle"),
+                    string.Format(prefs.GetString("Alert_HighGpuBody"), prefs.FormatTemp(gpuTemp.Value)));
             }
         }
 
-        if (needChargeState)
+        ChargeControlStatusDto? charge = frame.ChargeStatus;
+        if (needChargeState && charge is not null)
         {
-            ChargeControlStatusDto? charge = await AppServiceLocator.PipeClient.GetChargeStatusAsync(ct);
-            if (charge is not null)
+            if (prefs.HighBatteryTempAlertEnabled &&
+                charge.TemperatureC.HasValue &&
+                charge.TemperatureC.Value >= prefs.HighBatteryTempThresholdC &&
+                now - _lastBatteryTempAlertUtc >= AlertCooldown)
             {
-                if (prefs.HighBatteryTempAlertEnabled &&
-                    charge.TemperatureC.HasValue &&
-                    charge.TemperatureC.Value >= prefs.HighBatteryTempThresholdC &&
-                    now - _lastBatteryTempAlertUtc >= AlertCooldown)
-                {
-                    _lastBatteryTempAlertUtc = now;
-                    ShowToast(
-                        prefs.GetString("Alert_HighBatteryTempTitle"),
-                        string.Format(prefs.GetString("Alert_HighBatteryTempBody"), prefs.FormatTemp(charge.TemperatureC.Value)));
-                }
+                _lastBatteryTempAlertUtc = now;
+                ShowToast(
+                    prefs.GetString("Alert_HighBatteryTempTitle"),
+                    string.Format(prefs.GetString("Alert_HighBatteryTempBody"), prefs.FormatTemp(charge.TemperatureC.Value)));
+            }
 
-                if (prefs.LowBatteryAlertEnabled &&
-                    !charge.OnAc &&
-                    charge.CapacityPercent > 0 &&
-                    charge.CapacityPercent <= prefs.LowBatteryThresholdPercent &&
-                    now - _lastLowBatteryAlertUtc >= AlertCooldown)
-                {
-                    _lastLowBatteryAlertUtc = now;
-                    ShowToast(
-                        prefs.GetString("Alert_LowBatteryTitle"),
-                        string.Format(prefs.GetString("Alert_LowBatteryBody"), charge.CapacityPercent));
-                }
+            if (prefs.LowBatteryAlertEnabled &&
+                !charge.OnAc &&
+                charge.CapacityPercent > 0 &&
+                charge.CapacityPercent <= prefs.LowBatteryThresholdPercent &&
+                now - _lastLowBatteryAlertUtc >= AlertCooldown)
+            {
+                _lastLowBatteryAlertUtc = now;
+                ShowToast(
+                    prefs.GetString("Alert_LowBatteryTitle"),
+                    string.Format(prefs.GetString("Alert_LowBatteryBody"), charge.CapacityPercent));
             }
         }
     }
@@ -163,8 +127,12 @@ public sealed class AlertMonitorService : IDisposable
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
-        _cts = null;
+        if (!_started)
+        {
+            return;
+        }
+
+        _started = false;
+        AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
     }
 }

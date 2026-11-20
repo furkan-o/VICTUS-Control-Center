@@ -419,8 +419,10 @@ public sealed partial class SettingsPage : Page
             return;
         }
 
-        ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync();
-        ChargeControlStatusDto? charge = await AppServiceLocator.PipeClient.GetChargeStatusAsync();
+        ServiceStateDto? state = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState
+            ?? await AppServiceLocator.PipeClient.GetStateAsync();
+        ChargeControlStatusDto? charge = AppServiceLocator.TelemetryHub.LatestFrame?.ChargeStatus
+            ?? await AppServiceLocator.PipeClient.GetChargeStatusAsync();
         string json = AppServiceLocator.Preferences.ExportBackupJson(state, charge?.Config);
         await FileIO.WriteTextAsync(file, json);
 
@@ -486,14 +488,25 @@ public sealed partial class SettingsPage : Page
                 DynamicFanCurveEnabled = importedState.DynamicFanCurveEnabled,
                 ReferenceTemp = importedState.ReferenceTemp,
                 BypassIrSensor = importedState.BypassIrSensor,
-                CustomFanCurve = importedState.CustomFanCurve
+                CustomFanCurve = importedState.CustomFanCurve,
+                ZeroRpmTempC = importedState.ZeroRpmTempC,
+                FanHysteresisC = importedState.FanHysteresisC,
+                EwmaRampUp = importedState.EwmaRampUp,
+                EwmaRampDown = importedState.EwmaRampDown
             });
 
             await AppServiceLocator.PipeClient.SetFourZoneLightingAsync(new SetFourZoneLightingRequest
             {
                 Enabled = importedState.FourZoneEnabled,
                 Brightness = importedState.FourZoneBrightness,
-                ZoneColors = importedState.FourZoneColors
+                ZoneColors = importedState.FourZoneColors,
+                EffectMode = importedState.LightingEffect,
+                EffectSpeed = importedState.LightingEffectSpeed,
+                SeparateAcBatteryBrightness = importedState.SeparateAcBatteryBrightness,
+                AcBrightness = importedState.AcBrightness,
+                BatteryBrightness = importedState.BatteryBrightness,
+                AutoOffOnLowBattery = importedState.AutoOffLightingOnLowBattery,
+                LowBatteryThresholdPercent = importedState.LowBatteryLightingThresholdPercent
             });
 
             await AppServiceLocator.PipeClient.SetCpuPowerTuningAsync(new SetCpuPowerTuningRequest
@@ -505,12 +518,25 @@ public sealed partial class SettingsPage : Page
                 Pl2Watts = importedState.Pl2Watts,
                 TccOffsetC = importedState.TccOffsetC
             });
+
+            if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake() &&
+                (importedState.GpuCoreOffsetMhz != 0 || importedState.GpuMemOffsetMhz != 0 || importedState.GpuPowerLimitWatts.HasValue))
+            {
+                await AppServiceLocator.PipeClient.SetGpuTuningAsync(new SetGpuTuningRequest
+                {
+                    CoreOffsetMhz = importedState.GpuCoreOffsetMhz,
+                    MemOffsetMhz = importedState.GpuMemOffsetMhz,
+                    PowerLimitWatts = importedState.GpuPowerLimitWatts
+                });
+            }
         }
 
         if (importedCharge is not null)
         {
             await AppServiceLocator.PipeClient.SetChargeConfigAsync(importedCharge);
         }
+
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
 
         StatusInfoBar.Message = p.GetString("Settings_ImportSuccess");
         StatusInfoBar.Severity = InfoBarSeverity.Success;

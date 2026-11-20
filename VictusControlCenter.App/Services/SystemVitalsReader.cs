@@ -1,8 +1,8 @@
 ﻿using System.IO;
-using System.Net.NetworkInformation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using VictusControlCenter.Contracts;
 
 namespace VictusControlCenter.App.Services;
 
@@ -50,7 +50,7 @@ public sealed class VitalsSnapshot
 /// <summary>
 /// Samples live CPU, GPU, RAM, storage, and network vitals using HP native SDKs with safe Win32 fallbacks.
 /// </summary>
-public sealed class SystemVitalsReader
+public sealed class SystemVitalsReader : IDisposable
 {
     private static int _resolverRegistered;
 
@@ -174,6 +174,15 @@ public sealed class SystemVitalsReader
     [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetMemoryInfo", ExactSpelling = true)]
     private static extern int NvmlDeviceGetMemoryInfo(IntPtr device, out NvmlMemory memory);
 
+    [DllImport("nvml.dll", EntryPoint = "nvmlShutdown", ExactSpelling = true)]
+    private static extern int NvmlShutdown();
+
+    [DllImport("iphlpapi.dll", ExactSpelling = true)]
+    private static extern uint GetIfTable2Ex(int level, out IntPtr table);
+
+    [DllImport("iphlpapi.dll", ExactSpelling = true)]
+    private static extern void FreeMibTable(IntPtr memory);
+
     private const uint PdhFmtDouble = 0x00000200;
     private const uint PdhMoreData = 0x800007D2;
 
@@ -207,6 +216,9 @@ public sealed class SystemVitalsReader
         ref uint lpdwBufferSize,
         out uint lpdwItemCount,
         IntPtr itemBuffer);
+
+    [DllImport("pdh.dll", ExactSpelling = true)]
+    private static extern uint PdhCloseQuery(IntPtr hQuery);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct DXGI_ADAPTER_DESC1
@@ -262,9 +274,12 @@ public sealed class SystemVitalsReader
     private readonly string _discreteGpuName;
     private readonly string _integratedGpuName;
     private readonly bool _isAmdDiscrete;
-    private readonly List<StorageDriveInfo> _startupDrives;
+    private readonly object _drivesLock = new();
+    private List<StorageDriveInfo> _cachedDrives;
+    private DateTime _lastDrivesRefreshUtc;
     private readonly string? _dgpuLuidPrefix;
     private readonly string? _igpuLuidPrefix;
+    private bool _disposed;
 
     private bool _nvidiaAttempted;
     private bool _nvidiaReady;
@@ -284,8 +299,8 @@ public sealed class SystemVitalsReader
     private ulong _prevUser;
     private bool _hasPrevCpuTimes;
 
-    private long _prevNetBytesSent;
-    private long _prevNetBytesRecv;
+    private ulong _prevNetBytesSent;
+    private ulong _prevNetBytesRecv;
     private DateTime _prevNetSampleUtc = DateTime.MinValue;
 
     static SystemVitalsReader()
@@ -298,10 +313,25 @@ public sealed class SystemVitalsReader
         _cpuName = ReadCpuNameFromRegistry();
         (_discreteGpuName, _integratedGpuName, _isAmdDiscrete) = ReadGpuNamesFromRegistry();
         (_dgpuLuidPrefix, _igpuLuidPrefix) = DiscoverGpuLuids(_isAmdDiscrete);
-        _startupDrives = ReadDrivesSnapshot();
+        _cachedDrives = ReadDrivesSnapshot();
+        _lastDrivesRefreshUtc = DateTime.UtcNow;
     }
 
-    public IReadOnlyList<StorageDriveInfo> GetStartupDrives() => _startupDrives;
+    public IReadOnlyList<StorageDriveInfo> GetDrivesSnapshot(bool forceRefresh = false)
+    {
+        lock (_drivesLock)
+        {
+            if (forceRefresh || (DateTime.UtcNow - _lastDrivesRefreshUtc).TotalSeconds >= 30)
+            {
+                _cachedDrives = ReadDrivesSnapshot();
+                _lastDrivesRefreshUtc = DateTime.UtcNow;
+            }
+
+            return new List<StorageDriveInfo>(_cachedDrives);
+        }
+    }
+
+    public IReadOnlyList<StorageDriveInfo> GetStartupDrives() => GetDrivesSnapshot(forceRefresh: false);
 
     public VitalsSnapshot Sample(
         double? serviceCpuTempC = null,
@@ -309,13 +339,23 @@ public sealed class SystemVitalsReader
         double? serviceIgpuLoad = null,
         double? serviceDgpuLoad = null)
     {
+        if (_disposed)
+        {
+            return new VitalsSnapshot
+            {
+                CpuName = _cpuName,
+                DiscreteGpuName = _discreteGpuName,
+                IntegratedGpuName = _integratedGpuName
+            };
+        }
+
         var snapshot = new VitalsSnapshot
         {
             CpuName = _cpuName,
             CpuTempC = serviceCpuTempC,
             DiscreteGpuName = _discreteGpuName,
             IntegratedGpuName = _integratedGpuName,
-            Drives = _startupDrives
+            Drives = [.. GetDrivesSnapshot(forceRefresh: false)]
         };
 
         snapshot.CpuUsagePercent = ReadCpuUsagePercent();
@@ -468,6 +508,20 @@ public sealed class SystemVitalsReader
             {
                 // Fall through to NVIDIA probe or mark inactive.
             }
+        }
+
+        // Prevent waking a sleeping NVIDIA dGPU (D3cold) on Hybrid/Optimus laptops.
+        if (!GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+        {
+            snapshot.DiscreteGpuActive = false;
+            snapshot.DiscreteGpuTempC = null;
+            snapshot.DiscreteGpuUsagePercent = 0;
+            snapshot.DiscreteGpuPowerW = null;
+            snapshot.DiscreteGpuClockCoreMhz = null;
+            snapshot.DiscreteGpuClockMemoryMhz = null;
+            snapshot.DiscreteGpuVramUsedGb = null;
+            snapshot.DiscreteGpuVramTotalGb = null;
+            return;
         }
 
         int tempC = 0;
@@ -744,50 +798,62 @@ public sealed class SystemVitalsReader
     {
         string? dgpu = null;
         string? igpu = null;
+        IDXGIFactory1? factory = null;
         try
         {
             Guid iid = new("770aae78-f26f-4dba-a829-253c83d1b387");
-            if (CreateDXGIFactory1(ref iid, out IDXGIFactory1 factory) != 0 || factory is null)
+            if (CreateDXGIFactory1(ref iid, out factory) != 0 || factory is null)
             {
                 return (null, null);
             }
 
             for (uint i = 0; i < 12; i++)
             {
-                if (factory.EnumAdapters1(i, out IDXGIAdapter1 adapter) != 0 || adapter is null)
+                IDXGIAdapter1? adapter = null;
+                try
                 {
-                    break;
-                }
+                    if (factory.EnumAdapters1(i, out adapter) != 0 || adapter is null)
+                    {
+                        break;
+                    }
 
-                if (adapter.GetDesc1(out DXGI_ADAPTER_DESC1 desc) != 0)
-                {
-                    continue;
-                }
+                    if (adapter.GetDesc1(out DXGI_ADAPTER_DESC1 desc) != 0)
+                    {
+                        continue;
+                    }
 
-                // Skip software renderers (Microsoft Basic Render Driver, Flags & 2)
-                if ((desc.Flags & 2) != 0 || desc.VendorId == 0x1414)
-                {
-                    continue;
-                }
+                    // Skip software renderers (Microsoft Basic Render Driver, Flags & 2)
+                    if ((desc.Flags & 2) != 0 || desc.VendorId == 0x1414)
+                    {
+                        continue;
+                    }
 
-                string luidPrefix = $"luid_0x{desc.LuidHighPart:X8}_0x{desc.LuidLowPart:X8}";
-                if (desc.VendorId == 0x10DE)
-                {
-                    dgpu ??= luidPrefix;
-                }
-                else if (desc.VendorId == 0x8086)
-                {
-                    igpu ??= luidPrefix;
-                }
-                else if (desc.VendorId == 0x1002)
-                {
-                    if (isAmdDiscrete && desc.Description.Contains("RX ", StringComparison.OrdinalIgnoreCase))
+                    string luidPrefix = $"luid_0x{desc.LuidHighPart:X8}_0x{desc.LuidLowPart:X8}";
+                    if (desc.VendorId == 0x10DE)
                     {
                         dgpu ??= luidPrefix;
                     }
-                    else
+                    else if (desc.VendorId == 0x8086)
                     {
                         igpu ??= luidPrefix;
+                    }
+                    else if (desc.VendorId == 0x1002)
+                    {
+                        if (isAmdDiscrete && desc.Description.Contains("RX ", StringComparison.OrdinalIgnoreCase))
+                        {
+                            dgpu ??= luidPrefix;
+                        }
+                        else
+                        {
+                            igpu ??= luidPrefix;
+                        }
+                    }
+                }
+                finally
+                {
+                    if (adapter is not null && Marshal.IsComObject(adapter))
+                    {
+                        Marshal.FinalReleaseComObject(adapter);
                     }
                 }
             }
@@ -795,6 +861,13 @@ public sealed class SystemVitalsReader
         catch
         {
             // Ignore DXGI enumeration failure.
+        }
+        finally
+        {
+            if (factory is not null && Marshal.IsComObject(factory))
+            {
+                Marshal.FinalReleaseComObject(factory);
+            }
         }
 
         return (dgpu, igpu);
@@ -840,21 +913,51 @@ public sealed class SystemVitalsReader
 
     private void SampleNetwork(VitalsSnapshot snapshot)
     {
+        IntPtr table = IntPtr.Zero;
         try
         {
-            long sent = 0;
-            long recv = 0;
-            foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
+            // MibIfTableNormal (0) omits stacked NDIS filter rows; stride = sizeof(MIB_IF_ROW2) = 1352 on x64.
+            if (GetIfTable2Ex(0, out table) != 0 || table == IntPtr.Zero)
             {
-                if (ni.OperationalStatus != OperationalStatus.Up ||
-                    ni.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
+                snapshot.NetworkUploadMbps = 0;
+                snapshot.NetworkDownloadMbps = 0;
+                return;
+            }
+
+            const int RowStride = 1352;
+            const int OffsetType = 1128;
+            const int OffsetFlags = 1152;
+            const int OffsetOperStatus = 1156;
+            const int OffsetInOctets = 1208;
+            const int OffsetOutOctets = 1280;
+
+            uint numEntries = unchecked((uint)Marshal.ReadInt32(table, 0));
+            ulong sent = 0;
+            ulong recv = 0;
+
+            for (uint i = 0; i < numEntries; i++)
+            {
+                IntPtr row = IntPtr.Add(table, 8 + (int)i * RowStride);
+                uint ifType = unchecked((uint)Marshal.ReadInt32(row, OffsetType));
+                if (ifType is 24 or 131) // IF_TYPE_SOFTWARE_LOOPBACK / IF_TYPE_TUNNEL
                 {
                     continue;
                 }
 
-                IPv4InterfaceStatistics stats = ni.GetIPv4Statistics();
-                sent += stats.BytesSent;
-                recv += stats.BytesReceived;
+                byte flags = Marshal.ReadByte(row, OffsetFlags);
+                if ((flags & 0x02) != 0) // FilterInterface
+                {
+                    continue;
+                }
+
+                uint operStatus = unchecked((uint)Marshal.ReadInt32(row, OffsetOperStatus));
+                if (operStatus != 1) // IfOperStatusUp
+                {
+                    continue;
+                }
+
+                recv += unchecked((ulong)Marshal.ReadInt64(row, OffsetInOctets));
+                sent += unchecked((ulong)Marshal.ReadInt64(row, OffsetOutOctets));
             }
 
             DateTime now = DateTime.UtcNow;
@@ -863,8 +966,8 @@ public sealed class SystemVitalsReader
                 double secs = (now - _prevNetSampleUtc).TotalSeconds;
                 if (secs > 0.1)
                 {
-                    long dSent = sent >= _prevNetBytesSent ? sent - _prevNetBytesSent : 0;
-                    long dRecv = recv >= _prevNetBytesRecv ? recv - _prevNetBytesRecv : 0;
+                    ulong dSent = sent >= _prevNetBytesSent ? sent - _prevNetBytesSent : 0;
+                    ulong dRecv = recv >= _prevNetBytesRecv ? recv - _prevNetBytesRecv : 0;
                     snapshot.NetworkUploadMbps = Math.Round(dSent * 8.0 / secs / 1_000_000.0, 2);
                     snapshot.NetworkDownloadMbps = Math.Round(dRecv * 8.0 / secs / 1_000_000.0, 2);
                 }
@@ -878,6 +981,52 @@ public sealed class SystemVitalsReader
         {
             snapshot.NetworkUploadMbps = 0;
             snapshot.NetworkDownloadMbps = 0;
+        }
+        finally
+        {
+            if (table != IntPtr.Zero)
+            {
+                FreeMibTable(table);
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        if (_pdhGpuQuery != IntPtr.Zero)
+        {
+            try
+            {
+                PdhCloseQuery(_pdhGpuQuery);
+            }
+            catch
+            {
+                // Ignore PDH cleanup error.
+            }
+
+            _pdhGpuQuery = IntPtr.Zero;
+            _pdhGpuCounter = IntPtr.Zero;
+        }
+
+        if (_nvmlReady)
+        {
+            try
+            {
+                NvmlShutdown();
+            }
+            catch
+            {
+                // Ignore NVML cleanup error.
+            }
+
+            _nvmlReady = false;
+            _nvmlDevice = IntPtr.Zero;
         }
     }
 

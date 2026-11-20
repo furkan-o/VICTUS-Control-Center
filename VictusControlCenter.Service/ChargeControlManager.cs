@@ -73,6 +73,7 @@ public sealed class ChargeControlManager : IDisposable
     private readonly string _dataDir;
     private readonly string _offStatePath;
     private readonly string _lastOffReportPath;
+    private readonly string _historyPath;
 
     private ChargeControlConfigDto _config = new();
     private ChargeLimiterState _limiterState = ChargeLimiterState.Charging;
@@ -86,11 +87,22 @@ public sealed class ChargeControlManager : IDisposable
     private bool _shutdownModeApplied;
     private string? _lastError;
 
-    // Slow telemetry cache to keep GetChargeStatus instant and avoid spawning powercfg on hot paths
+    // Telemetry cache to avoid hammering BIOS WMI and root\wmi every UI tick
     private (bool? Enabled, bool? Activated) _cachedAbo;
     private DateTime _lastAboQueryUtc = DateTime.MinValue;
     private ulong? _cachedEstimatedCycles;
     private DateTime _lastCycleEstimateUtc = DateTime.MinValue;
+    private DateTime _lastTelemetryPollUtc = DateTime.MinValue;
+    private DateTime _lastSlowTelemetryUtc = DateTime.MinValue;
+    private DateTime _lastGbtiPollUtc = DateTime.MinValue;
+    private bool? _lastObservedOnAc;
+    private uint? _cachedDesignMwh;
+    private uint? _cachedFullMwh;
+    private ulong? _cachedWmiCycles;
+    private string? _cachedPackName;
+    private (ushort? Cycles, double? TempC, bool? AboEnabled, bool? AboActivated) _cachedGbti;
+    private List<BatteryHealthHistoryEntryDto> _healthHistory = [];
+    private DateTime _lastHistoryLogUtc = DateTime.MinValue;
     private BatteryCalibrationStatusDto _calibration = new();
     private ChargeControlStatusDto _latestStatus = new();
 
@@ -110,6 +122,7 @@ public sealed class ChargeControlManager : IDisposable
         _dataDir = Path.Combine(programData, "VictusControlCenter");
         _offStatePath = Path.Combine(_dataDir, "charge-off-state.json");
         _lastOffReportPath = Path.Combine(_dataDir, "charge-off-last.txt");
+        _historyPath = Path.Combine(_dataDir, "battery-health-history.json");
     }
 
     public void Start()
@@ -118,6 +131,7 @@ public sealed class ChargeControlManager : IDisposable
         {
             _shutdownModeApplied = false;
             LoadOrMigrateConfig();
+            LoadHealthHistoryLocked();
             RecoverBypassFromVolatileRegistry();
             ApplyStartupCorrection();
             _running = true;
@@ -220,11 +234,46 @@ public sealed class ChargeControlManager : IDisposable
 
     public ChargeControlStatusDto GetStatus()
     {
-        // Fast refresh on demand so UI telemetry stays accurate without slow powercfg stalling IPC
+        var instant = ReadInstantPower();
+        bool needRefresh;
+        lock (_lock)
+        {
+            bool acChanged = _lastObservedOnAc.HasValue && _lastObservedOnAc.Value != instant.OnAc;
+            needRefresh = acChanged ||
+                          _lastTelemetryPollUtc == DateTime.MinValue ||
+                          (DateTime.UtcNow - _lastTelemetryPollUtc).TotalSeconds >= 3.0;
+            if (!needRefresh)
+            {
+                ChargeControlStatusDto cached = CloneStatus(_latestStatus);
+                cached.CapacityPercent = instant.CapacityPercent;
+                cached.OnAc = instant.OnAc;
+                cached.IsCharging = instant.IsCharging;
+                UpdateEtaFields(cached);
+                return cached;
+            }
+        }
+
         RefreshStatusInternal(evaluateLimiter: false);
         lock (_lock)
         {
             return CloneStatus(_latestStatus);
+        }
+    }
+
+    public List<BatteryHealthHistoryEntryDto> GetBatteryHealthHistory()
+    {
+        lock (_lock)
+        {
+            return _healthHistory
+                .Select(h => new BatteryHealthHistoryEntryDto
+                {
+                    DateUtc = h.DateUtc,
+                    FullChargeCapacityMwh = h.FullChargeCapacityMwh,
+                    DesignCapacityMwh = h.DesignCapacityMwh,
+                    HealthPercent = h.HealthPercent,
+                    CycleCount = h.CycleCount
+                })
+                .ToList();
         }
     }
 
@@ -516,16 +565,41 @@ public sealed class ChargeControlManager : IDisposable
     private void RefreshStatusInternal(bool evaluateLimiter)
     {
         var instant = ReadInstantPower();
-        var (voltMv, rateMw, remMwh, fullMwh, designMwh, wmiCycles, packName, tempC, wmiDischarging) = ReadWmiBatteryTelemetry();
-        var (gbtiCycles, gbtiTempC, gbtiAboEnabled, gbtiAboActivated) = TryReadExtendedBatteryInfo();
+        DateTime now = DateTime.UtcNow;
+
+        bool needStatic;
+        bool needSlow;
+        bool needGbti;
+        lock (_lock)
+        {
+            bool acChanged = _lastObservedOnAc.HasValue && _lastObservedOnAc.Value != instant.OnAc;
+            needStatic = _cachedDesignMwh is null;
+            needSlow = needStatic || acChanged || (now - _lastSlowTelemetryUtc).TotalSeconds >= 60.0;
+            needGbti = _lastGbtiPollUtc == DateTime.MinValue || acChanged || (now - _lastGbtiPollUtc).TotalSeconds >= 15.0;
+        }
+
+        var (voltMv, rateMw, remMwh, fullMwh, designMwh, wmiCycles, packName, tempC, wmiDischarging) =
+            ReadWmiBatteryTelemetry(includeFullAndCycles: needSlow, includeStaticData: needStatic);
+
+        if (needGbti)
+        {
+            var gbti = TryReadExtendedBatteryInfo();
+            lock (_lock)
+            {
+                _cachedGbti = gbti;
+                _lastGbtiPollUtc = now;
+            }
+        }
+
+        var (gbtiCycles, gbtiTempC, gbtiAboEnabled, gbtiAboActivated) = _cachedGbti;
 
         tempC ??= gbtiTempC;
         ulong? cycleCount = wmiCycles is > 0 ? wmiCycles : gbtiCycles;
 
         if ((cycleCount is null || cycleCount == 0) &&
-            (DateTime.UtcNow - _lastCycleEstimateUtc).TotalMinutes >= 15)
+            (now - _lastCycleEstimateUtc).TotalMinutes >= 15)
         {
-            _lastCycleEstimateUtc = DateTime.UtcNow;
+            _lastCycleEstimateUtc = now;
             _cachedEstimatedCycles = EstimateCyclesFromBatteryReport(fullMwh, designMwh);
         }
 
@@ -534,9 +608,9 @@ public sealed class ChargeControlManager : IDisposable
             cycleCount = _cachedEstimatedCycles;
         }
 
-        if ((DateTime.UtcNow - _lastAboQueryUtc).TotalMinutes >= 2)
+        if ((now - _lastAboQueryUtc).TotalMinutes >= 2)
         {
-            _lastAboQueryUtc = DateTime.UtcNow;
+            _lastAboQueryUtc = now;
             _cachedAbo = QueryAdaptiveBatteryOptimizerWmi();
         }
         bool? aboEnabled = _cachedAbo.Enabled ?? gbtiAboEnabled;
@@ -560,6 +634,13 @@ public sealed class ChargeControlManager : IDisposable
 
         lock (_lock)
         {
+            _lastTelemetryPollUtc = DateTime.UtcNow;
+            _lastObservedOnAc = instant.OnAc;
+            if (needSlow)
+            {
+                _lastSlowTelemetryUtc = _lastTelemetryPollUtc;
+            }
+
             if (wmiSupported)
             {
                 _reportedModeCode = reportedCode;
@@ -575,6 +656,7 @@ public sealed class ChargeControlManager : IDisposable
                 ? Math.Round(Math.Clamp((double)fullMwh.Value / designMwh.Value * 100.0, 0.0, 110.0), 1)
                 : null;
 
+            RecordHealthHistoryLocked(fullMwh, designMwh, healthPct, cycleCount);
             UpdateCalibrationState(instant.CapacityPercent, instant.OnAc, instant.IsCharging, fullMwh, healthPct);
 
             if (evaluateLimiter && !_suspended && _running)
@@ -598,7 +680,7 @@ public sealed class ChargeControlManager : IDisposable
                 bypassRemainingMins = rem > 0 ? (int)Math.Ceiling(rem) : 0;
             }
 
-            _latestStatus = new ChargeControlStatusDto
+            var updated = new ChargeControlStatusDto
             {
                 Config = CloneConfig(_config),
                 CapacityPercent = instant.CapacityPercent,
@@ -624,9 +706,11 @@ public sealed class ChargeControlManager : IDisposable
                 BypassRemainingMinutes = bypassRemainingMins,
                 WmiSupported = _wmiSupported,
                 LastError = _lastError,
-                LastUpdatedUtc = DateTime.UtcNow,
+                LastUpdatedUtc = _lastTelemetryPollUtc,
                 Calibration = CloneCalibration(_calibration)
             };
+            UpdateEtaFields(updated);
+            _latestStatus = updated;
         }
     }
 
@@ -1203,7 +1287,7 @@ public sealed class ChargeControlManager : IDisposable
         return (cap, onAc, charging);
     }
 
-    private static (
+    private (
         uint? VoltageMv,
         double? RateMw,
         uint? RemainingMwh,
@@ -1212,17 +1296,25 @@ public sealed class ChargeControlManager : IDisposable
         ulong? CycleCount,
         string? PackName,
         double? TempC,
-        bool Discharging) ReadWmiBatteryTelemetry()
+        bool Discharging) ReadWmiBatteryTelemetry(bool includeFullAndCycles, bool includeStaticData)
     {
         uint? voltMv = null;
         double? rateMw = null;
         uint? remMwh = null;
-        uint? fullMwh = null;
-        uint? designMwh = null;
-        ulong? cycles = null;
-        string? packName = null;
+        uint? fullMwh;
+        uint? designMwh;
+        ulong? cycles;
+        string? packName;
         double? tempC = null;
         bool discharging = false;
+
+        lock (_lock)
+        {
+            fullMwh = _cachedFullMwh;
+            designMwh = _cachedDesignMwh;
+            cycles = _cachedWmiCycles;
+            packName = _cachedPackName;
+        }
 
         try
         {
@@ -1259,27 +1351,29 @@ public sealed class ChargeControlManager : IDisposable
                 }
             }
 
-            using (var s2 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryFullChargedCapacity")))
-            using (var r2 = s2.Get())
+            if (includeFullAndCycles || fullMwh is null)
             {
+                using var s2 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryFullChargedCapacity"));
+                using var r2 = s2.Get();
                 foreach (ManagementObject obj in r2)
                 {
                     using (obj)
                     {
-                        fullMwh = TryToUInt32(obj["FullChargedCapacity"]);
+                        fullMwh = TryToUInt32(obj["FullChargedCapacity"]) ?? fullMwh;
                         break;
                     }
                 }
             }
 
-            using (var s3 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryStaticData")))
-            using (var r3 = s3.Get())
+            if (includeStaticData || designMwh is null)
             {
+                using var s3 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryStaticData"));
+                using var r3 = s3.Get();
                 foreach (ManagementObject obj in r3)
                 {
                     using (obj)
                     {
-                        designMwh = TryToUInt32(obj["DesignedCapacity"]);
+                        designMwh = TryToUInt32(obj["DesignedCapacity"]) ?? designMwh;
                         string? dev = obj["DeviceName"]?.ToString()?.Trim();
                         if (!string.IsNullOrWhiteSpace(dev))
                         {
@@ -1290,9 +1384,10 @@ public sealed class ChargeControlManager : IDisposable
                 }
             }
 
-            using (var s4 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryCycleCount")))
-            using (var r4 = s4.Get())
+            if (includeFullAndCycles || cycles is null)
             {
+                using var s4 = new ManagementObjectSearcher(scope, new SelectQuery("BatteryCycleCount"));
+                using var r4 = s4.Get();
                 foreach (ManagementObject obj in r4)
                 {
                     using (obj)
@@ -1336,6 +1431,14 @@ public sealed class ChargeControlManager : IDisposable
         catch
         {
             // Ignore transient WMI unavailability.
+        }
+
+        lock (_lock)
+        {
+            if (fullMwh.HasValue) _cachedFullMwh = fullMwh;
+            if (designMwh.HasValue) _cachedDesignMwh = designMwh;
+            if (cycles.HasValue) _cachedWmiCycles = cycles;
+            if (!string.IsNullOrWhiteSpace(packName)) _cachedPackName = packName;
         }
 
         return (voltMv, rateMw, remMwh, fullMwh, designMwh, cycles, packName, tempC, discharging);
@@ -1618,7 +1721,8 @@ public sealed class ChargeControlManager : IDisposable
 
         // 3. Battery & Power Telemetry
         var instant = ReadInstantPower();
-        var (voltMv, rateMw, remMwh, fullMwh, designMwh, wmiCycles, packName, wmiTempC, wmiDischarging) = ReadWmiBatteryTelemetry();
+        var (voltMv, rateMw, remMwh, fullMwh, designMwh, wmiCycles, packName, wmiTempC, wmiDischarging) =
+            ReadWmiBatteryTelemetry(includeFullAndCycles: true, includeStaticData: true);
         items.Add(new ChargeDiagnosticItemDto
         {
             Passed = instant.CapacityPercent > 0 || remMwh.HasValue,
@@ -1857,8 +1961,121 @@ public sealed class ChargeControlManager : IDisposable
         WmiSupported = s.WmiSupported,
         LastError = s.LastError,
         LastUpdatedUtc = s.LastUpdatedUtc,
-        Calibration = CloneCalibration(s.Calibration)
+        Calibration = CloneCalibration(s.Calibration),
+        EstimatedMinutesToLimit = s.EstimatedMinutesToLimit,
+        EstimatedMinutesRemaining = s.EstimatedMinutesRemaining
     };
+
+    private static void UpdateEtaFields(ChargeControlStatusDto status)
+    {
+        status.EstimatedMinutesToLimit = null;
+        status.EstimatedMinutesRemaining = null;
+
+        if (status.OnAc &&
+            status.IsCharging &&
+            status.RateMw is > 200 and var chgMw &&
+            status.FullChargeCapacityMwh is > 0 and var fullMwh &&
+            status.RemainingCapacityMwh.HasValue)
+        {
+            int targetPct = status.BypassActive ? 100 : Math.Clamp((int)status.Config.StopThreshold, 50, 100);
+            double targetMwh = fullMwh * (targetPct / 100.0);
+            if (status.RemainingCapacityMwh.Value < targetMwh)
+            {
+                double deltaMwh = targetMwh - status.RemainingCapacityMwh.Value;
+                status.EstimatedMinutesToLimit = (int)Math.Clamp(Math.Round((deltaMwh / chgMw) * 60.0), 1, 1440);
+            }
+        }
+        else if (!status.OnAc &&
+                 (status.IsDischarging || status.RateMw is > 200) &&
+                 status.RateMw is > 200 and var disMw &&
+                 status.RemainingCapacityMwh is > 0 and var remMwh)
+        {
+            status.EstimatedMinutesRemaining = (int)Math.Clamp(Math.Round((remMwh / disMw) * 60.0), 1, 2880);
+        }
+    }
+
+    private void RecordHealthHistoryLocked(uint? fullMwh, uint? designMwh, double? healthPct, ulong? cycleCount)
+    {
+        if (fullMwh is not > 0 || designMwh is not > 0 || !healthPct.HasValue)
+        {
+            return;
+        }
+
+        DateTime todayUtc = DateTime.UtcNow.Date;
+        BatteryHealthHistoryEntryDto? last = _healthHistory.Count > 0 ? _healthHistory[^1] : null;
+        if (last is not null && last.DateUtc.Date == todayUtc)
+        {
+            bool changed = last.FullChargeCapacityMwh != fullMwh.Value ||
+                           Math.Abs(last.HealthPercent - healthPct.Value) >= 0.2 ||
+                           (cycleCount.HasValue && last.CycleCount != cycleCount);
+            if (!changed || (DateTime.UtcNow - _lastHistoryLogUtc).TotalMinutes < 30)
+            {
+                return;
+            }
+
+            last.FullChargeCapacityMwh = fullMwh.Value;
+            last.DesignCapacityMwh = designMwh.Value;
+            last.HealthPercent = healthPct.Value;
+            if (cycleCount.HasValue)
+            {
+                last.CycleCount = cycleCount;
+            }
+        }
+        else
+        {
+            _healthHistory.Add(new BatteryHealthHistoryEntryDto
+            {
+                DateUtc = todayUtc,
+                FullChargeCapacityMwh = fullMwh.Value,
+                DesignCapacityMwh = designMwh.Value,
+                HealthPercent = healthPct.Value,
+                CycleCount = cycleCount
+            });
+
+            while (_healthHistory.Count > 365)
+            {
+                _healthHistory.RemoveAt(0);
+            }
+        }
+
+        _lastHistoryLogUtc = DateTime.UtcNow;
+        SaveHealthHistoryLocked();
+    }
+
+    private void LoadHealthHistoryLocked()
+    {
+        try
+        {
+            if (!File.Exists(_historyPath))
+            {
+                _healthHistory = [];
+                return;
+            }
+
+            string json = File.ReadAllText(_historyPath);
+            _healthHistory = JsonSerializer.Deserialize(json, IpcJsonContext.Default.ListBatteryHealthHistoryEntryDto) ?? [];
+        }
+        catch
+        {
+            _healthHistory = [];
+        }
+    }
+
+    private void SaveHealthHistoryLocked()
+    {
+        try
+        {
+            Directory.CreateDirectory(_dataDir);
+            string json = JsonSerializer.Serialize(_healthHistory, IpcJsonContext.Default.ListBatteryHealthHistoryEntryDto);
+            string tmp = _historyPath + ".tmp";
+            File.WriteAllText(tmp, json);
+            File.Move(tmp, _historyPath, overwrite: true);
+        }
+        catch
+        {
+            // Ignore non-fatal history persistence errors.
+        }
+    }
 
     private static BatteryCalibrationStatusDto CloneCalibration(BatteryCalibrationStatusDto? c) => c is null ? new() : new()
     {

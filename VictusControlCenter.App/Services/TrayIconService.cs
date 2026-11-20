@@ -1,16 +1,19 @@
 ﻿using System.IO;
 using System.Runtime.InteropServices;
+using VictusControlCenter.Contracts;
 
 namespace VictusControlCenter.App.Services;
 
 /// <summary>
-/// Manages a native Win32 system tray icon (Shell_NotifyIconW) with localized context menu and window restore/exit hooks.
+/// Manages a native Win32 system tray icon (Shell_NotifyIconW) with localized submenus, tooltip telemetry, and power/display hooks.
 /// </summary>
 public sealed class TrayIconService : IDisposable
 {
     private const int GwlpWndProc = -4;
     private const uint WmNull = 0x0000;
     private const uint WmDestroy = 0x0002;
+    private const uint WmDisplayChange = 0x007E;
+    private const uint WmPowerBroadcast = 0x0218;
     private const uint WmApp = 0x8000;
     private const uint WmTrayCallback = WmApp + 0x101;
     private const uint WmLButtonUp = 0x0202;
@@ -30,6 +33,9 @@ public sealed class TrayIconService : IDisposable
     private const uint LrDefaultSize = 0x00000040;
 
     private const uint MfString = 0x00000000;
+    private const uint MfChecked = 0x00000008;
+    private const uint MfUnchecked = 0x00000000;
+    private const uint MfPopup = 0x00000010;
     private const uint MfSeparator = 0x00000800;
     private const uint TpmReturnCmd = 0x0100;
     private const uint TpmRightButton = 0x0002;
@@ -44,6 +50,20 @@ public sealed class TrayIconService : IDisposable
     private const uint CmdChargeControl = 1007;
     private const uint CmdSettings = 1006;
     private const uint CmdExit = 1099;
+
+    private const uint CmdPowerEco = 1101;
+    private const uint CmdPowerBalanced = 1102;
+    private const uint CmdPowerPerformance = 1103;
+    private const uint CmdThermalAuto = 1110;
+    private const uint CmdThermalQuiet = 1111;
+    private const uint CmdThermalMax = 1112;
+    private const uint CmdThermalManual = 1113;
+    private const uint CmdFanPurgeToggle = 1114;
+    private const uint CmdBypassOff = 1120;
+    private const uint CmdBypassFullOnce = 1121;
+    private const uint CmdBypass1Hour = 1122;
+    private const uint CmdBypass2Hours = 1123;
+    private const uint CmdWinKeyLockToggle = 1130;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NOTIFYICONDATAW
@@ -150,10 +170,24 @@ public sealed class TrayIconService : IDisposable
     private bool _shouldBeVisible;
     private bool _disposed;
     private string _tooltip = "VICTUS Control Center";
+    private DateTime _lastTooltipUpdateUtc = DateTime.MinValue;
+    private OmenPowerMode _currentPowerMode = OmenPowerMode.Balanced;
+    private OmenThermalMode _currentThermalMode = OmenThermalMode.Auto;
+    private int _fanPurgeRemainingSeconds;
+    private ChargeBypassType _currentBypassMode = ChargeBypassType.Off;
+    private int? _bypassRemainingMinutes;
+    private bool _winKeyLocked;
 
     public event Action? OpenRequested;
     public event Action<string>? SectionRequested;
     public event Action? ExitRequested;
+    public event Action? PowerBroadcastReceived;
+    public event Action? DisplayChanged;
+    public event Action<OmenPowerMode>? PowerModeRequested;
+    public event Action<OmenThermalMode>? ThermalModeRequested;
+    public event Action? FanPurgeToggleRequested;
+    public event Action<ChargeBypassRequestDto>? ChargeBypassRequested;
+    public event Action? WinKeyLockToggleRequested;
 
     public bool IsVisible => _isAdded;
 
@@ -196,6 +230,24 @@ public sealed class TrayIconService : IDisposable
         }
     }
 
+    public void UpdateStatus(ServiceStateDto? state, ChargeControlStatusDto? charge, bool winKeyLocked)
+    {
+        if (state is not null)
+        {
+            _currentPowerMode = state.PowerMode;
+            _currentThermalMode = state.ThermalMode;
+            _fanPurgeRemainingSeconds = state.FanPurgeRemainingSeconds;
+        }
+
+        if (charge is not null)
+        {
+            _currentBypassMode = charge.BypassActive ? charge.BypassMode : ChargeBypassType.Off;
+            _bypassRemainingMinutes = charge.BypassRemainingMinutes;
+        }
+
+        _winKeyLocked = winKeyLocked;
+    }
+
     public void UpdateTooltip(string tooltip)
     {
         if (_disposed || string.IsNullOrWhiteSpace(tooltip))
@@ -203,7 +255,16 @@ public sealed class TrayIconService : IDisposable
             return;
         }
 
-        _tooltip = TruncateTooltip(tooltip);
+        string truncated = TruncateTooltip(tooltip);
+        DateTime now = DateTime.UtcNow;
+        if (string.Equals(_tooltip, truncated, StringComparison.Ordinal) ||
+            (now - _lastTooltipUpdateUtc).TotalSeconds < 2.0)
+        {
+            return;
+        }
+
+        _tooltip = truncated;
+        _lastTooltipUpdateUtc = now;
         if (_isAdded)
         {
             ModifyIcon();
@@ -307,6 +368,14 @@ public sealed class TrayIconService : IDisposable
                     return IntPtr.Zero;
             }
         }
+        else if (msg == WmPowerBroadcast)
+        {
+            PowerBroadcastReceived?.Invoke();
+        }
+        else if (msg == WmDisplayChange)
+        {
+            DisplayChanged?.Invoke();
+        }
         else if (msg == WmDestroy)
         {
             RemoveIcon();
@@ -331,6 +400,44 @@ public sealed class TrayIconService : IDisposable
             AppendMenuW(hMenu, MfString, (UIntPtr)CmdOpen, prefs.GetString("Tray_Open"));
             SetMenuDefaultItem(hMenu, 0, 1);
             AppendMenuW(hMenu, MfSeparator, UIntPtr.Zero, null);
+
+            IntPtr hPowerMenu = CreatePopupMenu();
+            if (hPowerMenu != IntPtr.Zero)
+            {
+                AppendCheckedItem(hPowerMenu, CmdPowerEco, prefs.GetString("Mode_Eco"), _currentPowerMode == OmenPowerMode.Eco);
+                AppendCheckedItem(hPowerMenu, CmdPowerBalanced, prefs.GetString("Mode_Balanced"), _currentPowerMode == OmenPowerMode.Balanced);
+                AppendCheckedItem(hPowerMenu, CmdPowerPerformance, prefs.GetString("Mode_Performance"), _currentPowerMode == OmenPowerMode.Performance);
+                AppendMenuW(hMenu, MfString | MfPopup, (UIntPtr)(ulong)hPowerMenu, prefs.GetString("Tray_PowerMode"));
+            }
+
+            IntPtr hThermalMenu = CreatePopupMenu();
+            if (hThermalMenu != IntPtr.Zero)
+            {
+                AppendCheckedItem(hThermalMenu, CmdThermalAuto, prefs.GetString("Thermal_Auto"), _currentThermalMode == OmenThermalMode.Auto);
+                AppendCheckedItem(hThermalMenu, CmdThermalQuiet, prefs.GetString("Thermal_Quiet"), _currentThermalMode == OmenThermalMode.Quiet);
+                AppendCheckedItem(hThermalMenu, CmdThermalMax, prefs.GetString("Thermal_Max"), _currentThermalMode == OmenThermalMode.Max);
+                AppendCheckedItem(hThermalMenu, CmdThermalManual, prefs.GetString("Thermal_Manual"), _currentThermalMode == OmenThermalMode.Manual);
+                AppendMenuW(hThermalMenu, MfSeparator, UIntPtr.Zero, null);
+                string purgeText = _fanPurgeRemainingSeconds > 0
+                    ? string.Format(prefs.GetString("Tray_FanPurgeStopFormat"), _fanPurgeRemainingSeconds)
+                    : prefs.GetString("Tray_FanPurgeStart");
+                AppendCheckedItem(hThermalMenu, CmdFanPurgeToggle, purgeText, _fanPurgeRemainingSeconds > 0);
+                AppendMenuW(hMenu, MfString | MfPopup, (UIntPtr)(ulong)hThermalMenu, prefs.GetString("Tray_ThermalMode"));
+            }
+
+            IntPtr hBypassMenu = CreatePopupMenu();
+            if (hBypassMenu != IntPtr.Zero)
+            {
+                AppendCheckedItem(hBypassMenu, CmdBypassOff, prefs.GetString("Charge_BypassOff"), _currentBypassMode == ChargeBypassType.Off);
+                AppendCheckedItem(hBypassMenu, CmdBypassFullOnce, prefs.GetString("Charge_BypassFullBtn"), _currentBypassMode == ChargeBypassType.UntilFull);
+                AppendCheckedItem(hBypassMenu, CmdBypass1Hour, prefs.GetString("Charge_Bypass1HourBtn"), _currentBypassMode == ChargeBypassType.Timed && (_bypassRemainingMinutes ?? 0) <= 75);
+                AppendCheckedItem(hBypassMenu, CmdBypass2Hours, prefs.GetString("Charge_Bypass2HoursBtn"), _currentBypassMode == ChargeBypassType.Timed && (_bypassRemainingMinutes ?? 0) > 75);
+                AppendMenuW(hMenu, MfString | MfPopup, (UIntPtr)(ulong)hBypassMenu, prefs.GetString("Tray_ChargeBypass"));
+            }
+
+            AppendCheckedItem(hMenu, CmdWinKeyLockToggle, prefs.GetString("Perf_WinKeyLock"), _winKeyLocked);
+            AppendMenuW(hMenu, MfSeparator, UIntPtr.Zero, null);
+
             AppendMenuW(hMenu, MfString, (UIntPtr)CmdVitals, prefs.GetString("Nav_SystemVitals"));
             AppendMenuW(hMenu, MfString, (UIntPtr)CmdPerformance, prefs.GetString("Nav_PerformanceControl"));
             AppendMenuW(hMenu, MfString, (UIntPtr)CmdGraphics, prefs.GetString("Nav_GraphicsSwitcher"));
@@ -381,6 +488,45 @@ public sealed class TrayIconService : IDisposable
                     OpenRequested?.Invoke();
                     SectionRequested?.Invoke("Settings");
                     break;
+                case CmdPowerEco:
+                    PowerModeRequested?.Invoke(OmenPowerMode.Eco);
+                    break;
+                case CmdPowerBalanced:
+                    PowerModeRequested?.Invoke(OmenPowerMode.Balanced);
+                    break;
+                case CmdPowerPerformance:
+                    PowerModeRequested?.Invoke(OmenPowerMode.Performance);
+                    break;
+                case CmdThermalAuto:
+                    ThermalModeRequested?.Invoke(OmenThermalMode.Auto);
+                    break;
+                case CmdThermalQuiet:
+                    ThermalModeRequested?.Invoke(OmenThermalMode.Quiet);
+                    break;
+                case CmdThermalMax:
+                    ThermalModeRequested?.Invoke(OmenThermalMode.Max);
+                    break;
+                case CmdThermalManual:
+                    ThermalModeRequested?.Invoke(OmenThermalMode.Manual);
+                    break;
+                case CmdFanPurgeToggle:
+                    FanPurgeToggleRequested?.Invoke();
+                    break;
+                case CmdBypassOff:
+                    ChargeBypassRequested?.Invoke(new ChargeBypassRequestDto { BypassType = ChargeBypassType.Off });
+                    break;
+                case CmdBypassFullOnce:
+                    ChargeBypassRequested?.Invoke(new ChargeBypassRequestDto { BypassType = ChargeBypassType.UntilFull });
+                    break;
+                case CmdBypass1Hour:
+                    ChargeBypassRequested?.Invoke(new ChargeBypassRequestDto { BypassType = ChargeBypassType.Timed, Minutes = 60 });
+                    break;
+                case CmdBypass2Hours:
+                    ChargeBypassRequested?.Invoke(new ChargeBypassRequestDto { BypassType = ChargeBypassType.Timed, Minutes = 120 });
+                    break;
+                case CmdWinKeyLockToggle:
+                    WinKeyLockToggleRequested?.Invoke();
+                    break;
                 case CmdExit:
                     ExitRequested?.Invoke();
                     break;
@@ -391,6 +537,9 @@ public sealed class TrayIconService : IDisposable
             DestroyMenu(hMenu);
         }
     }
+
+    private static void AppendCheckedItem(IntPtr hMenu, uint cmdId, string label, bool isChecked)
+        => AppendMenuW(hMenu, MfString | (isChecked ? MfChecked : MfUnchecked), (UIntPtr)cmdId, label);
 
     private static string TruncateTooltip(string text)
         => text.Length <= 127 ? text : text[..127];

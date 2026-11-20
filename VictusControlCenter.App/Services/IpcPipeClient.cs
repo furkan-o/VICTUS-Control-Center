@@ -1,110 +1,125 @@
-﻿using System.IO;
+﻿using System.Buffers;
+using System.IO;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using VictusControlCenter.Contracts;
 
 namespace VictusControlCenter.App.Services;
 
 /// <summary>
-/// Named-pipe client communicating with the elevated OMEN Control Center Windows service.
+/// Named-pipe client communicating with the elevated Victus Control Center Windows service.
 /// </summary>
 public sealed class IpcPipeClient
 {
     private const int ConnectTimeoutMs = 1500;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
     private volatile bool _isConnected;
 
     public bool IsConnected => _isConnected;
 
-    public async Task<HardwareCapabilitiesDto?> GetCapabilitiesAsync(CancellationToken ct = default)
-    {
-        var resp = await SendAsync(IpcConstants.CommandGetCapabilities, null, ct).ConfigureAwait(false);
-        if (resp is not { Success: true } || string.IsNullOrWhiteSpace(resp.PayloadJson))
-        {
-            return null;
-        }
+    public Task<HardwareCapabilitiesDto?> GetCapabilitiesAsync(CancellationToken ct = default)
+        => SendQueryAsync(IpcConstants.CommandGetCapabilities, null, IpcJsonContext.Default.HardwareCapabilitiesDto, ct);
 
-        return JsonSerializer.Deserialize<HardwareCapabilitiesDto>(resp.PayloadJson, JsonOptions);
-    }
+    public Task<ServiceStateDto?> GetStateAsync(CancellationToken ct = default)
+        => SendQueryAsync(IpcConstants.CommandGetState, null, IpcJsonContext.Default.ServiceStateDto, ct);
 
-    public async Task<ServiceStateDto?> GetStateAsync(CancellationToken ct = default)
-    {
-        var resp = await SendAsync(IpcConstants.CommandGetState, null, ct).ConfigureAwait(false);
-        if (resp is not { Success: true } || string.IsNullOrWhiteSpace(resp.PayloadJson))
-        {
-            return null;
-        }
-
-        return JsonSerializer.Deserialize<ServiceStateDto>(resp.PayloadJson, JsonOptions);
-    }
+    public Task<DashboardSnapshotDto?> GetDashboardSnapshotAsync(CancellationToken ct = default)
+        => SendQueryAsync(IpcConstants.CommandGetDashboardSnapshot, null, IpcJsonContext.Default.DashboardSnapshotDto, ct);
 
     public Task<(bool Success, string? Error)> SetPowerModeAsync(SetPowerModeRequest req, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetPowerMode, req, ct);
+        => SendCommandAsync(IpcConstants.CommandSetPowerMode, req, IpcJsonContext.Default.SetPowerModeRequest, ct);
+
+    public Task<(bool Success, string? Error)> SetDynamicPowerAsync(bool enabled, CancellationToken ct = default)
+        => SendBoolCommandAsync(IpcConstants.CommandSetDynamicPower, enabled, ct);
 
     public Task<(bool Success, string? Error)> SetIrSensorBypassAsync(bool enabled, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetIrSensorBypass, enabled, ct);
+        => SendBoolCommandAsync(IpcConstants.CommandSetIrSensorBypass, enabled, ct);
 
     public Task<(bool Success, string? Error)> SetThermalControlAsync(SetThermalControlRequest req, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetThermalControl, req, ct);
+        => SendCommandAsync(IpcConstants.CommandSetThermalControl, req, IpcJsonContext.Default.SetThermalControlRequest, ct);
+
+    public Task<(bool Success, string? Error)> StartFanPurgeAsync(int durationSeconds = 60, CancellationToken ct = default)
+        => SendCommandAsync(IpcConstants.CommandStartFanPurge, new StartFanPurgeRequest(durationSeconds), IpcJsonContext.Default.StartFanPurgeRequest, ct);
+
+    public Task<(bool Success, string? Error)> StopFanPurgeAsync(bool restorePreviousMode = true, CancellationToken ct = default)
+        => SendBoolCommandAsync(IpcConstants.CommandStopFanPurge, restorePreviousMode, ct);
+
+    public Task<(bool Success, string? Error)> SetUserSessionStateAsync(bool isFullscreenActive, bool isUserIdle, CancellationToken ct = default)
+        => SendCommandAsync(
+            IpcConstants.CommandSetUserSessionState,
+            new UserSessionStateRequest(isFullscreenActive, isUserIdle),
+            IpcJsonContext.Default.UserSessionStateRequest,
+            ct);
 
     public Task<(bool Success, string? Error)> SetGraphicsModeAsync(SetGraphicsModeRequest req, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetGraphicsMode, req, ct);
+        => SendCommandAsync(IpcConstants.CommandSetGraphicsMode, req, IpcJsonContext.Default.SetGraphicsModeRequest, ct);
+
+    public Task<GpuTuningStatusDto?> GetGpuTuningAsync(bool forceWake = false, CancellationToken ct = default)
+        => SendQueryAsync(IpcConstants.CommandGetGpuTuning, forceWake ? "true" : "false", IpcJsonContext.Default.GpuTuningStatusDto, ct);
+
+    public Task<(bool Success, string? Error, GpuTuningStatusDto? Status)> SetGpuTuningAsync(SetGpuTuningRequest req, CancellationToken ct = default)
+        => SendCommandWithResultAsync(
+            IpcConstants.CommandSetGpuTuning,
+            req,
+            IpcJsonContext.Default.SetGpuTuningRequest,
+            IpcJsonContext.Default.GpuTuningStatusDto,
+            ct);
+
+    public Task<List<DgpuProcessDto>?> GetDgpuProcessesAsync(CancellationToken ct = default)
+        => SendQueryAsync(IpcConstants.CommandGetDgpuProcesses, null, IpcJsonContext.Default.ListDgpuProcessDto, ct);
+
+    public Task<List<BiosToggleItemDto>?> GetBiosTogglesAsync(bool forceRefresh = false, CancellationToken ct = default)
+        => SendQueryAsync(IpcConstants.CommandGetBiosToggles, forceRefresh ? "true" : "false", IpcJsonContext.Default.ListBiosToggleItemDto, ct);
+
+    public Task<(bool Success, string? Error, List<BiosToggleItemDto>? Items)> SetBiosToggleAsync(SetBiosToggleRequest req, CancellationToken ct = default)
+        => SendCommandWithResultAsync(
+            IpcConstants.CommandSetBiosToggle,
+            req,
+            IpcJsonContext.Default.SetBiosToggleRequest,
+            IpcJsonContext.Default.ListBiosToggleItemDto,
+            ct);
 
     public Task<(bool Success, string? Error)> SetFourZoneLightingAsync(SetFourZoneLightingRequest req, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetFourZoneLighting, req, ct);
+        => SendCommandAsync(IpcConstants.CommandSetFourZoneLighting, req, IpcJsonContext.Default.SetFourZoneLightingRequest, ct);
+
+    public Task<(bool Success, string? Error)> SetLightingIdlePauseAsync(bool paused, CancellationToken ct = default)
+        => SendBoolCommandAsync(IpcConstants.CommandSetLightingIdlePause, paused, ct);
 
     public Task<(bool Success, string? Error)> SetCpuPowerTuningAsync(SetCpuPowerTuningRequest req, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetCpuPowerTuning, req, ct);
+        => SendCommandAsync(IpcConstants.CommandSetCpuPowerTuning, req, IpcJsonContext.Default.SetCpuPowerTuningRequest, ct);
 
     public Task<(bool Success, string? Error)> ResetToDefaultAsync(string scope, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandResetToDefault, scope, ct);
+        => SendRawCommandAsync(IpcConstants.CommandResetToDefault, scope, ct);
 
-    public async Task<ChargeControlStatusDto?> GetChargeStatusAsync(CancellationToken ct = default)
-    {
-        var resp = await SendAsync(IpcConstants.CommandGetChargeStatus, null, ct).ConfigureAwait(false);
-        if (resp is not { Success: true } || string.IsNullOrWhiteSpace(resp.PayloadJson))
-        {
-            return null;
-        }
+    public Task<ChargeControlStatusDto?> GetChargeStatusAsync(CancellationToken ct = default)
+        => SendQueryAsync(IpcConstants.CommandGetChargeStatus, null, IpcJsonContext.Default.ChargeControlStatusDto, ct);
 
-        return JsonSerializer.Deserialize<ChargeControlStatusDto>(resp.PayloadJson, JsonOptions);
-    }
+    public Task<List<BatteryHealthHistoryEntryDto>?> GetBatteryHistoryAsync(CancellationToken ct = default)
+        => SendQueryAsync(IpcConstants.CommandGetBatteryHistory, null, IpcJsonContext.Default.ListBatteryHealthHistoryEntryDto, ct);
 
     public Task<(bool Success, string? Error)> SetChargeConfigAsync(ChargeControlConfigDto req, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetChargeConfig, req, ct);
+        => SendCommandAsync(IpcConstants.CommandSetChargeConfig, req, IpcJsonContext.Default.ChargeControlConfigDto, ct);
 
     public Task<(bool Success, string? Error)> SetChargeBypassAsync(ChargeBypassRequestDto req, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetChargeBypass, req, ct);
+        => SendCommandAsync(IpcConstants.CommandSetChargeBypass, req, IpcJsonContext.Default.ChargeBypassRequestDto, ct);
 
     public Task<(bool Success, string? Error)> SetChargeModeAsync(SetChargeModeRequestDto req, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetChargeMode, req, ct);
+        => SendCommandAsync(IpcConstants.CommandSetChargeMode, req, IpcJsonContext.Default.SetChargeModeRequestDto, ct);
 
     public Task<(bool Success, string? Error)> SetBatteryCalibrationAsync(BatteryCalibrationRequestDto req, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetBatteryCalibration, req, ct);
+        => SendCommandAsync(IpcConstants.CommandSetBatteryCalibration, req, IpcJsonContext.Default.BatteryCalibrationRequestDto, ct);
 
     public Task<(bool Success, string? Error)> SetAdaptiveBatteryOptimizerAsync(SetAdaptiveBatteryOptimizerRequestDto req, CancellationToken ct = default)
-        => SendCommandAsync(IpcConstants.CommandSetAdaptiveBatteryOptimizer, req, ct);
+        => SendCommandAsync(IpcConstants.CommandSetAdaptiveBatteryOptimizer, req, IpcJsonContext.Default.SetAdaptiveBatteryOptimizerRequestDto, ct);
 
-    public async Task<ChargeDiagnosticsReportDto?> RunChargeDiagnosticsAsync(CancellationToken ct = default)
-    {
-        var resp = await SendAsync(IpcConstants.CommandRunChargeDiagnostics, null, ct).ConfigureAwait(false);
-        if (resp is not { Success: true } || string.IsNullOrWhiteSpace(resp.PayloadJson))
-        {
-            return null;
-        }
-
-        return JsonSerializer.Deserialize<ChargeDiagnosticsReportDto>(resp.PayloadJson, JsonOptions);
-    }
+    public Task<ChargeDiagnosticsReportDto?> RunChargeDiagnosticsAsync(CancellationToken ct = default)
+        => SendQueryAsync(IpcConstants.CommandRunChargeDiagnostics, null, IpcJsonContext.Default.ChargeDiagnosticsReportDto, ct);
 
     public async Task<DebugCommandResponse> RunDebugCommandAsync(string commandLine, CancellationToken ct = default)
     {
-        string json = JsonSerializer.Serialize(new DebugCommandRequest(commandLine), JsonOptions);
+        string json = JsonSerializer.Serialize(new DebugCommandRequest(commandLine), IpcJsonContext.Default.DebugCommandRequest);
         var resp = await SendAsync(IpcConstants.CommandRunDebugCommand, json, ct).ConfigureAwait(false);
         if (resp is null)
         {
@@ -115,7 +130,7 @@ public sealed class IpcPipeClient
         {
             try
             {
-                var parsed = JsonSerializer.Deserialize<DebugCommandResponse>(resp.PayloadJson, JsonOptions);
+                var parsed = JsonSerializer.Deserialize(resp.PayloadJson, IpcJsonContext.Default.DebugCommandResponse);
                 if (parsed is not null)
                 {
                     return parsed;
@@ -131,27 +146,80 @@ public sealed class IpcPipeClient
     }
 
     public Task<(bool Success, string? Error)> InstallOmenLightingDriverAsync(CancellationToken ct = default)
-        => SendCommandAsync<object?>("InstallOmenLightingDriver", null, ct);
+        => SendRawCommandAsync(IpcConstants.CommandInstallOmenLightingDriver, null, ct);
 
     public Task<(bool Success, string? Error)> RebootSystemAsync(CancellationToken ct = default)
-        => SendCommandAsync<object?>("RebootSystem", null, ct);
+        => SendRawCommandAsync(IpcConstants.CommandRebootSystem, null, ct);
 
-    private async Task<(bool Success, string? Error)> SendCommandAsync<T>(string command, T payload, CancellationToken ct)
+    private async Task<TResult?> SendQueryAsync<TResult>(
+        string command,
+        string? payloadJson,
+        JsonTypeInfo<TResult> responseTypeInfo,
+        CancellationToken ct)
     {
-        string? json = payload is null
-            ? null
-            : payload is string s
-                ? s
-                : JsonSerializer.Serialize(payload, JsonOptions);
+        var resp = await SendAsync(command, payloadJson, ct).ConfigureAwait(false);
+        if (resp is not { Success: true } || string.IsNullOrWhiteSpace(resp.PayloadJson))
+        {
+            return default;
+        }
 
-        var resp = await SendAsync(command, json, ct).ConfigureAwait(false);
+        return JsonSerializer.Deserialize(resp.PayloadJson, responseTypeInfo);
+    }
+
+    private Task<(bool Success, string? Error)> SendCommandAsync<TPayload>(
+        string command,
+        TPayload payload,
+        JsonTypeInfo<TPayload> typeInfo,
+        CancellationToken ct)
+    {
+        string json = JsonSerializer.Serialize(payload, typeInfo);
+        return SendRawCommandAsync(command, json, ct);
+    }
+
+    private Task<(bool Success, string? Error)> SendBoolCommandAsync(string command, bool value, CancellationToken ct)
+        => SendRawCommandAsync(command, value ? "true" : "false", ct);
+
+    private async Task<(bool Success, string? Error)> SendRawCommandAsync(string command, string? payloadJson, CancellationToken ct)
+    {
+        var resp = await SendAsync(command, payloadJson, ct).ConfigureAwait(false);
         return resp is null
             ? (false, AppServiceLocator.Preferences.GetString("Error_ServiceUnreachable"))
             : (resp.Success, resp.Error);
     }
 
+    private async Task<(bool Success, string? Error, TResult? Result)> SendCommandWithResultAsync<TPayload, TResult>(
+        string command,
+        TPayload payload,
+        JsonTypeInfo<TPayload> requestTypeInfo,
+        JsonTypeInfo<TResult> responseTypeInfo,
+        CancellationToken ct)
+    {
+        string json = JsonSerializer.Serialize(payload, requestTypeInfo);
+        var resp = await SendAsync(command, json, ct).ConfigureAwait(false);
+        if (resp is null)
+        {
+            return (false, AppServiceLocator.Preferences.GetString("Error_ServiceUnreachable"), default);
+        }
+
+        TResult? result = default;
+        if (!string.IsNullOrWhiteSpace(resp.PayloadJson))
+        {
+            try
+            {
+                result = JsonSerializer.Deserialize(resp.PayloadJson, responseTypeInfo);
+            }
+            catch
+            {
+                result = default;
+            }
+        }
+
+        return (resp.Success, resp.Error, result);
+    }
+
     private async Task<IpcResponse?> SendAsync(string command, string? payloadJson, CancellationToken ct)
     {
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(4096);
         try
         {
             using var pipe = new NamedPipeClientStream(
@@ -163,16 +231,15 @@ public sealed class IpcPipeClient
             await pipe.ConnectAsync(ConnectTimeoutMs, ct).ConfigureAwait(false);
             pipe.ReadMode = PipeTransmissionMode.Message;
 
-            var reqJson = JsonSerializer.Serialize(new IpcRequest(command, payloadJson), JsonOptions);
+            string reqJson = JsonSerializer.Serialize(new IpcRequest(command, payloadJson), IpcJsonContext.Default.IpcRequest);
             byte[] reqBytes = Encoding.UTF8.GetBytes(reqJson);
             await pipe.WriteAsync(reqBytes, ct).ConfigureAwait(false);
             await pipe.FlushAsync(ct).ConfigureAwait(false);
 
             using var ms = new MemoryStream();
-            byte[] buffer = new byte[4096];
             do
             {
-                int read = await pipe.ReadAsync(buffer, ct).ConfigureAwait(false);
+                int read = await pipe.ReadAsync(buffer.AsMemory(), ct).ConfigureAwait(false);
                 if (read <= 0)
                 {
                     break;
@@ -182,14 +249,14 @@ public sealed class IpcPipeClient
             }
             while (!pipe.IsMessageComplete);
 
-            string respJson = Encoding.UTF8.GetString(ms.ToArray());
+            string respJson = Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length);
             if (string.IsNullOrWhiteSpace(respJson))
             {
                 _isConnected = false;
                 return null;
             }
 
-            var response = JsonSerializer.Deserialize<IpcResponse>(respJson, JsonOptions);
+            var response = JsonSerializer.Deserialize(respJson, IpcJsonContext.Default.IpcResponse);
             _isConnected = response is not null;
             return response;
         }
@@ -201,6 +268,10 @@ public sealed class IpcPipeClient
         {
             _isConnected = false;
             return null;
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
         }
     }
 }

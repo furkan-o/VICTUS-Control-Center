@@ -77,7 +77,8 @@ public sealed class DisplayRefreshRateService : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS lpSystemPowerStatus);
 
-    private Timer? _pollTimer;
+    private readonly object _ratesLock = new();
+    private List<int>? _cachedSupportedRates;
     private bool _started;
     private bool? _lastOnAc;
 
@@ -90,7 +91,37 @@ public sealed class DisplayRefreshRateService : IDisposable
 
         _started = true;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
-        _pollTimer = new Timer(_ => EvaluateAndApply(), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(3));
+        // Apply once after startup without continuous background timer polling;
+        // AC/DC transitions and display changes arrive via WM_POWERBROADCAST / WM_DISPLAYCHANGE.
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(500).ConfigureAwait(false);
+            if (_started)
+            {
+                EvaluateAndApply(force: true);
+            }
+        });
+    }
+
+    public void HandlePowerBroadcast()
+    {
+        if (_started)
+        {
+            EvaluateAndApply(force: false);
+        }
+    }
+
+    public void HandleDisplayChange()
+    {
+        lock (_ratesLock)
+        {
+            _cachedSupportedRates = null;
+        }
+
+        if (_started)
+        {
+            EvaluateAndApply(force: true);
+        }
     }
 
     public int GetCurrentRefreshRateHz()
@@ -103,6 +134,14 @@ public sealed class DisplayRefreshRateService : IDisposable
 
     public List<int> GetSupportedRefreshRates()
     {
+        lock (_ratesLock)
+        {
+            if (_cachedSupportedRates is not null)
+            {
+                return [.. _cachedSupportedRates];
+            }
+        }
+
         var rates = new SortedSet<int>();
         DEVMODEW current = CreateDevMode();
         if (!EnumDisplaySettingsW(null, EnumCurrentSettings, ref current))
@@ -124,7 +163,13 @@ public sealed class DisplayRefreshRateService : IDisposable
             mode = CreateDevMode();
         }
 
-        return [.. rates];
+        var result = rates.ToList();
+        lock (_ratesLock)
+        {
+            _cachedSupportedRates = result;
+        }
+
+        return [.. result];
     }
 
     public bool EvaluateAndApply(bool force = false)
@@ -180,7 +225,17 @@ public sealed class DisplayRefreshRateService : IDisposable
         return onAc ? supported[^1] : supported[0];
     }
 
-    private static bool TrySetRefreshRateHz(int targetHz)
+    public bool ApplyPresetRefreshRate(int targetHz)
+    {
+        if (targetHz > 0)
+        {
+            return TrySetRefreshRateHz(targetHz);
+        }
+
+        return EvaluateAndApply(force: true);
+    }
+
+    public static bool TrySetRefreshRateHz(int targetHz)
     {
         DEVMODEW dm = CreateDevMode();
         if (!EnumDisplaySettingsW(null, EnumCurrentSettings, ref dm))
@@ -221,7 +276,5 @@ public sealed class DisplayRefreshRateService : IDisposable
 
         _started = false;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
-        _pollTimer?.Dispose();
-        _pollTimer = null;
     }
 }

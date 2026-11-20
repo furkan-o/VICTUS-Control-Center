@@ -1,10 +1,9 @@
 ﻿using System.Runtime.InteropServices;
-using VictusControlCenter.Contracts;
 
 namespace VictusControlCenter.App.Services;
 
 /// <summary>
-/// Automatically turns off 4-zone keyboard backlighting after user inactivity and restores it on input.
+/// Pauses 4-zone / Dynamic Lighting keyboard backlighting after user inactivity and restores it on input.
 /// </summary>
 public sealed class KeyboardBacklightTimeoutService : IDisposable
 {
@@ -21,8 +20,6 @@ public sealed class KeyboardBacklightTimeoutService : IDisposable
 
     private CancellationTokenSource? _cts;
     private bool _timedOutOff;
-    private int _savedBrightness = 100;
-    private List<uint> _savedColors = [];
 
     public void Start()
     {
@@ -84,23 +81,9 @@ public sealed class KeyboardBacklightTimeoutService : IDisposable
                 return;
             }
 
-            ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync(ct);
-            if (state is null || !state.FourZoneEnabled)
-            {
-                return;
-            }
-
-            _savedBrightness = state.FourZoneBrightness;
-            _savedColors = [.. state.FourZoneColors];
-
-            var (ok, _) = await AppServiceLocator.PipeClient.SetFourZoneLightingAsync(new SetFourZoneLightingRequest
-            {
-                Enabled = false,
-                Brightness = _savedBrightness,
-                ZoneColors = _savedColors
-            }, ct);
-
-            if (ok)
+            AppServiceLocator.LightingService.SetIdlePaused(true);
+            var (ok, _) = await AppServiceLocator.PipeClient.SetLightingIdlePauseAsync(true, ct);
+            if (ok || AppServiceLocator.LightingService.HasActiveEffect)
             {
                 _timedOutOff = true;
             }
@@ -114,12 +97,8 @@ public sealed class KeyboardBacklightTimeoutService : IDisposable
     private async Task RestoreBacklightAsync(CancellationToken ct)
     {
         _timedOutOff = false;
-        await AppServiceLocator.PipeClient.SetFourZoneLightingAsync(new SetFourZoneLightingRequest
-        {
-            Enabled = true,
-            Brightness = _savedBrightness,
-            ZoneColors = _savedColors
-        }, ct);
+        AppServiceLocator.LightingService.SetIdlePaused(false);
+        await AppServiceLocator.PipeClient.SetLightingIdlePauseAsync(false, ct);
     }
 
     private static double GetIdleSeconds()

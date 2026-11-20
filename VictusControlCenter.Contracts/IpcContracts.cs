@@ -25,6 +25,19 @@ public static class IpcConstants
     public const string CommandRunChargeDiagnostics = "RunChargeDiagnostics";
     public const string CommandRunDebugCommand = "RunDebugCommand";
     public const string CommandSetCpuPowerTuning = "SetCpuPowerTuning";
+    public const string CommandGetDashboardSnapshot = "GetDashboardSnapshot";
+    public const string CommandStartFanPurge = "StartFanPurge";
+    public const string CommandStopFanPurge = "StopFanPurge";
+    public const string CommandSetUserSessionState = "SetUserSessionState";
+    public const string CommandGetGpuTuning = "GetGpuTuning";
+    public const string CommandSetGpuTuning = "SetGpuTuning";
+    public const string CommandGetDgpuProcesses = "GetDgpuProcesses";
+    public const string CommandGetBiosToggles = "GetBiosToggles";
+    public const string CommandSetBiosToggle = "SetBiosToggle";
+    public const string CommandGetBatteryHistory = "GetBatteryHistory";
+    public const string CommandSetLightingIdlePause = "SetLightingIdlePause";
+    public const string CommandInstallOmenLightingDriver = "InstallOmenLightingDriver";
+    public const string CommandRebootSystem = "RebootSystem";
 }
 
 public sealed record DebugCommandRequest(string CommandLine);
@@ -62,6 +75,9 @@ public sealed class HardwareCapabilitiesDto
     public bool SupportsFourZoneWmi { get; set; }
     public bool OmenLightingDriverInstalled { get; set; }
     public int LampArrayDeviceCount { get; set; }
+    public string MatchedProfileName { get; set; } = string.Empty;
+    public bool IsPowerAwareSupported { get; set; }
+    public bool IsMaxFanSupported { get; set; }
 }
 
 /// <summary>
@@ -93,11 +109,32 @@ public sealed class ServiceStateDto
     public double? AmbientTempC { get; set; }
     public string? CpuTempSource { get; set; }
     public List<CpuCoreTempDto> CpuCoreTemps { get; set; } = [];
+    public double? CpuPackagePowerW { get; set; }
+    public double? CpuCoreClockMaxMhz { get; set; }
+    public double? CpuCoreClockAvgMhz { get; set; }
+    public double? CpuDistanceToTjMaxC { get; set; }
+    public CpuThrottleFlags CpuThrottleFlags { get; set; }
+    public int FanPurgeRemainingSeconds { get; set; }
+    public int ZeroRpmTempC { get; set; }
+    public int FanHysteresisC { get; set; } = 2;
+    public double EwmaRampUp { get; set; } = 0.40;
+    public double EwmaRampDown { get; set; } = 0.30;
+    public List<StorageHealthDto> StorageHealth { get; set; } = [];
     public GpuMuxMode CurrentGpuMuxMode { get; set; } = GpuMuxMode.Unknown;
     public bool PendingRebootForMux { get; set; }
     public bool FourZoneEnabled { get; set; }
     public int FourZoneBrightness { get; set; } = 100;
     public List<uint> FourZoneColors { get; set; } = [];
+    public LightingEffectMode LightingEffect { get; set; } = LightingEffectMode.Static;
+    public int LightingEffectSpeed { get; set; } = 50;
+    public bool SeparateAcBatteryBrightness { get; set; }
+    public int AcBrightness { get; set; } = 100;
+    public int BatteryBrightness { get; set; } = 50;
+    public bool AutoOffLightingOnLowBattery { get; set; }
+    public int LowBatteryLightingThresholdPercent { get; set; } = 20;
+    public int GpuCoreOffsetMhz { get; set; }
+    public int GpuMemOffsetMhz { get; set; }
+    public int? GpuPowerLimitWatts { get; set; }
     public CpuBoostMode CpuBoostMode { get; set; } = CpuBoostMode.SystemDefault;
     public int MaxCpuStateOnBatteryPercent { get; set; } = 100;
     public bool CustomPowerLimitsEnabled { get; set; }
@@ -147,6 +184,10 @@ public sealed class SetThermalControlRequest
     public FanReferenceTemp ReferenceTemp { get; set; } = FanReferenceTemp.Cpu;
     public bool? BypassIrSensor { get; set; }
     public FanCurveTableDto? CustomFanCurve { get; set; }
+    public int? ZeroRpmTempC { get; set; }
+    public int? FanHysteresisC { get; set; }
+    public double? EwmaRampUp { get; set; }
+    public double? EwmaRampDown { get; set; }
 }
 
 /// <summary>
@@ -165,6 +206,13 @@ public sealed class SetFourZoneLightingRequest
     public bool Enabled { get; set; } = true;
     public int Brightness { get; set; } = 100;
     public List<uint> ZoneColors { get; set; } = [];
+    public LightingEffectMode? EffectMode { get; set; }
+    public int? EffectSpeed { get; set; }
+    public bool? SeparateAcBatteryBrightness { get; set; }
+    public int? AcBrightness { get; set; }
+    public int? BatteryBrightness { get; set; }
+    public bool? AutoOffOnLowBattery { get; set; }
+    public int? LowBatteryThresholdPercent { get; set; }
 }
 
 /// <summary>
@@ -291,6 +339,8 @@ public sealed class ChargeControlStatusDto
     public string? LastError { get; set; }
     public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
     public BatteryCalibrationStatusDto Calibration { get; set; } = new();
+    public int? EstimatedMinutesToLimit { get; set; }
+    public int? EstimatedMinutesRemaining { get; set; }
 }
 
 /// <summary>
@@ -317,4 +367,125 @@ public sealed class ChargeDiagnosticsReportDto
     public List<string> AboRawEntries { get; set; } = [];
     public List<ChargeDiagnosticItemDto> Items { get; set; } = [];
     public DateTime TimestampUtc { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Batched dashboard snapshot combining ServiceStateDto and ChargeControlStatusDto in a single IPC call.
+/// </summary>
+public sealed record DashboardSnapshotDto(ServiceStateDto State, ChargeControlStatusDto Charge);
+
+/// <summary>
+/// NVMe / SATA storage health and temperature telemetry via PawnIO / LibreHardwareMonitor.
+/// </summary>
+public sealed record StorageHealthDto(string Name, double? TempC, double? HealthPercent, double? DataWrittenTb);
+
+/// <summary>
+/// Request payload to start a service-managed timed Max-Fan Cooldown Purge.
+/// </summary>
+public sealed record StartFanPurgeRequest(int DurationSeconds = 60);
+
+/// <summary>
+/// User-session fullscreen/idle state forwarded from the WinUI app to the Session 0 service.
+/// </summary>
+public sealed record UserSessionStateRequest(bool IsFullscreenActive, bool IsUserIdle);
+
+/// <summary>
+/// NVIDIA dGPU tuning capability, live state, P-State, throttle status, and VF offsets.
+/// </summary>
+public sealed class GpuTuningStatusDto
+{
+    public bool Supported { get; set; }
+    public bool IsAwake { get; set; }
+    public string GpuName { get; set; } = string.Empty;
+    public string PState { get; set; } = "Unknown";
+    public string ThrottleReasonText { get; set; } = "None";
+    public int CoreOffsetMhz { get; set; }
+    public int MinCoreOffsetMhz { get; set; } = -200;
+    public int MaxCoreOffsetMhz { get; set; } = 200;
+    public int MemOffsetMhz { get; set; }
+    public int MinMemOffsetMhz { get; set; } = -400;
+    public int MaxMemOffsetMhz { get; set; } = 400;
+    public int? PowerLimitWatts { get; set; }
+    public int? DefaultPowerLimitWatts { get; set; }
+    public int? MinPowerLimitWatts { get; set; }
+    public int? MaxPowerLimitWatts { get; set; }
+    public bool CanSetClockOffsets { get; set; }
+    public bool CanSetPowerLimit { get; set; }
+    public string? LastError { get; set; }
+}
+
+/// <summary>
+/// Request payload to adjust or reset NVIDIA dGPU clock offsets and power limit.
+/// </summary>
+public sealed class SetGpuTuningRequest
+{
+    public int? CoreOffsetMhz { get; set; }
+    public int? MemOffsetMhz { get; set; }
+    public int? PowerLimitWatts { get; set; }
+    public bool ResetToDefault { get; set; }
+}
+
+/// <summary>
+/// Running process actively using the NVIDIA dGPU.
+/// </summary>
+public sealed record DgpuProcessDto(int Pid, string Name, double VramMb, bool IsCompute);
+
+/// <summary>
+/// Discovered HP InstrumentedBIOS hardware setting toggle (Fn Lock, Fan Always On, USB Charging).
+/// </summary>
+public sealed class BiosToggleItemDto
+{
+    public string Key { get; set; } = string.Empty;
+    public string BiosName { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public bool Supported { get; set; }
+    public bool IsReadOnly { get; set; }
+    public bool Enabled { get; set; }
+    public string RawValue { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Request payload to update an HP BIOS hardware toggle via root\hp\InstrumentedBIOS.
+/// </summary>
+public sealed record SetBiosToggleRequest(string Key, bool Enabled);
+
+/// <summary>
+/// Daily persisted battery wear and cycle count point for long-term health trend charting.
+/// </summary>
+public sealed class BatteryHealthHistoryEntryDto
+{
+    public DateTime DateUtc { get; set; }
+    public uint FullChargeCapacityMwh { get; set; }
+    public uint DesignCapacityMwh { get; set; }
+    public double HealthPercent { get; set; }
+    public ulong? CycleCount { get; set; }
+}
+
+/// <summary>
+/// Complete saved performance, thermal curve, CPU tuning, GPU offset, refresh rate, and lighting preset.
+/// </summary>
+public sealed class UserProfilePresetDto
+{
+    public string Name { get; set; } = string.Empty;
+    public bool IsBuiltIn { get; set; }
+    public OmenPowerMode PowerMode { get; set; } = OmenPowerMode.Balanced;
+    public OmenThermalMode ThermalMode { get; set; } = OmenThermalMode.Auto;
+    public int ManualFanPercent { get; set; } = 50;
+    public bool DynamicFanCurveEnabled { get; set; }
+    public FanReferenceTemp ReferenceTemp { get; set; } = FanReferenceTemp.Cpu;
+    public FanCurveTableDto? CustomFanCurve { get; set; }
+    public int ZeroRpmTempC { get; set; }
+    public int FanHysteresisC { get; set; } = 2;
+    public double EwmaRampUp { get; set; } = 0.40;
+    public double EwmaRampDown { get; set; } = 0.30;
+    public bool CustomPowerLimitsEnabled { get; set; }
+    public int Pl1Watts { get; set; } = 55;
+    public int Pl2Watts { get; set; } = 90;
+    public int TccOffsetC { get; set; }
+    public CpuBoostMode CpuBoostMode { get; set; } = CpuBoostMode.SystemDefault;
+    public int GpuCoreOffsetMhz { get; set; }
+    public int GpuMemOffsetMhz { get; set; }
+    public int RefreshRateHz { get; set; }
+    public LightingEffectMode LightingEffect { get; set; } = LightingEffectMode.Static;
+    public List<uint> FourZoneColors { get; set; } = [];
 }

@@ -72,12 +72,20 @@ public sealed class CpuTempFallbackReader : IDisposable
     private Computer? _lhmComputer;
     private bool _lhmInitFailed;
     private DateTime _lastLhmRetryUtc = DateTime.MinValue;
+    private bool? _pawnIoAvailable;
+    private DateTime _lastPawnIoCheckUtc = DateTime.MinValue;
+    private DateTime _lastStoragePollUtc = DateTime.MinValue;
 
     public string ActiveSource { get; private set; } = "None";
     public List<CpuCoreTempDto> LatestCpuCoreTemps { get; private set; } = [];
     public double? LatestIgpuTempC { get; private set; }
     public double? LatestIgpuLoadPercent { get; private set; }
     public double? LatestDgpuLoadPercent { get; private set; }
+    public double? LatestCpuPackagePowerW { get; private set; }
+    public double? LatestCpuClockMaxMhz { get; private set; }
+    public double? LatestCpuClockAvgMhz { get; private set; }
+    public double? LatestDistanceToTjMaxC { get; private set; }
+    public List<StorageHealthDto> LatestStorageHealth { get; private set; } = [];
 
     public CpuTempFallbackReader(BiosWmiClient bios)
     {
@@ -102,6 +110,11 @@ public sealed class CpuTempFallbackReader : IDisposable
             {
                 LatestDgpuLoadPercent = lhmDgpuLoad;
             }
+            else if (!GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+            {
+                LatestDgpuLoadPercent = 0;
+            }
+
             if (IsPlausibleCelsius(lhmTemp))
             {
                 ActiveSource = "PawnIO (Intel/AMD MSR)";
@@ -265,7 +278,25 @@ public sealed class CpuTempFallbackReader : IDisposable
         return sb.ToString().TrimEnd();
     }
 
-    private static bool IsPawnIoAvailable()
+    private bool IsPawnIoAvailable()
+    {
+        if (_pawnIoAvailable == true)
+        {
+            return true;
+        }
+
+        if (_pawnIoAvailable == false && (DateTime.UtcNow - _lastPawnIoCheckUtc).TotalSeconds < 30)
+        {
+            return false;
+        }
+
+        _lastPawnIoCheckUtc = DateTime.UtcNow;
+        bool available = ProbePawnIoOnce();
+        _pawnIoAvailable = available;
+        return available;
+    }
+
+    private static bool ProbePawnIoOnce()
     {
         try
         {
@@ -327,7 +358,7 @@ public sealed class CpuTempFallbackReader : IDisposable
                     IsMotherboardEnabled = false,
                     IsControllerEnabled = false,
                     IsNetworkEnabled = false,
-                    IsStorageEnabled = false
+                    IsStorageEnabled = true
                 };
                 _lhmComputer.Open();
             }
@@ -335,6 +366,20 @@ public sealed class CpuTempFallbackReader : IDisposable
             double? packageTemp = null;
             double? coreMaxTemp = null;
             double? maxCoreTemp = null;
+            double? packagePower = null;
+            double? minDistToTjMax = null;
+            double clockSum = 0;
+            int clockCount = 0;
+            double? clockMax = null;
+
+            bool pollNvidia = GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake();
+            DateTime now = DateTime.UtcNow;
+            bool pollStorage = (now - _lastStoragePollUtc).TotalSeconds >= 30;
+            List<StorageHealthDto>? storageList = pollStorage ? [] : null;
+            if (pollStorage)
+            {
+                _lastStoragePollUtc = now;
+            }
 
             foreach (IHardware hw in _lhmComputer.Hardware)
             {
@@ -343,20 +388,53 @@ public sealed class CpuTempFallbackReader : IDisposable
                     hw.Update();
                     foreach (ISensor sensor in hw.Sensors)
                     {
-                        if (sensor.SensorType != SensorType.Temperature || sensor.Value is not float fVal)
-                        {
-                            continue;
-                        }
-
-                        double val = Math.Round(fVal, 1);
-                        if (!IsPlausibleCelsius(val))
+                        if (sensor.Value is not float fVal || float.IsNaN(fVal))
                         {
                             continue;
                         }
 
                         string name = sensor.Name ?? string.Empty;
-                        if (name.Contains("TjMax", StringComparison.OrdinalIgnoreCase) ||
-                            name.Contains("Distance", StringComparison.OrdinalIgnoreCase) ||
+                        if (sensor.SensorType == SensorType.Power)
+                        {
+                            if (name.Contains("Package", StringComparison.OrdinalIgnoreCase) && fVal is >= 0 and < 500)
+                            {
+                                packagePower = Math.Round(fVal, 1);
+                            }
+                            continue;
+                        }
+
+                        if (sensor.SensorType == SensorType.Clock)
+                        {
+                            if (!name.Contains("Bus", StringComparison.OrdinalIgnoreCase) && fVal is > 100 and < 10000)
+                            {
+                                double mhz = Math.Round(fVal, 0);
+                                clockSum += mhz;
+                                clockCount++;
+                                if (!clockMax.HasValue || mhz > clockMax.Value)
+                                {
+                                    clockMax = mhz;
+                                }
+                            }
+                            continue;
+                        }
+
+                        if (sensor.SensorType != SensorType.Temperature)
+                        {
+                            continue;
+                        }
+
+                        double val = Math.Round(fVal, 1);
+                        if (name.Contains("Distance", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (val is >= -10 and <= 115 && (!minDistToTjMax.HasValue || val < minDistToTjMax.Value))
+                            {
+                                minDistToTjMax = val;
+                            }
+                            continue;
+                        }
+
+                        if (!IsPlausibleCelsius(val) ||
+                            name.Contains("TjMax", StringComparison.OrdinalIgnoreCase) ||
                             name.Contains("Average", StringComparison.OrdinalIgnoreCase))
                         {
                             continue;
@@ -389,9 +467,17 @@ public sealed class CpuTempFallbackReader : IDisposable
                 }
                 else if (hw.HardwareType is HardwareType.GpuIntel or HardwareType.GpuAmd or HardwareType.GpuNvidia)
                 {
+                    string hwName = hw.Name ?? string.Empty;
                     bool isDiscrete = hw.HardwareType == HardwareType.GpuNvidia ||
-                                      hw.Name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
-                                      hw.Name.Contains("RX ", StringComparison.OrdinalIgnoreCase);
+                                      hwName.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
+                                      hwName.Contains("RX ", StringComparison.OrdinalIgnoreCase);
+
+                    // Skip polling sleeping NVIDIA GPU to avoid waking it from D3cold on Optimus laptops.
+                    if (hw.HardwareType == HardwareType.GpuNvidia && !pollNvidia)
+                    {
+                        dgpuLoadPercent = 0;
+                        continue;
+                    }
 
                     hw.Update();
                     foreach (ISensor sensor in hw.Sensors)
@@ -436,6 +522,69 @@ public sealed class CpuTempFallbackReader : IDisposable
                         }
                     }
                 }
+                else if (hw.HardwareType == HardwareType.Storage && storageList is not null)
+                {
+                    try
+                    {
+                        hw.Update();
+                        double? driveTemp = null;
+                        double? healthPct = null;
+                        double? writtenTb = null;
+
+                        foreach (ISensor sensor in hw.Sensors)
+                        {
+                            if (sensor.Value is not float sVal || float.IsNaN(sVal))
+                            {
+                                continue;
+                            }
+
+                            string sName = sensor.Name ?? string.Empty;
+                            if (sensor.SensorType == SensorType.Temperature && sVal is >= 5 and <= 110)
+                            {
+                                driveTemp ??= Math.Round(sVal, 1);
+                            }
+                            else if (sensor.SensorType == SensorType.Level)
+                            {
+                                if (sName.Contains("Remaining Life", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    healthPct = Math.Round(Math.Clamp(sVal, 0, 100), 0);
+                                }
+                                else if (sName.Contains("Percentage Used", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    healthPct ??= Math.Round(Math.Clamp(100.0 - sVal, 0, 100), 0);
+                                }
+                                else if (sName.Contains("Available Spare", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    healthPct ??= Math.Round(Math.Clamp(sVal, 0, 100), 0);
+                                }
+                            }
+                            else if (sensor.SensorType == SensorType.Data &&
+                                     sName.Contains("Data Written", StringComparison.OrdinalIgnoreCase) &&
+                                     sVal >= 0)
+                            {
+                                writtenTb = Math.Round(sVal / 1000.0, 2);
+                            }
+                        }
+
+                        if (driveTemp.HasValue || healthPct.HasValue || writtenTb.HasValue)
+                        {
+                            storageList.Add(new StorageHealthDto(hw.Name ?? "NVMe Drive", driveTemp, healthPct, writtenTb));
+                        }
+                    }
+                    catch
+                    {
+                        // Ignore individual storage SMART errors.
+                    }
+                }
+            }
+
+            LatestCpuPackagePowerW = packagePower;
+            LatestDistanceToTjMaxC = minDistToTjMax;
+            LatestCpuClockMaxMhz = clockMax;
+            LatestCpuClockAvgMhz = clockCount > 0 ? Math.Round(clockSum / clockCount, 0) : null;
+            if (storageList is not null)
+            {
+                LatestStorageHealth = storageList;
             }
 
             double? resolvedCpuTemp = packageTemp ?? coreMaxTemp ?? maxCoreTemp;
@@ -445,6 +594,7 @@ public sealed class CpuTempFallbackReader : IDisposable
         catch
         {
             _lhmInitFailed = true;
+            _pawnIoAvailable = null;
             _lastLhmRetryUtc = DateTime.UtcNow;
             try { _lhmComputer?.Close(); } catch { }
             _lhmComputer = null;

@@ -131,3 +131,27 @@ public enum CpuBoostMode
     EfficientEnabled = 3,
     EfficientAggressive = 4
 }
+
+/// <summary>
+/// Dynamic/reactive 4-zone and LampArray keyboard lighting effect modes.
+/// </summary>
+public enum LightingEffectMode
+{
+    Static = 0,
+    TemperatureReactive = 1,
+    BatteryLevel = 2,
+    Breathing = 3,
+    ColorCycle = 4
+}
+
+/// <summary>
+/// Active CPU throttling condition flags detected from hardware sensors and TCC settings.
+/// </summary>
+[Flags]
+public enum CpuThrottleFlags
+{
+    None = 0,
+    Thermal = 1,
+    PowerLimit = 2,
+    TccCeiling = 4
+}

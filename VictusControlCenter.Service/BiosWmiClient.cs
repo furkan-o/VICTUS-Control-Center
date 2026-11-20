@@ -47,9 +47,31 @@ public sealed class BiosWmiClient
         "8607", "8746", "8747", "8748", "8749", "874A"
     };
 
+    private readonly record struct WmiTraceEntry(
+        DateTime Timestamp,
+        string MethodName,
+        uint Command,
+        uint CommandType,
+        int InputLen,
+        byte[] InputPreviewBytes,
+        bool Success,
+        int ReturnCode,
+        int OutputLen,
+        byte[] OutputPreviewBytes,
+        string? Error)
+    {
+        public string FormatLine()
+        {
+            string inHex = FormatHexPreview(InputPreviewBytes, InputLen);
+            string outHex = FormatHexPreview(OutputPreviewBytes, OutputLen);
+            return $"{Timestamp:HH:mm:ss.fff} {MethodName} 0x{Command:X}/0x{CommandType:X2} in({InputLen})=[{inHex}] => ok={Success} rc={ReturnCode} out({OutputLen})=[{outHex}]"
+                + (string.IsNullOrEmpty(Error) ? string.Empty : $" err={Error}");
+        }
+    }
+
     private readonly object _wmiLock = new();
-    private readonly Queue<string> _recentTraces = new();
-    private readonly Queue<string> _writeTraces = new();
+    private readonly Queue<WmiTraceEntry> _recentTraces = new();
+    private readonly Queue<WmiTraceEntry> _writeTraces = new();
     private ManagementScope? _cachedScope;
     private ManagementObject? _cachedInstance;
     private ManagementClass? _cachedInClass;
@@ -69,7 +91,10 @@ public sealed class BiosWmiClient
             }
             else
             {
-                lines.AddRange(_writeTraces);
+                foreach (WmiTraceEntry entry in _writeTraces)
+                {
+                    lines.Add(entry.FormatLine());
+                }
             }
 
             lines.Add("=== RECENT WMI CALLS ===");
@@ -79,7 +104,10 @@ public sealed class BiosWmiClient
             }
             else
             {
-                lines.AddRange(_recentTraces);
+                foreach (WmiTraceEntry entry in _recentTraces)
+                {
+                    lines.Add(entry.FormatLine());
+                }
             }
 
             return lines;
@@ -251,12 +279,25 @@ public sealed class BiosWmiClient
         byte[] output,
         string? error)
     {
-        string inHex = FormatHexPreview(input, 12);
-        string outHex = FormatHexPreview(output, 16);
-        string line = $"{DateTime.Now:HH:mm:ss.fff} {methodName} 0x{command:X}/0x{commandType:X2} in({input.Length})=[{inHex}] => ok={success} rc={returnCode} out({output.Length})=[{outHex}]"
-            + (string.IsNullOrEmpty(error) ? string.Empty : $" err={error}");
+        int inCopyLen = Math.Min(input.Length, 12);
+        byte[] inPreview = inCopyLen > 0 ? input.AsSpan(0, inCopyLen).ToArray() : [];
+        int outCopyLen = Math.Min(output.Length, 16);
+        byte[] outPreview = outCopyLen > 0 ? output.AsSpan(0, outCopyLen).ToArray() : [];
 
-        _recentTraces.Enqueue(line);
+        var entry = new WmiTraceEntry(
+            DateTime.Now,
+            methodName,
+            command,
+            commandType,
+            input.Length,
+            inPreview,
+            success,
+            returnCode,
+            output.Length,
+            outPreview,
+            error);
+
+        _recentTraces.Enqueue(entry);
         while (_recentTraces.Count > 100)
         {
             _recentTraces.Dequeue();
@@ -271,7 +312,7 @@ public sealed class BiosWmiClient
 
         if (isWriteOrMutation)
         {
-            _writeTraces.Enqueue(line);
+            _writeTraces.Enqueue(entry);
             while (_writeTraces.Count > 60)
             {
                 _writeTraces.Dequeue();
@@ -279,16 +320,15 @@ public sealed class BiosWmiClient
         }
     }
 
-    private static string FormatHexPreview(byte[] data, int maxBytes)
+    private static string FormatHexPreview(byte[] previewBytes, int totalLength)
     {
-        if (data.Length == 0)
+        if (previewBytes.Length == 0)
         {
             return string.Empty;
         }
 
-        int count = Math.Min(data.Length, maxBytes);
-        string hex = BitConverter.ToString(data, 0, count).Replace("-", " ");
-        return data.Length > maxBytes ? $"{hex} ..." : hex;
+        string hex = BitConverter.ToString(previewBytes).Replace("-", " ");
+        return totalLength > previewBytes.Length ? $"{hex} ..." : hex;
     }
 
     private DateTime _lastWatchdogPingUtc = DateTime.MinValue;

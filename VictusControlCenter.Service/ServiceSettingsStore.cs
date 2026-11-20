@@ -30,6 +30,20 @@ public sealed class PersistedServiceSettings
     public int Pl1Watts { get; set; } = 55;
     public int Pl2Watts { get; set; } = 90;
     public int TccOffsetC { get; set; }
+    public int ZeroRpmTempC { get; set; }
+    public int FanHysteresisC { get; set; } = 2;
+    public double EwmaRampUp { get; set; } = 0.40;
+    public double EwmaRampDown { get; set; } = 0.30;
+    public LightingEffectMode LightingEffect { get; set; } = LightingEffectMode.Static;
+    public int LightingEffectSpeed { get; set; } = 50;
+    public bool SeparateAcBatteryBrightness { get; set; }
+    public int AcBrightness { get; set; } = 100;
+    public int BatteryBrightness { get; set; } = 50;
+    public bool AutoOffLightingOnLowBattery { get; set; }
+    public int LowBatteryLightingThresholdPercent { get; set; } = 20;
+    public int GpuCoreOffsetMhz { get; set; }
+    public int GpuMemOffsetMhz { get; set; }
+    public int? GpuPowerLimitWatts { get; set; }
     public GpuMuxMode? PendingMuxTarget { get; set; }
     public DateTime? PendingMuxChangedBootUtc { get; set; }
     public ChargeControlConfigDto? ChargeConfig { get; set; }

@@ -24,4 +24,6 @@ public static class AppServiceLocator
     public static AlertMonitorService AlertMonitor { get; } = new();
 
     public static WinKeyLockService WinKeyLock { get; } = new();
+
+    public static TelemetryHubService TelemetryHub { get; } = new();
 }

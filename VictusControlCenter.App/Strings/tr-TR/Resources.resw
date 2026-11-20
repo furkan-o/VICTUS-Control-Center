@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -239,7 +239,7 @@
     <value>Fanlar</value>
   </data>
   <data name="Vitals_ClickConfigurePerf" xml:space="preserve">
-    <value>Performans Kontrolünü yapılandırmak için tıklayın</value>
+    <value>Performans Kontrolünü yapılandırmak için tıklayın →</value>
   </data>
   <data name="Vitals_ServiceChecking" xml:space="preserve">
     <value>Donanım servisi: kontrol ediliyor...</value>
@@ -248,10 +248,10 @@
     <value>Donanım servisi: bağlı</value>
   </data>
   <data name="Vitals_ServiceWarning" xml:space="preserve">
-    <value>WMI uyarısı:</value>
+    <value>Donanım uyarısı:</value>
   </data>
   <data name="Vitals_ServiceOffline" xml:space="preserve">
-    <value>Donanım servisi çevrimdışı (WMI/fan kontrolü için VictusControlCenterService servisini çalıştırın).</value>
+    <value>Donanım servisi çevrimdışı (fan ve güç kontrolü için VICTUS Kontrol Servisini başlatın).</value>
   </data>
   <data name="Vitals_PerfControlTitle" xml:space="preserve">
     <value>Performans Kontrolü</value>
@@ -371,13 +371,13 @@
     <value>Pil ömrüne, sessiz çalışmaya ve düşük güç tüketimine öncelik verir.</value>
   </data>
   <data name="Perf_BalancedDesc" xml:space="preserve">
-    <value>Termal payı (55W PL1 / 90°C) akustik konforla dengeler.</value>
+    <value>Sıcaklık dengesini (55W'a kadar / 90°C) sessiz çalışmayla dengeler.</value>
   </data>
   <data name="Perf_PerfDesc" xml:space="preserve">
-    <value>Oyunlar için maksimum CPU/GPU artışını (90W PL1 / 95°C'ye kadar) açar.</value>
+    <value>Oyunlar için maksimum CPU/GPU performansını (90W'a kadar / 95°C) açar.</value>
   </data>
   <data name="Perf_PerformanceDesc" xml:space="preserve">
-    <value>Oyunlar için maksimum CPU/GPU artışını (90W PL1 / 95°C'ye kadar) açar.</value>
+    <value>Oyunlar için maksimum CPU/GPU performansını (90W'a kadar / 95°C) açar.</value>
   </data>
   <data name="Perf_ThermalControl" xml:space="preserve">
     <value>Termal Kontrol</value>
@@ -400,6 +400,15 @@
   <data name="Perf_SystemFanRpm" xml:space="preserve">
     <value>Sistem fanı (RPM)</value>
   </data>
+  <data name="Perf_IndependentFans" xml:space="preserve">
+    <value>Fan 1 / Fan 2 ayrı kontrol</value>
+  </data>
+  <data name="Perf_Fan1CpuRpm" xml:space="preserve">
+    <value>Fan 1 — CPU (RPM)</value>
+  </data>
+  <data name="Perf_Fan2GpuRpm" xml:space="preserve">
+    <value>Fan 2 — GPU (RPM)</value>
+  </data>
   <data name="Perf_DynamicFanCurve" xml:space="preserve">
     <value>Dinamik fan eğrisi</value>
   </data>
@@ -407,7 +416,7 @@
     <value>Referans Sıcaklık</value>
   </data>
   <data name="Perf_CurveHint" xml:space="preserve">
-    <value>Sıcaklıklara göre fan hızını (krpm) özelleştirmek için eğrideki noktaları tıklayın veya sürükleyin.</value>
+    <value>Sıcaklıklara göre fan hızını özelleştirmek için eğrideki noktaları tıklayın veya sürükleyin.</value>
   </data>
   <data name="Perf_ResetDefault" xml:space="preserve">
     <value>Varsayılana sıfırla</value>
@@ -435,6 +444,111 @@
   </data>
   <data name="Perf_FooterCpuUtil" xml:space="preserve">
     <value>CPU Kullanımı:</value>
+  </data>
+  <data name="Perf_PowerTuningTitle" xml:space="preserve">
+    <value>CPU VE EKRAN GÜÇ AYARLARI</value>
+  </data>
+  <data name="Perf_CpuBoostMode" xml:space="preserve">
+    <value>CPU Boost Modu</value>
+  </data>
+  <data name="Perf_BoostDefault" xml:space="preserve">
+    <value>Sistem Varsayılanı</value>
+  </data>
+  <data name="Perf_BoostDisabled" xml:space="preserve">
+    <value>Kapalı</value>
+  </data>
+  <data name="Perf_BoostEnabled" xml:space="preserve">
+    <value>Etkin</value>
+  </data>
+  <data name="Perf_BoostEfficient" xml:space="preserve">
+    <value>Verimli Etkin</value>
+  </data>
+  <data name="Perf_BoostAggressive" xml:space="preserve">
+    <value>Agresif</value>
+  </data>
+  <data name="Perf_BoostEffAggressive" xml:space="preserve">
+    <value>Verimli Agresif</value>
+  </data>
+  <data name="Perf_MaxCpuBattery" xml:space="preserve">
+    <value>Pilde Maksimum CPU Durumu</value>
+  </data>
+  <data name="Thermal_Quiet" xml:space="preserve">
+    <value>Sessiz</value>
+  </data>
+  <data name="Thermal_Quiet_Upper" xml:space="preserve">
+    <value>SESSİZ</value>
+  </data>
+  <data name="Perf_CustomPowerLimits" xml:space="preserve">
+    <value>Özel CPU Güç Limitleri (PL1 / PL2)</value>
+  </data>
+  <data name="Perf_Pl1Label" xml:space="preserve">
+    <value>PL1 (Sürekli Güç)</value>
+  </data>
+  <data name="Perf_Pl2Label" xml:space="preserve">
+    <value>PL2 (Kısa Süreli Boost)</value>
+  </data>
+  <data name="Perf_TccOffsetLabel" xml:space="preserve">
+    <value>TCC Ofseti (Maks. Sıcaklık)</value>
+  </data>
+  <data name="Perf_TccMaxTempFormat" xml:space="preserve">
+    <value>-{0}°C (Maks. {1})</value>
+  </data>
+  <data name="Perf_TccZeroFormat" xml:space="preserve">
+    <value>0°C (Maks. {0})</value>
+  </data>
+  <data name="Perf_EffectiveLimitsFormat" xml:space="preserve">
+    <value>Aktif: {0}W PL1 / {1}W PL2</value>
+  </data>
+  <data name="Perf_AutoRefreshRate" xml:space="preserve">
+    <value>Otomatik Yenileme Hızı (Priz / Pil)</value>
+  </data>
+  <data name="Perf_RefreshAcHeader" xml:space="preserve">
+    <value>Priz</value>
+  </data>
+  <data name="Perf_RefreshBatteryHeader" xml:space="preserve">
+    <value>Pil</value>
+  </data>
+  <data name="Perf_CurrentHzFormat" xml:space="preserve">
+    <value>Ekran: {0} Hz</value>
+  </data>
+  <data name="Perf_RefreshAutoMax" xml:space="preserve">
+    <value>Otomatik (Maks)</value>
+  </data>
+  <data name="Perf_RefreshAutoMin" xml:space="preserve">
+    <value>Otomatik (Min)</value>
+  </data>
+  <data name="Perf_WinKeyLock" xml:space="preserve">
+    <value>Windows Tuşu Kilidi (Oyun Modu)</value>
+  </data>
+  <data name="Perf_MaxFanCooldown" xml:space="preserve">
+    <value>60 sn Maks Fan Soğutma</value>
+  </data>
+  <data name="Perf_StopCooldownFormat" xml:space="preserve">
+    <value>Soğutmayı Durdur ({0} sn)</value>
+  </data>
+  <data name="Vitals_PowerBattery" xml:space="preserve">
+    <value>GÜÇ VE BATARYA</value>
+  </data>
+  <data name="Vitals_PowerSource" xml:space="preserve">
+    <value>GÜÇ KAYNAĞI</value>
+  </data>
+  <data name="Vitals_PowerRate" xml:space="preserve">
+    <value>GÜÇ AKIŞI</value>
+  </data>
+  <data name="Vitals_AcAdapter" xml:space="preserve">
+    <value>AC Adaptör</value>
+  </data>
+  <data name="Vitals_OnBattery" xml:space="preserve">
+    <value>Pil Gücünde</value>
+  </data>
+  <data name="Vitals_Charging" xml:space="preserve">
+    <value>Şarj Oluyor</value>
+  </data>
+  <data name="Vitals_Discharging" xml:space="preserve">
+    <value>Deşarj Oluyor</value>
+  </data>
+  <data name="Vitals_Idle" xml:space="preserve">
+    <value>Boşta</value>
   </data>
   <data name="Perf_LiveFans" xml:space="preserve">
     <value>Anlık fanlar:</value>
@@ -515,7 +629,7 @@
     <value>Donanım yetenekleri yükleniyor...</value>
   </data>
   <data name="Graphics_RebootNote" xml:space="preserve">
-    <value>Not: Victus modelinde MUX durumunu değiştirmek ekran denetleyicisini yeniden bağlamak için Windows'un yeniden başlatılmasını gerektirir.</value>
+    <value>Not: Victus 16-r0xxx modelinde MUX durumunu değiştirmek ekran denetleyicisini yeniden bağlamak için Windows'un yeniden başlatılmasını gerektirir.</value>
   </data>
   <data name="Graphics_NoAdapters" xml:space="preserve">
     <value>Donanım servisi tarafından GPU adı bildirilmedi.</value>
@@ -553,11 +667,20 @@
   <data name="Graphics_RestartPendingMsg" xml:space="preserve">
     <value>Seçilen MUX grafik modunu uygulamak için sistemin yeniden başlatılması gerekiyor.</value>
   </data>
+  <data name="Graphics_IrBypassLockedTitle" xml:space="preserve">
+    <value>Ayrık (Discrete) Grafik Zorunlu</value>
+  </data>
+  <data name="Graphics_IrBypassLockedMsg" xml:space="preserve">
+    <value>IR Sensör Bypass etkin olduğu için gömülü denetleyicideki Hybrid grafik geçiş hatalarını önlemek amacıyla grafik modu Ayrık (Discrete) olarak kilitlendi.</value>
+  </data>
+  <data name="Perf_IrBypassDiscreteRebootBody" xml:space="preserve">
+    <value>IR Sensör Bypass, gömülü denetleyicideki Hybrid grafik geçiş hatalarını önlemek için Ayrık (Discrete) grafik modunu zorunlu kılar. Değişikliğin geçerli olması için bilgisayarın yeniden başlatılması gerekiyor. Şimdi yeniden başlatılsın mı?</value>
+  </data>
   <data name="Lighting_Title" xml:space="preserve">
     <value>Klavye Aydınlatması</value>
   </data>
   <data name="Lighting_Subtitle" xml:space="preserve">
-    <value>OMENLighting VHF sürücüsü ile Windows Dinamik Aydınlatma'yı yerel olarak kullanın veya doğrudan BIOS WMI 4-Bölge kontrole geçin.</value>
+    <value>Aydınlatma sürücüsü ile Windows Dinamik Aydınlatma'yı yerel olarak kullanın veya 4 bölgeli klavyenizi doğrudan kontrol edin.</value>
   </data>
   <data name="Lighting_WdlStatusTitle" xml:space="preserve">
     <value>Windows Dinamik Aydınlatma</value>
@@ -569,13 +692,13 @@
     <value>Dinamik Aydınlatma Kapalı</value>
   </data>
   <data name="Lighting_DeviceCount" xml:space="preserve">
-    <value>Algılanan LampArray Cihazları</value>
+    <value>Algılanan Aydınlatma Cihazları</value>
   </data>
   <data name="Lighting_VhfDriver" xml:space="preserve">
-    <value>OMENLighting VHF Sürücüsü</value>
+    <value>Klavye Aydınlatma Sürücüsü</value>
   </data>
   <data name="Lighting_KeyboardLayout" xml:space="preserve">
-    <value>HID / Klavye Düzeni</value>
+    <value>Klavye Düzeni</value>
   </data>
   <data name="Lighting_Installed" xml:space="preserve">
     <value>Yüklü</value>
@@ -584,13 +707,13 @@
     <value>Yüklü Değil</value>
   </data>
   <data name="Lighting_LampsUnit" xml:space="preserve">
-    <value>lamba</value>
+    <value>bölge</value>
   </data>
   <data name="Lighting_NoLampArrayDetail" xml:space="preserve">
-    <value>Henüz etkin LampArray cihazı yok. 4 bölgeli klavyeniz listelenmiyorsa 'OMENLighting Sürücüsünü Kur / Etkinleştir' düğmesine tıklayın.</value>
+    <value>Henüz etkin Windows Dinamik Aydınlatma cihazı yok. 4 bölgeli klavyeniz listelenmiyorsa 'Aydınlatma Sürücüsünü Kur / Etkinleştir' düğmesine tıklayın.</value>
   </data>
   <data name="Lighting_InstallDriverBtn" xml:space="preserve">
-    <value>OMENLighting Sürücüsünü Kur / Etkinleştir</value>
+    <value>Aydınlatma Sürücüsünü Kur / Etkinleştir</value>
   </data>
   <data name="Lighting_OpenWinSettingsBtn" xml:space="preserve">
     <value>Windows Dinamik Aydınlatma Ayarlarını Aç</value>
@@ -599,13 +722,13 @@
     <value>Dinamik Aydınlatma Hızlı Renk</value>
   </data>
   <data name="Lighting_ApplyLampArrayBtn" xml:space="preserve">
-    <value>LampArray'e Renk Gönder</value>
+    <value>Windows Aydınlatmasına Uygula</value>
   </data>
   <data name="Lighting_FallbackTitle" xml:space="preserve">
-    <value>Doğrudan BIOS WMI 4-Bölge Yedek Kontrol</value>
+    <value>Doğrudan 4 Bölgeli Klavye Kontrolü</value>
   </data>
   <data name="Lighting_FallbackNote" xml:space="preserve">
-    <value>Windows Dinamik Aydınlatma kapalıyken kullanılır. Klavye bölgelerini yönetici servisi üzerinden doğrudan kontrol eder.</value>
+    <value>Windows Dinamik Aydınlatma kapalıyken kullanılır. Klavye bölgelerini arka plan servisi üzerinden doğrudan kontrol eder.</value>
   </data>
   <data name="Lighting_KeyboardEnable" xml:space="preserve">
     <value>Klavye Arka Işığı</value>
@@ -624,6 +747,30 @@
   </data>
   <data name="Lighting_Zone4" xml:space="preserve">
     <value>Bölge 4 (WASD / Sağ)</value>
+  </data>
+  <data name="Lighting_TimeoutTitle" xml:space="preserve">
+    <value>Klavye Aydınlatması Otomatik Zaman Aşımı</value>
+  </data>
+  <data name="Lighting_TimeoutDesc" xml:space="preserve">
+    <value>Hareketsizlik sonrası klavye ışığını otomatik kapatır, giriş yapıldığında geri açar.</value>
+  </data>
+  <data name="Lighting_TimeoutNever" xml:space="preserve">
+    <value>Hiçbir Zaman</value>
+  </data>
+  <data name="Lighting_Timeout15s" xml:space="preserve">
+    <value>15 saniye</value>
+  </data>
+  <data name="Lighting_Timeout30s" xml:space="preserve">
+    <value>30 saniye</value>
+  </data>
+  <data name="Lighting_Timeout60s" xml:space="preserve">
+    <value>60 saniye</value>
+  </data>
+  <data name="Lighting_Timeout120s" xml:space="preserve">
+    <value>2 dakika</value>
+  </data>
+  <data name="Lighting_Timeout300s" xml:space="preserve">
+    <value>5 dakika</value>
   </data>
   <data name="Lighting_ApplyWmiBtn" xml:space="preserve">
     <value>4-Bölge Aydınlatmayı Uygula</value>
@@ -647,22 +794,22 @@
     <value>Beyaz</value>
   </data>
   <data name="Lighting_DriverInstallSuccess" xml:space="preserve">
-    <value>OMENLighting VHF sürücüsü kuruldu ve LightingDevice yapılandırıldı.</value>
+    <value>Klavye aydınlatma sürücüsü kuruldu ve etkinleştirildi.</value>
   </data>
   <data name="Lighting_DriverInstallFail" xml:space="preserve">
-    <value>OMENLighting sürücüsü kurulamadı.</value>
+    <value>Klavye aydınlatma sürücüsü kurulamadı.</value>
   </data>
   <data name="Lighting_LampArraySuccess" xml:space="preserve">
-    <value>Renkler Windows Dinamik Aydınlatma üzerinden gönderildi.</value>
+    <value>Renkler Windows Dinamik Aydınlatma üzerinden uygulandı.</value>
   </data>
   <data name="Lighting_LampArrayFail" xml:space="preserve">
-    <value>LampArray güncellemesi başarısız oldu.</value>
+    <value>Windows Dinamik Aydınlatma güncellenemedi.</value>
   </data>
   <data name="Lighting_WmiSuccess" xml:space="preserve">
-    <value>4-Bölge BIOS WMI aydınlatması uygulandı.</value>
+    <value>4 bölgeli klavye aydınlatması uygulandı.</value>
   </data>
   <data name="Lighting_WmiFail" xml:space="preserve">
-    <value>4-Bölge BIOS WMI aydınlatması uygulanamadı.</value>
+    <value>4 bölgeli klavye aydınlatması uygulanamadı.</value>
   </data>
   <data name="Charge_Title" xml:space="preserve">
     <value>Şarj Kontrol</value>
@@ -743,7 +890,7 @@
     <value>Gelişmiş HP BIOS / Firmware Ayarları</value>
   </data>
   <data name="Charge_AdvDesc" xml:space="preserve">
-    <value>HP SBCC/GBCC komutlarının çalışma, uyku/kapanış ve servis durdurma davranışlarını ayarlayın.</value>
+    <value>Çalışırken, uyku/kapanış sırasında ve servis durdurulduğunda pil şarj davranışını yapılandırın.</value>
   </data>
   <data name="Charge_RunModeLabel" xml:space="preserve">
     <value>Çalışma Sınırlama Modu (Run Mode)</value>
@@ -887,13 +1034,13 @@
     <value>Windows Arka Plan Servisi ve Durumu</value>
   </data>
   <data name="Charge_SvcDesc" xml:space="preserve">
-    <value>HP BIOS WMI komutları VictusControlCenterService (LocalSystem) içinde çalışır. Servis durumunu ve eski servis çakışmalarını buradan yönetin.</value>
+    <value>Pil şarj kontrolü arka plan donanım servisi içinde çalışır. Servis durumunu ve eski servis çakışmalarını buradan yönetin.</value>
   </data>
   <data name="Charge_SvcCheckBtn" xml:space="preserve">
     <value>Durumu Kontrol Et</value>
   </data>
   <data name="Charge_SvcMainLabel" xml:space="preserve">
-    <value>OMEN SERVİSİ</value>
+    <value>VICTUS SERVİSİ</value>
   </data>
   <data name="Charge_SvcPipeLabel" xml:space="preserve">
     <value>IPC KANALI</value>
@@ -947,7 +1094,7 @@
     <value>Hata Ayıklama ve WMI Tanılama Terminali</value>
   </data>
   <data name="Charge_TermDesc" xml:space="preserve">
-    <value>Canlı BIOS GBCC, GBTI, HP_BIOSSetting, servis durumu ve test komutlarını çalıştırın.</value>
+    <value>Canlı BIOS GBCC (0x2B), GBTI (0x07), HP_BIOSSetting (ABO), servis durumu ve test komutlarını çalıştırın.</value>
   </data>
   <data name="Charge_TermCopyBtn" xml:space="preserve">
     <value>Günlüğü Kopyala</value>
@@ -1018,11 +1165,71 @@
   <data name="Settings_MinimizeToTrayDesc" xml:space="preserve">
     <value>Pencere kapatıldığında uygulamadan çıkmak yerine sistem tepsisine gizler.</value>
   </data>
+  <data name="Settings_StartOnStartup" xml:space="preserve">
+    <value>Windows başlangıcında başlat (sistem tepsisinde)</value>
+  </data>
+  <data name="Settings_StartOnStartupDesc" xml:space="preserve">
+    <value>Windows oturumu açıldığında VICTUS Control Center'ı otomatik olarak sistem tepsisinde simge durumunda başlatır.</value>
+  </data>
+  <data name="Settings_AlertsSection" xml:space="preserve">
+    <value>Termal ve Batarya Uyarıları</value>
+  </data>
+  <data name="Settings_AlertsDesc" xml:space="preserve">
+    <value>CPU, GPU veya batarya sıcaklığı eşiği aştığında ya da şarj seviyesi düştüğünde Windows bildirimi gösterir.</value>
+  </data>
+  <data name="Settings_HighCpuAlert" xml:space="preserve">
+    <value>Yüksek CPU Sıcaklığı Uyarısı</value>
+  </data>
+  <data name="Settings_HighGpuAlert" xml:space="preserve">
+    <value>Yüksek GPU Sıcaklığı Uyarısı</value>
+  </data>
+  <data name="Settings_HighBatteryTempAlert" xml:space="preserve">
+    <value>Yüksek Batarya Sıcaklığı Uyarısı</value>
+  </data>
+  <data name="Settings_LowBatteryAlert" xml:space="preserve">
+    <value>Düşük Batarya Uyarısı</value>
+  </data>
+  <data name="Settings_ThresholdC" xml:space="preserve">
+    <value>Eşik (°C)</value>
+  </data>
+  <data name="Settings_ThresholdPercent" xml:space="preserve">
+    <value>Eşik (%)</value>
+  </data>
+  <data name="Alert_HighCpuTitle" xml:space="preserve">
+    <value>Yüksek CPU Sıcaklığı</value>
+  </data>
+  <data name="Alert_HighCpuBody" xml:space="preserve">
+    <value>CPU sıcaklığı {0} seviyesine ulaştı.</value>
+  </data>
+  <data name="Alert_HighGpuTitle" xml:space="preserve">
+    <value>Yüksek GPU Sıcaklığı</value>
+  </data>
+  <data name="Alert_HighGpuBody" xml:space="preserve">
+    <value>GPU sıcaklığı {0} seviyesine ulaştı.</value>
+  </data>
+  <data name="Alert_HighBatteryTempTitle" xml:space="preserve">
+    <value>Yüksek Batarya Sıcaklığı</value>
+  </data>
+  <data name="Alert_HighBatteryTempBody" xml:space="preserve">
+    <value>Batarya sıcaklığı {0} seviyesine ulaştı.</value>
+  </data>
+  <data name="Alert_LowBatteryTitle" xml:space="preserve">
+    <value>Düşük Batarya</value>
+  </data>
+  <data name="Alert_LowBatteryBody" xml:space="preserve">
+    <value>Batarya şarjı %{0} seviyesinde.</value>
+  </data>
+  <data name="Settings_StartupDisabledByUser" xml:space="preserve">
+    <value>Başlangıçta çalıştırma Windows Ayarları'nda devre dışı bırakılmış. Lütfen Windows Ayarları &gt; Uygulamalar &gt; Başlangıç altından etkinleştirin.</value>
+  </data>
+  <data name="Settings_StartupDisabledByPolicy" xml:space="preserve">
+    <value>Başlangıçta çalıştırma sistem yöneticisi ilkesi tarafından engellenmiş.</value>
+  </data>
   <data name="Settings_ServiceSection" xml:space="preserve">
     <value>Arka Plan Yönetici Servisi</value>
   </data>
   <data name="Settings_ServiceDesc" xml:space="preserve">
-    <value>BIOS WMI, fan eğrileri, GPU MUX geçişi ve sürücü kurulumu yetkili bir yerel Windows servisinde çalışır.</value>
+    <value>Donanım kontrolü, fan eğrileri, grafik geçişi ve sürücü kurulumu arka plandaki Windows servisinde güvenli şekilde çalışır.</value>
   </data>
   <data name="Settings_InstallHint" xml:space="preserve">
     <value>PowerShell'de Yönetici olarak çalıştırın: .\Scripts\Install-All.ps1 -InstallLightingDriver</value>
@@ -1069,9 +1276,6 @@
   <data name="Settings_HardlinkLaunchFailed" xml:space="preserve">
     <value>Light Studio başlatılamadı.</value>
   </data>
-  <data name="Error_ServiceUnreachable" xml:space="preserve">
-    <value>Arka plan kontrol servisi çalışmıyor veya erişilemiyor.</value>
-  </data>
   <data name="Settings_DebugTermTitle" xml:space="preserve">
     <value>Hata Ayıklama Terminali</value>
   </data>
@@ -1095,6 +1299,27 @@
   </data>
   <data name="Settings_DebugTermCopied" xml:space="preserve">
     <value>Terminal çıktısı panoya kopyalandı.</value>
+  </data>
+  <data name="Settings_BackupSection" xml:space="preserve">
+    <value>Yapılandırmayı Yedekle ve Geri Yükle</value>
+  </data>
+  <data name="Settings_BackupDesc" xml:space="preserve">
+    <value>Uygulama tercihlerinizi, fan eğrilerini, CPU güç ayarlarını, klavye aydınlatmasını ve şarj eşiklerini JSON dosyasına aktarın veya geri yükleyin.</value>
+  </data>
+  <data name="Settings_ExportConfigBtn" xml:space="preserve">
+    <value>Ayarları Dışa Aktar</value>
+  </data>
+  <data name="Settings_ImportConfigBtn" xml:space="preserve">
+    <value>Ayarları İçe Aktar</value>
+  </data>
+  <data name="Settings_ExportSuccess" xml:space="preserve">
+    <value>Yapılandırma şu dosyaya aktarıldı: {0}.</value>
+  </data>
+  <data name="Settings_ImportSuccess" xml:space="preserve">
+    <value>Yapılandırma içe aktarıldı ve uygulandı.</value>
+  </data>
+  <data name="Settings_ImportFailed" xml:space="preserve">
+    <value>Yapılandırma içe aktarılamadı.</value>
   </data>
   <data name="Vitals_GpuClickHint" xml:space="preserve">
     <value>iGPU ve dGPU detayları için kutuya tıklayın ▾</value>
@@ -1126,6 +1351,27 @@
   <data name="Vitals_LoadIdle" xml:space="preserve">
     <value>Yük: Boşta</value>
   </data>
+  <data name="Vitals_DgpuExtraFormat" xml:space="preserve">
+    <value>Güç: {0} · VRAM: {1} · Çekirdek: {2} · Bellek: {3}</value>
+  </data>
+  <data name="Vitals_LiveChartsTitle" xml:space="preserve">
+    <value>CANLI TELEMETRİ (60 sn)</value>
+  </data>
+  <data name="Vitals_HideCharts" xml:space="preserve">
+    <value>Gizle ▴</value>
+  </data>
+  <data name="Vitals_ShowCharts" xml:space="preserve">
+    <value>Göster ▾</value>
+  </data>
+  <data name="Vitals_ChartCpuLabel" xml:space="preserve">
+    <value>CPU SICAKLIĞI VE YÜK</value>
+  </data>
+  <data name="Vitals_ChartGpuLabel" xml:space="preserve">
+    <value>GPU SICAKLIĞI VE GÜÇ</value>
+  </data>
+  <data name="Vitals_ChartFanLabel" xml:space="preserve">
+    <value>FAN HIZI (RPM)</value>
+  </data>
   <data name="Vitals_CpuCoresTitle" xml:space="preserve">
     <value>CPU ÇEKİRDEK SICAKLIKLARI</value>
   </data>
@@ -1136,7 +1382,7 @@
     <value>Kaynak: --</value>
   </data>
   <data name="Vitals_CpuCoresEmpty" xml:space="preserve">
-    <value>Çekirdek bazlı DTS okumaları için PawnIO sürücüsü gerekir.</value>
+    <value>Çekirdek bazlı DTS okumaları için PawnIO sürücüsü (veya HWiNFO64 Paylaşımlı Bellek) gerekir.</value>
   </data>
   <data name="Vitals_CorePrefix" xml:space="preserve">
     <value>Çekirdek #</value>
@@ -1243,16 +1489,352 @@
   <data name="Charge_CalCancelledMsg" xml:space="preserve">
     <value>Batarya kalibrasyonu iptal edildi. Normal şarj limitleri geri yüklendi.</value>
   </data>
-  <data name="Settings_StartOnStartup" xml:space="preserve">
-    <value>Windows başlangıcında başlat (sistem tepsisinde)</value>
+  <data name="Tray_PowerMode" xml:space="preserve">
+    <value>Güç Modu</value>
   </data>
-  <data name="Settings_StartOnStartupDesc" xml:space="preserve">
-    <value>Windows oturumu açıldığında VICTUS Control Center'ı otomatik olarak sistem tepsisinde simge durumunda başlatır.</value>
+  <data name="Tray_ThermalMode" xml:space="preserve">
+    <value>Termal Mod</value>
   </data>
-  <data name="Settings_StartupDisabledByUser" xml:space="preserve">
-    <value>Başlangıçta çalıştırma Windows Ayarları'nda devre dışı bırakılmış. Lütfen Windows Ayarları &gt; Uygulamalar &gt; Başlangıç altından etkinleştirin.</value>
+  <data name="Tray_ChargeBypass" xml:space="preserve">
+    <value>Şarj Bypass</value>
   </data>
-  <data name="Settings_StartupDisabledByPolicy" xml:space="preserve">
-    <value>Başlangıçta çalıştırma sistem yöneticisi ilkesi tarafından engellenmiş.</value>
+  <data name="Tray_FanPurgeStart" xml:space="preserve">
+    <value>60 sn Maks Fan Temizliği Başlat</value>
+  </data>
+  <data name="Tray_FanPurgeStopFormat" xml:space="preserve">
+    <value>Maks Fan Temizliğini Durdur ({0} sn)</value>
+  </data>
+  <data name="Charge_Bypass2HoursBtn" xml:space="preserve">
+    <value>2 Saat Şarj Et</value>
+  </data>
+  <data name="Vitals_CpuPkgPowerFormat" xml:space="preserve">
+    <value>Paket: {0:0.0} W</value>
+  </data>
+  <data name="Vitals_CpuClockFormat" xml:space="preserve">
+    <value>Saat: {0:0.00} GHz</value>
+  </data>
+  <data name="Vitals_CpuTjMaxFormat" xml:space="preserve">
+    <value>TjMax Δ: {0:0}°C</value>
+  </data>
+  <data name="Vitals_ThrottleOk" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Vitals_ThrottleThermal" xml:space="preserve">
+    <value>TERMAL KISIT</value>
+  </data>
+  <data name="Vitals_ThrottlePower" xml:space="preserve">
+    <value>GÜÇ LİMİTİ</value>
+  </data>
+  <data name="Vitals_ThrottleCurrent" xml:space="preserve">
+    <value>AKIM LİMİTİ</value>
+  </data>
+  <data name="Vitals_SessionStatsTitle" xml:space="preserve">
+    <value>OTURUM MİN / ORT / MAKS</value>
+  </data>
+  <data name="Vitals_SessionStatsFormat" xml:space="preserve">
+    <value>CPU: {0} | GPU: {1} | Paket: {2} | Fan: {3}</value>
+  </data>
+  <data name="Vitals_ResetStatsBtn" xml:space="preserve">
+    <value>İstatistikleri Sıfırla</value>
+  </data>
+  <data name="Vitals_RecordCsvBtn" xml:space="preserve">
+    <value>CSV Kaydet</value>
+  </data>
+  <data name="Vitals_StopCsvBtn" xml:space="preserve">
+    <value>Kaydı Durdur</value>
+  </data>
+  <data name="Vitals_CsvRecordingFormat" xml:space="preserve">
+    <value>Kaydediliyor: {0}</value>
+  </data>
+  <data name="Vitals_CsvSavedFormat" xml:space="preserve">
+    <value>Telemetri günlüğü kaydedildi: {0}</value>
+  </data>
+  <data name="Vitals_SmartHealthFormat" xml:space="preserve">
+    <value>{0} · {1} · Sağlık: {2} · TBW: {3}</value>
+  </data>
+  <data name="Vitals_BattEtaToLimitFormat" xml:space="preserve">
+    <value>Limiti doldurma süresi: {0}</value>
+  </data>
+  <data name="Vitals_BattEtaRemainingFormat" xml:space="preserve">
+    <value>Kalan süre: {0}</value>
+  </data>
+  <data name="Vitals_TopProcsTitle" xml:space="preserve">
+    <value>EN ÇOK KAYNAK KULLANANLAR VE dGPU ETKİNLİĞİ</value>
+  </data>
+  <data name="Vitals_TopProcsEmpty" xml:space="preserve">
+    <value>Canlı CPU, RAM ve NVIDIA dGPU süreç etkinliğini örneklemek için genişletin.</value>
+  </data>
+  <data name="Vitals_DgpuBadgeFormat" xml:space="preserve">
+    <value>dGPU · {0:0} MB</value>
+  </data>
+  <data name="Perf_QuickProfilesTitle" xml:space="preserve">
+    <value>HIZLI PROFİLLER VE ÖZEL ÖN AYARLAR</value>
+  </data>
+  <data name="Perf_SavePresetBtn" xml:space="preserve">
+    <value>Mevcut Ayarı Kaydet</value>
+  </data>
+  <data name="Perf_SavePresetDialogTitle" xml:space="preserve">
+    <value>Özel Profil Ön Ayarı Kaydet</value>
+  </data>
+  <data name="Perf_SavePresetNamePlaceholder" xml:space="preserve">
+    <value>Ön ayar adı girin (ör. Rekabetçi FPS)</value>
+  </data>
+  <data name="Perf_PresetAppliedFormat" xml:space="preserve">
+    <value>Ön ayar uygulandı: {0}</value>
+  </data>
+  <data name="Perf_PresetSavedFormat" xml:space="preserve">
+    <value>Özel ön ayar kaydedildi: {0}</value>
+  </data>
+  <data name="Perf_PresetDeletedFormat" xml:space="preserve">
+    <value>Özel ön ayar silindi: {0}</value>
+  </data>
+  <data name="Perf_AdvancedThermalExpander" xml:space="preserve">
+    <value>Gelişmiş Fan Histerezis ve Zero-RPM Kontrolü</value>
+  </data>
+  <data name="Perf_ZeroRpmLabel" xml:space="preserve">
+    <value>Zero-RPM Fan Durdurma Sıcaklığı</value>
+  </data>
+  <data name="Perf_ZeroRpmOff" xml:space="preserve">
+    <value>Kapalı (Sürekli Döner)</value>
+  </data>
+  <data name="Perf_HysteresisLabel" xml:space="preserve">
+    <value>Termal Histerezis (°C)</value>
+  </data>
+  <data name="Perf_RampUpLabel" xml:space="preserve">
+    <value>EWMA Hızlanma Katsayısı</value>
+  </data>
+  <data name="Perf_RampDownLabel" xml:space="preserve">
+    <value>EWMA Yavaşlama Katsayısı</value>
+  </data>
+  <data name="Perf_ApplyAdvancedThermalBtn" xml:space="preserve">
+    <value>Eğri Ayarını Uygula</value>
+  </data>
+  <data name="Perf_LiveCpuTelemetryFormat" xml:space="preserve">
+    <value>Paket: {0} W · Tepe Saat: {1} GHz · Etkin PL1: {2} · Durum: {3}</value>
+  </data>
+  <data name="Perf_GpuTuningTitle" xml:space="preserve">
+    <value>NVIDIA dGPU FREKANS VE GÜÇ AYARI (NVML)</value>
+  </data>
+  <data name="Perf_GpuWakeBtn" xml:space="preserve">
+    <value>dGPU'yu Uyandır ve Yenile</value>
+  </data>
+  <data name="Perf_GpuSleepingMsg" xml:space="preserve">
+    <value>NVIDIA dGPU güç tasarrufu için D3cold uykusunda. Ofsetleri okumak için 'dGPU'yu Uyandır ve Yenile'ye tıklayın.</value>
+  </data>
+  <data name="Perf_GpuCoreOffsetLabel" xml:space="preserve">
+    <value>Çekirdek Saat Ofseti (MHz)</value>
+  </data>
+  <data name="Perf_GpuMemOffsetLabel" xml:space="preserve">
+    <value>Bellek Saat Ofseti (MHz)</value>
+  </data>
+  <data name="Perf_GpuPowerLimitLabel" xml:space="preserve">
+    <value>GPU Güç Limiti (W)</value>
+  </data>
+  <data name="Perf_GpuApplyBtn" xml:space="preserve">
+    <value>GPU Ayarını Uygula</value>
+  </data>
+  <data name="Perf_GpuResetBtn" xml:space="preserve">
+    <value>GPU Ofsetlerini Sıfırla</value>
+  </data>
+  <data name="Perf_GpuAppliedMsg" xml:space="preserve">
+    <value>GPU saat/güç ayarı güncellendi.</value>
+  </data>
+  <data name="Perf_GpuPStateFormat" xml:space="preserve">
+    <value>{0} · {1} · Kısıt: {2}</value>
+  </data>
+  <data name="Perf_BiosSwitchesTitle" xml:space="preserve">
+    <value>HP BIOS DONANIM ANAHTARLARI</value>
+  </data>
+  <data name="Perf_BiosSwitchesEmpty" xml:space="preserve">
+    <value>Bu BIOS sürümünde yazılabilir InstrumentedBIOS anahtarı bulunamadı.</value>
+  </data>
+  <data name="Perf_BiosReadOnlyTag" xml:space="preserve">
+    <value>BIOS'ta Salt Okunur</value>
+  </data>
+  <data name="Perf_BiosToggleUpdated" xml:space="preserve">
+    <value>BIOS donanım anahtarı güncellendi.</value>
+  </data>
+  <data name="Charge_EtaToLimitFormat" xml:space="preserve">
+    <value>Limite kalan süre: ~{0}</value>
+  </data>
+  <data name="Charge_EtaRemainingFormat" xml:space="preserve">
+    <value>Tahmini pil süresi: ~{0}</value>
+  </data>
+  <data name="Charge_HistoryTitle" xml:space="preserve">
+    <value>BATARYA SAĞLIK VE AŞINMA TRENDİ</value>
+  </data>
+  <data name="Charge_HistoryDesc" xml:space="preserve">
+    <value>Zaman içinde günlük kaydedilen tam şarj kapasitesi ve tasarım kapasitesi oranı.</value>
+  </data>
+  <data name="Charge_HistoryEmpty" xml:space="preserve">
+    <value>Uzun vadeli pil sağlığı grafiği için en az 2 günlük kayıt gereklidir.</value>
+  </data>
+  <data name="Charge_HistorySummaryFormat" xml:space="preserve">
+    <value>{0} gün kaydedildi · Son: %{1:0.0} ({2} döngü)</value>
+  </data>
+  <data name="Lighting_EffectModeLabel" xml:space="preserve">
+    <value>Dinamik Efekt Modu</value>
+  </data>
+  <data name="Lighting_EffectSpeedLabel" xml:space="preserve">
+    <value>Animasyon Hızı</value>
+  </data>
+  <data name="Lighting_Effect_Static" xml:space="preserve">
+    <value>Sabit Renk</value>
+  </data>
+  <data name="Lighting_Effect_Breathing" xml:space="preserve">
+    <value>Nefes Alma</value>
+  </data>
+  <data name="Lighting_Effect_ColorCycle" xml:space="preserve">
+    <value>Renk Döngüsü</value>
+  </data>
+  <data name="Lighting_Effect_Temperature" xml:space="preserve">
+    <value>CPU/GPU Sıcaklığına Duyarlı</value>
+  </data>
+  <data name="Lighting_Effect_Battery" xml:space="preserve">
+    <value>Pil Seviyesi Göstergesi</value>
+  </data>
+  <data name="Lighting_SeparateAcBatt" xml:space="preserve">
+    <value>Ayrı AC ve Batarya Parlaklığı</value>
+  </data>
+  <data name="Lighting_AcBrightness" xml:space="preserve">
+    <value>AC Gücünde Parlaklık</value>
+  </data>
+  <data name="Lighting_BattBrightness" xml:space="preserve">
+    <value>Bataryada Parlaklık</value>
+  </data>
+  <data name="Lighting_AutoOffLowBatt" xml:space="preserve">
+    <value>Düşük Bataryada Otomatik Kapat</value>
+  </data>
+  <data name="Lighting_LowBattThreshold" xml:space="preserve">
+    <value>Düşük Batarya Kapatma Eşiği</value>
+  </data>
+  <data name="Common_Failed" xml:space="preserve">
+    <value>Başarısız</value>
+  </data>
+  <data name="Common_EtaHoursMinsFormat" xml:space="preserve">
+    <value>{0}sa {1:D2}dk</value>
+  </data>
+  <data name="Common_EtaMinsFormat" xml:space="preserve">
+    <value>{0}dk</value>
+  </data>
+  <data name="Common_SecondsShortFormat" xml:space="preserve">
+    <value>{0}sn</value>
+  </data>
+  <data name="Vitals_CpuPowerClockFallback" xml:space="preserve">
+    <value>Paket: -- W · Saat: -- GHz</value>
+  </data>
+  <data name="Vitals_ThrottleTcc" xml:space="preserve">
+    <value>TCC TAVANI</value>
+  </data>
+  <data name="Perf_PresetName_SilentStudy" xml:space="preserve">
+    <value>Sessiz Çalışma</value>
+  </data>
+  <data name="Perf_PresetName_BalancedDaily" xml:space="preserve">
+    <value>Günlük Dengeli</value>
+  </data>
+  <data name="Perf_PresetName_MaxGaming" xml:space="preserve">
+    <value>Maksimum Oyun</value>
+  </data>
+  <data name="Perf_PresetName_CoolQuietGaming" xml:space="preserve">
+    <value>Serin ve Sessiz Oyun</value>
+  </data>
+  <data name="Perf_GpuD3ColdBadge" xml:space="preserve">
+    <value>D3cold (Uyku)</value>
+  </data>
+  <data name="Perf_GpuThrottle_None" xml:space="preserve">
+    <value>Yok</value>
+  </data>
+  <data name="Perf_GpuThrottle_Idle" xml:space="preserve">
+    <value>GPU Boşta</value>
+  </data>
+  <data name="Perf_GpuThrottle_PowerLimit" xml:space="preserve">
+    <value>Güç Limiti</value>
+  </data>
+  <data name="Perf_GpuThrottle_Thermal" xml:space="preserve">
+    <value>Termal</value>
+  </data>
+  <data name="Perf_GpuThrottle_HwSlowdown" xml:space="preserve">
+    <value>Donanım Yavaşlaması</value>
+  </data>
+  <data name="Perf_GpuThrottle_PowerBrake" xml:space="preserve">
+    <value>Güç Freni</value>
+  </data>
+  <data name="Perf_GpuThrottle_AppClock" xml:space="preserve">
+    <value>Uygulama Saati</value>
+  </data>
+  <data name="Perf_GpuThrottle_Suspended" xml:space="preserve">
+    <value>Boşta / Askıda</value>
+  </data>
+  <data name="Perf_BiosKey_ActionKeys" xml:space="preserve">
+    <value>İşlem Tuşları Modu (Fn Kilidi)</value>
+  </data>
+  <data name="Perf_BiosKey_FanAlwaysOn" xml:space="preserve">
+    <value>Fan Her Zaman Açık (AC)</value>
+  </data>
+  <data name="Perf_BiosKey_UsbCharging" xml:space="preserve">
+    <value>Kapalıyken USB Şarj</value>
+  </data>
+  <data name="Perf_BiosVal_Enabled" xml:space="preserve">
+    <value>Etkin</value>
+  </data>
+  <data name="Perf_BiosVal_Disabled" xml:space="preserve">
+    <value>Devre Dışı</value>
+  </data>
+  <data name="Charge_FwMode_InhibitRun" xml:space="preserve">
+    <value>Engelle (0x0500 - SBIS)</value>
+  </data>
+  <data name="Charge_FwMode_HoldRun" xml:space="preserve">
+    <value>Sabit Tut (0x0300 - SBTC)</value>
+  </data>
+  <data name="Charge_FwMode_Hold" xml:space="preserve">
+    <value>Sabit Tut (SBTC)</value>
+  </data>
+  <data name="Charge_FwMode_Auto" xml:space="preserve">
+    <value>Otomatik (Normal Şarj)</value>
+  </data>
+  <data name="Charge_FwMode_Inhibit" xml:space="preserve">
+    <value>Engelle (SBIS)</value>
+  </data>
+  <data name="Charge_FwMode_Keep" xml:space="preserve">
+    <value>Koru (Değiştirme)</value>
+  </data>
+  <data name="Charge_FwBtn_Auto" xml:space="preserve">
+    <value>Otomatik (0x0000)</value>
+  </data>
+  <data name="Charge_FwBtn_Inhibit" xml:space="preserve">
+    <value>Engelle (0x0500)</value>
+  </data>
+  <data name="Charge_FwBtn_Hold" xml:space="preserve">
+    <value>Sabit Tut (0x0300)</value>
+  </data>
+  <data name="Charge_FwReported_Auto" xml:space="preserve">
+    <value>Otomatik</value>
+  </data>
+  <data name="Charge_FwReported_Inhibit" xml:space="preserve">
+    <value>Engelle</value>
+  </data>
+  <data name="Charge_FwReported_Hold" xml:space="preserve">
+    <value>Sabit Tut</value>
+  </data>
+  <data name="Lighting_KbType_Normal" xml:space="preserve">
+    <value>Tek Renk Aydınlatmalı</value>
+  </data>
+  <data name="Lighting_KbType_FourZoneWithNumpad" xml:space="preserve">
+    <value>4 Bölgeli RGB (Sayısal Tuş Takımlı)</value>
+  </data>
+  <data name="Lighting_KbType_FourZoneWithoutNumpad" xml:space="preserve">
+    <value>4 Bölgeli RGB (Sayısal Tuş Takımsız)</value>
+  </data>
+  <data name="Lighting_KbType_Rgb" xml:space="preserve">
+    <value>Tuş Bazlı RGB</value>
+  </data>
+  <data name="Lighting_KbType_OneZoneWithNumpad" xml:space="preserve">
+    <value>Tek Bölgeli RGB (Sayısal Tuş Takımlı)</value>
+  </data>
+  <data name="Lighting_KbType_OneZoneWithoutNumpad" xml:space="preserve">
+    <value>Tek Bölgeli RGB (Sayısal Tuş Takımsız)</value>
+  </data>
+  <data name="Error_ServiceUnreachable" xml:space="preserve">
+    <value>Arka plan kontrol servisi çalışmıyor veya erişilemiyor.</value>
   </data>
 </root>

@@ -231,6 +231,29 @@
                             Foreground="{ThemeResource OmenSecondaryTextBrush}"
                             Text="Intel Core"
                             TextTrimming="CharacterEllipsis" />
+
+                        <TextBlock
+                            x:Name="CpuPowerClockText"
+                            HorizontalAlignment="Center"
+                            FontSize="11"
+                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                            Text="Pkg: -- W · Clock: -- GHz"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+
+                        <Border
+                            x:Name="CpuThrottlePill"
+                            HorizontalAlignment="Center"
+                            Padding="8,2"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            CornerRadius="10">
+                            <TextBlock
+                                x:Name="CpuThrottleText"
+                                FontSize="10"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource OmenStatusNormalBrush}"
+                                Text="Nominal" />
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -309,6 +332,19 @@
                                             Foreground="{ThemeResource OmenMutedTextBrush}"
                                             Text="{Binding TotalText}" />
                                     </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <ItemsControl x:Name="StorageHealthItemsControl">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock
+                                        Margin="0,2,0,0"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Text="{Binding Summary}"
+                                        TextWrapping="Wrap" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -495,23 +531,62 @@
             <!-- Live Telemetry Charts (60s rolling history) -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="12">
-                    <Grid
-                        x:Name="LiveChartsHeaderGrid"
-                        Background="Transparent"
-                        PointerPressed="LiveChartsHeader_PointerPressed">
-                        <TextBlock
-                            x:Name="LiveChartsCardTitle"
+                    <Grid x:Name="LiveChartsHeaderGrid">
+                        <Border
+                            HorizontalAlignment="Left"
                             VerticalAlignment="Center"
-                            Style="{StaticResource OmenCardTitleStyle}"
-                            Text="LIVE TELEMETRY (60s)" />
-                        <Button
-                            x:Name="LiveChartsToggleButton"
-                            HorizontalAlignment="Right"
-                            Padding="8,2"
-                            Click="LiveChartsToggleButton_Click"
-                            Content="Hide ▴"
+                            Background="Transparent"
+                            PointerPressed="LiveChartsHeader_PointerPressed">
+                            <TextBlock
+                                x:Name="LiveChartsCardTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="LIVE TELEMETRY (60s)" />
+                        </Border>
+                        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                            <Button
+                                x:Name="ResetStatsButton"
+                                Padding="8,2"
+                                Click="ResetStatsButton_Click"
+                                Content="Reset Stats"
+                                FontSize="11"
+                                Style="{StaticResource OmenSegmentButtonStyle}" />
+                            <Button
+                                x:Name="CsvRecordButton"
+                                Padding="8,2"
+                                Click="CsvRecordButton_Click"
+                                Content="Record CSV"
+                                FontSize="11"
+                                Style="{StaticResource OmenSegmentButtonStyle}" />
+                            <Button
+                                x:Name="LiveChartsToggleButton"
+                                Padding="8,2"
+                                Click="LiveChartsToggleButton_Click"
+                                Content="Hide ▴"
+                                FontSize="11"
+                                Style="{StaticResource OmenSegmentButtonStyle}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            x:Name="SessionStatsSummaryText"
+                            Grid.Column="0"
                             FontSize="11"
-                            Style="{StaticResource OmenSegmentButtonStyle}" />
+                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                            Text=""
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            x:Name="CsvStatusText"
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            FontSize="11"
+                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                            Text=""
+                            Visibility="Collapsed" />
                     </Grid>
 
                     <Grid x:Name="LiveChartsContentGrid" ColumnSpacing="16">
@@ -816,6 +891,99 @@
                     </StackPanel>
                 </Border>
             </Grid>
+
+            <!-- Collapsible Top Processes & dGPU Activity Card -->
+            <Border Style="{StaticResource OmenCardStyle}">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <Border
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            PointerPressed="TopProcsHeader_PointerPressed">
+                            <TextBlock
+                                x:Name="TopProcsCardTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="TOP PROCESSES &amp; dGPU ACTIVITY" />
+                        </Border>
+                        <Button
+                            x:Name="TopProcsToggleButton"
+                            HorizontalAlignment="Right"
+                            Padding="8,2"
+                            Click="TopProcsToggleButton_Click"
+                            Content="Show ▾"
+                            FontSize="11"
+                            Style="{StaticResource OmenSegmentButtonStyle}" />
+                    </Grid>
+
+                    <StackPanel x:Name="TopProcsContentPanel" Spacing="6" Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="TopProcessesEmptyText"
+                            FontSize="12"
+                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                            Text="Sampling..."
+                            Visibility="Collapsed" />
+                        <ItemsControl x:Name="TopProcessesItemsControl">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Padding="8,6" Background="{ThemeResource OmenControlSurfaceBrush}" CornerRadius="6" Margin="0,0,0,4" ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="75" />
+                                            <ColumnDefinition Width="65" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                            Text="{Binding Title}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <Border
+                                            Grid.Column="1"
+                                            Padding="6,2"
+                                            Background="#33E5223E"
+                                            BorderBrush="#99E5223E"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Visibility="{Binding DgpuBadgeVisibility}">
+                                            <TextBlock
+                                                FontSize="10"
+                                                FontWeight="SemiBold"
+                                                Foreground="#FFFF6B81"
+                                                Text="{Binding DgpuBadgeText}" />
+                                        </Border>
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                            Text="{Binding CpuText}" />
+                                        <TextBlock
+                                            Grid.Column="3"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                            Text="{Binding RamText}" />
+                                        <TextBlock
+                                            Grid.Column="4"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                                            Text="{Binding GpuText}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

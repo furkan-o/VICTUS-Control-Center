@@ -41,6 +41,43 @@
                         Text="" />
                 </Grid>
 
+                <!-- Quick Profiles & Custom Presets -->
+                <Border Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                x:Name="QuickProfilesTitleText"
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="QUICK PROFILES &amp; CUSTOM PRESETS" />
+                            <Button
+                                x:Name="SavePresetButton"
+                                Grid.Column="1"
+                                Click="SavePresetButton_Click"
+                                Content="Save Current"
+                                Style="{StaticResource OmenSegmentButtonStyle}" />
+                        </Grid>
+
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <StackPanel
+                                x:Name="PresetChipsPanel"
+                                Orientation="Horizontal"
+                                Spacing="8" />
+                        </ScrollViewer>
+
+                        <TextBlock
+                            x:Name="PresetStatusText"
+                            FontSize="12"
+                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                            Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+
                 <!-- Power Mode Card -->
                 <Border Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="16">
@@ -556,17 +593,117 @@
                                         Text="" />
                                 </Grid>
 
-                                <Canvas
-                                    x:Name="FanCurveCanvas"
-                                    Height="250"
-                                    Background="Transparent"
-                                    PointerExited="FanCurveCanvas_PointerExited"
-                                    PointerMoved="FanCurveCanvas_PointerMoved"
-                                    PointerPressed="FanCurveCanvas_PointerPressed"
-                                    PointerReleased="FanCurveCanvas_PointerReleased"
-                                    SizeChanged="FanCurveCanvas_SizeChanged" />
+                                <Grid Height="250">
+                                    <Canvas
+                                        x:Name="FanCurveCanvas"
+                                        Height="250"
+                                        Background="Transparent"
+                                        PointerExited="FanCurveCanvas_PointerExited"
+                                        PointerMoved="FanCurveCanvas_PointerMoved"
+                                        PointerPressed="FanCurveCanvas_PointerPressed"
+                                        PointerReleased="FanCurveCanvas_PointerReleased"
+                                        SizeChanged="FanCurveCanvas_SizeChanged" />
+                                    <Canvas
+                                        x:Name="FanCurveOverlayCanvas"
+                                        Height="250"
+                                        IsHitTestVisible="False" />
+                                </Grid>
                             </StackPanel>
                         </Border>
+
+                        <!-- Collapsible Fan Hysteresis & Zero-RPM Control -->
+                        <Expander
+                            x:Name="AdvancedThermalExpander"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch">
+                            <Expander.Header>
+                                <TextBlock
+                                    x:Name="AdvancedThermalExpanderHeader"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Text="Advanced Fan Hysteresis &amp; Zero-RPM Control" />
+                            </Expander.Header>
+                            <StackPanel Padding="4,8" Spacing="12">
+                                <Grid ColumnSpacing="20">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <Grid>
+                                            <TextBlock x:Name="ZeroRpmLabelText" FontSize="12" FontWeight="SemiBold" Text="Zero-RPM Fan Stop Temp" />
+                                            <TextBlock x:Name="ZeroRpmValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="Off" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="ZeroRpmTempSlider"
+                                            Minimum="30"
+                                            Maximum="60"
+                                            StepFrequency="5"
+                                            Value="30"
+                                            ValueChanged="AdvancedThermalSlider_ValueChanged" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <Grid>
+                                            <TextBlock x:Name="HysteresisLabelText" FontSize="12" FontWeight="SemiBold" Text="Thermal Hysteresis (°C)" />
+                                            <TextBlock x:Name="HysteresisValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="2°C" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="FanHysteresisSlider"
+                                            Minimum="1"
+                                            Maximum="8"
+                                            StepFrequency="1"
+                                            Value="2"
+                                            ValueChanged="AdvancedThermalSlider_ValueChanged" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid ColumnSpacing="20">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <Grid>
+                                            <TextBlock x:Name="RampUpLabelText" FontSize="12" FontWeight="SemiBold" Text="EWMA Ramp-Up Gain" />
+                                            <TextBlock x:Name="RampUpValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="0.40" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="EwmaRampUpSlider"
+                                            Minimum="0.15"
+                                            Maximum="0.80"
+                                            StepFrequency="0.05"
+                                            Value="0.40"
+                                            ValueChanged="AdvancedThermalSlider_ValueChanged" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <Grid>
+                                            <TextBlock x:Name="RampDownLabelText" FontSize="12" FontWeight="SemiBold" Text="EWMA Ramp-Down Gain" />
+                                            <TextBlock x:Name="RampDownValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="0.30" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="EwmaRampDownSlider"
+                                            Minimum="0.10"
+                                            Maximum="0.60"
+                                            StepFrequency="0.05"
+                                            Value="0.30"
+                                            ValueChanged="AdvancedThermalSlider_ValueChanged" />
+                                    </StackPanel>
+
+                                    <Button
+                                        x:Name="ApplyAdvancedThermalButton"
+                                        Grid.Column="2"
+                                        VerticalAlignment="Bottom"
+                                        Click="ApplyAdvancedThermalButton_Click"
+                                        Content="Apply Curve Tuning"
+                                        Style="{StaticResource OmenAccentButtonStyle}" />
+                                </Grid>
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </Border>
 
@@ -753,6 +890,13 @@
                                             PointerCaptureLost="PowerLimitSlider_Commit" />
                                     </StackPanel>
                                 </Grid>
+
+                                <TextBlock
+                                    x:Name="LiveCpuTelemetryBadgeText"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text=""
+                                    TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
 
@@ -804,6 +948,136 @@
                                 OnContent="Windows Key Lock (Game Mode)"
                                 Toggled="WinKeyLockToggle_Toggled" />
                         </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- NVIDIA dGPU Clock & Power Tuning (NVML) -->
+                <Border x:Name="GpuTuningCard" Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock
+                                x:Name="GpuTuningTitleText"
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="NVIDIA dGPU CLOCK &amp; POWER TUNING (NVML)" />
+
+                            <TextBlock
+                                x:Name="GpuPStateBadgeText"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                Text="" />
+
+                            <Button
+                                x:Name="WakeGpuButton"
+                                Grid.Column="2"
+                                Click="WakeGpuButton_Click"
+                                Content="Wake &amp; Refresh dGPU"
+                                Style="{StaticResource OmenSegmentButtonStyle}" />
+                        </Grid>
+
+                        <TextBlock
+                            x:Name="GpuSleepingNoticeText"
+                            FontSize="13"
+                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                            Text="NVIDIA dGPU is sleeping in D3cold to save power."
+                            TextWrapping="Wrap" />
+
+                        <StackPanel x:Name="GpuTuningControlsPanel" Spacing="12" Visibility="Collapsed">
+                            <Grid ColumnSpacing="20">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition x:Name="GpuPowerLimitCol" Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <Grid>
+                                        <TextBlock x:Name="GpuCoreOffsetLabelText" FontSize="12" FontWeight="SemiBold" Text="Core Clock Offset (MHz)" />
+                                        <TextBlock x:Name="GpuCoreOffsetValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="0 MHz" />
+                                    </Grid>
+                                    <Slider
+                                        x:Name="GpuCoreOffsetSlider"
+                                        Minimum="-200"
+                                        Maximum="200"
+                                        StepFrequency="5"
+                                        Value="0"
+                                        ValueChanged="GpuTuningSlider_ValueChanged" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <Grid>
+                                        <TextBlock x:Name="GpuMemOffsetLabelText" FontSize="12" FontWeight="SemiBold" Text="Memory Clock Offset (MHz)" />
+                                        <TextBlock x:Name="GpuMemOffsetValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="0 MHz" />
+                                    </Grid>
+                                    <Slider
+                                        x:Name="GpuMemOffsetSlider"
+                                        Minimum="-400"
+                                        Maximum="400"
+                                        StepFrequency="10"
+                                        Value="0"
+                                        ValueChanged="GpuTuningSlider_ValueChanged" />
+                                </StackPanel>
+
+                                <StackPanel x:Name="GpuPowerLimitPanel" Grid.Column="2" Spacing="4">
+                                    <Grid>
+                                        <TextBlock x:Name="GpuPowerLimitLabelText" FontSize="12" FontWeight="SemiBold" Text="GPU Power Limit (W)" />
+                                        <TextBlock x:Name="GpuPowerLimitValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="-- W" />
+                                    </Grid>
+                                    <Slider
+                                        x:Name="GpuPowerLimitSlider"
+                                        Minimum="30"
+                                        Maximum="140"
+                                        StepFrequency="1"
+                                        Value="80"
+                                        ValueChanged="GpuTuningSlider_ValueChanged" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button
+                                    x:Name="ApplyGpuTuningButton"
+                                    Click="ApplyGpuTuningButton_Click"
+                                    Content="Apply GPU Tuning"
+                                    Style="{StaticResource OmenAccentButtonStyle}" />
+                                <Button
+                                    x:Name="ResetGpuTuningButton"
+                                    Click="ResetGpuTuningButton_Click"
+                                    Content="Reset GPU Offsets"
+                                    Style="{StaticResource OmenSegmentButtonStyle}" />
+                                <TextBlock
+                                    x:Name="GpuTuningStatusText"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                    Text="" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- HP BIOS Hardware Switches -->
+                <Border x:Name="BiosSwitchesCard" Style="{StaticResource OmenCardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock
+                            x:Name="BiosSwitchesTitleText"
+                            Style="{StaticResource OmenCardTitleStyle}"
+                            Text="HP BIOS HARDWARE SWITCHES" />
+                        <TextBlock
+                            x:Name="BiosSwitchesEmptyText"
+                            FontSize="12"
+                            Foreground="{ThemeResource OmenMutedTextBrush}"
+                            Text="Checking HP InstrumentedBIOS toggles..."
+                            Visibility="Collapsed" />
+                        <StackPanel x:Name="BiosTogglesPanel" Spacing="10" />
                     </StackPanel>
                 </Border>
             </StackPanel>

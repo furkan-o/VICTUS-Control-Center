@@ -45,7 +45,6 @@ public sealed partial class MainWindow : Window
     private const int SwRestore = 9;
     private const int SwShow = 5;
 
-    private readonly DispatcherTimer _statusTimer = new();
     private readonly IntPtr _hwnd;
     private readonly TrayIconService _trayIcon;
     private string _activeSection = "SystemVitals";
@@ -77,19 +76,30 @@ public sealed partial class MainWindow : Window
             NavigateToSection(section);
         });
         _trayIcon.ExitRequested += () => DispatcherQueue.TryEnqueue(ForceExit);
+        _trayIcon.PowerBroadcastReceived += () => AppServiceLocator.DisplayRefreshRate.HandlePowerBroadcast();
+        _trayIcon.DisplayChanged += () => AppServiceLocator.DisplayRefreshRate.HandleDisplayChange();
+        _trayIcon.PowerModeRequested += mode => _ = HandleTrayPowerModeAsync(mode);
+        _trayIcon.ThermalModeRequested += mode => _ = HandleTrayThermalModeAsync(mode);
+        _trayIcon.FanPurgeToggleRequested += () => _ = HandleTrayFanPurgeToggleAsync();
+        _trayIcon.ChargeBypassRequested += bypass => _ = HandleTrayChargeBypassAsync(bypass);
+        _trayIcon.WinKeyLockToggleRequested += () => DispatcherQueue.TryEnqueue(() =>
+        {
+            AppServiceLocator.Preferences.WinKeyLockEnabled = !AppServiceLocator.Preferences.WinKeyLockEnabled;
+            AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
+        });
 
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
+        AppServiceLocator.TelemetryHub.TelemetryUpdated += OnTelemetryUpdated;
         AppWindow.Closing += OnAppWindowClosing;
         Closed += OnWindowClosed;
 
         ApplyPreferencesToShell();
         NavigateToSection("SystemVitals");
 
-        _statusTimer.Interval = TimeSpan.FromSeconds(3);
-        _statusTimer.Tick += async (_, _) => await RefreshServiceStatusAsync();
-        _statusTimer.Start();
-
-        _ = RefreshServiceStatusAsync();
+        if (AppServiceLocator.TelemetryHub.LatestFrame is { } initialFrame)
+        {
+            OnTelemetryUpdated(initialFrame);
+        }
     }
 
     private void ConfigureBorderlessSettingsStyleTitleBar()
@@ -199,7 +209,7 @@ public sealed partial class MainWindow : Window
     public void HideToTray()
     {
         IsHiddenToTray = true;
-        _statusTimer.Stop();
+        AppServiceLocator.TelemetryHub.SetWindowVisible(false);
         AppWindow.Hide();
         VisibilityStateChanged?.Invoke(false);
         GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
@@ -221,8 +231,7 @@ public sealed partial class MainWindow : Window
 
         ForceBringToForeground();
         Activate();
-        _statusTimer.Start();
-        _ = RefreshServiceStatusAsync();
+        AppServiceLocator.TelemetryHub.SetWindowVisible(true);
         VisibilityStateChanged?.Invoke(true);
     }
 
@@ -263,7 +272,7 @@ public sealed partial class MainWindow : Window
     public void ForceExit()
     {
         _forceExit = true;
-        _statusTimer.Stop();
+        AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
         _trayIcon.Dispose();
         Close();
         Application.Current.Exit();
@@ -271,7 +280,7 @@ public sealed partial class MainWindow : Window
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
-        _statusTimer.Stop();
+        AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         AppWindow.Closing -= OnAppWindowClosing;
         _trayIcon.Dispose();
@@ -441,14 +450,30 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async Task RefreshServiceStatusAsync()
+    private void OnTelemetryUpdated(TelemetryFrame frame)
     {
-        try
+        var prefs = AppServiceLocator.Preferences;
+        _trayIcon.UpdateStatus(frame.ServiceState, frame.ChargeStatus, prefs.WinKeyLockEnabled);
+
+        if (frame.IsServiceConnected)
         {
-            HardwareCapabilitiesDto? caps = await AppServiceLocator.PipeClient.GetCapabilitiesAsync();
-            bool connected = AppServiceLocator.PipeClient.IsConnected || caps is not null;
-            UpdateServiceBadgeVisual(connected);
-            if (caps is not null)
+            double? cpuT = frame.ServiceState?.CpuTempC ?? frame.Vitals.CpuTempC;
+            double? gpuT = frame.Vitals.DiscreteGpuActive ? (frame.Vitals.DiscreteGpuTempC ?? frame.ServiceState?.GpuTempC) : null;
+            int fan1Rpm = frame.ServiceState?.CurrentFanRpms is { Count: > 0 } rpms ? rpms[0] : 0;
+            byte? battPct = frame.ChargeStatus?.CapacityPercent;
+
+            var parts = new List<string>(5) { "Victus CC" };
+            if (cpuT.HasValue) parts.Add($"CPU {prefs.FormatTemp(cpuT.Value)}");
+            if (gpuT.HasValue) parts.Add($"GPU {prefs.FormatTemp(gpuT.Value)}");
+            parts.Add($"{fan1Rpm} RPM");
+            if (battPct.HasValue) parts.Add($"{battPct.Value}%");
+            _trayIcon.UpdateTooltip(string.Join(" | ", parts));
+        }
+
+        _ = DispatcherQueue.TryEnqueue(() =>
+        {
+            UpdateServiceBadgeVisual(frame.IsServiceConnected);
+            if (!_hasConnectedHardwareModel && frame.Capabilities is { } caps)
             {
                 string sku = !string.IsNullOrWhiteSpace(caps.SystemSku)
                     ? caps.SystemSku
@@ -467,11 +492,58 @@ public sealed partial class MainWindow : Window
                         : $"{caps.ModelName} ({caps.SystemId})";
                 }
             }
-        }
-        catch
+        });
+    }
+
+    private static async Task HandleTrayPowerModeAsync(OmenPowerMode mode)
+    {
+        ServiceStateDto? state = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState;
+        await AppServiceLocator.PipeClient.SetPowerModeAsync(new SetPowerModeRequest
         {
-            UpdateServiceBadgeVisual(false);
+            PowerMode = mode,
+            DynamicPowerEnabled = state?.DynamicPowerEnabled,
+            BypassIrSensor = state?.BypassIrSensor,
+            AutoEcoOnBattery = state?.AutoEcoOnBattery,
+            AutoPerformanceOnGame = state?.AutoPerformanceOnGame,
+            Win11PowerModeSync = state?.Win11PowerModeSync
+        }).ConfigureAwait(false);
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
+    }
+
+    private static async Task HandleTrayThermalModeAsync(OmenThermalMode mode)
+    {
+        ServiceStateDto? state = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState;
+        await AppServiceLocator.PipeClient.SetThermalControlAsync(new SetThermalControlRequest
+        {
+            ThermalMode = mode,
+            ManualFanPercent = state?.ManualFanPercent ?? 50,
+            IndependentFanControl = state?.IndependentFanControl ?? false,
+            ManualFan2Percent = state?.ManualFan2Percent ?? 50,
+            DynamicFanCurveEnabled = state?.DynamicFanCurveEnabled ?? false,
+            ReferenceTemp = state?.ReferenceTemp ?? FanReferenceTemp.Cpu,
+            CustomFanCurve = state?.CustomFanCurve
+        }).ConfigureAwait(false);
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
+    }
+
+    private static async Task HandleTrayFanPurgeToggleAsync()
+    {
+        int remaining = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState?.FanPurgeRemainingSeconds ?? 0;
+        if (remaining > 0)
+        {
+            await AppServiceLocator.PipeClient.StopFanPurgeAsync(restorePreviousMode: true).ConfigureAwait(false);
         }
+        else
+        {
+            await AppServiceLocator.PipeClient.StartFanPurgeAsync(60).ConfigureAwait(false);
+        }
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
+    }
+
+    private static async Task HandleTrayChargeBypassAsync(ChargeBypassRequestDto bypass)
+    {
+        await AppServiceLocator.PipeClient.SetChargeBypassAsync(bypass).ConfigureAwait(false);
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
     }
 
     private void UpdateServiceBadgeVisual(bool connected)

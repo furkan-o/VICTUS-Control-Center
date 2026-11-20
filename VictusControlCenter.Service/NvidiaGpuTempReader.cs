@@ -1,12 +1,13 @@
 ﻿using System.Runtime.InteropServices;
+using VictusControlCenter.Contracts;
 
 namespace VictusControlCenter.Service;
 
 /// <summary>
 /// NVIDIA GPU temperature reader via NvidiaApi.dll and System32\nvml.dll for FanReferenceTemp.Gpu control.
-/// Automatically retries initialization if the GPU or driver was asleep at service startup.
+/// Checks PnP D-state via GpuPowerStateHelper so sleeping Optimus/Hybrid dGPUs are never woken on battery.
 /// </summary>
-public sealed class NvidiaGpuTempReader
+public sealed class NvidiaGpuTempReader : IDisposable
 {
     private static int _resolverRegistered;
     private bool _nvidiaApiReady;
@@ -27,6 +28,9 @@ public sealed class NvidiaGpuTempReader
     [DllImport("nvml.dll", EntryPoint = "nvmlInit_v2", ExactSpelling = true)]
     private static extern int NvmlInit();
 
+    [DllImport("nvml.dll", EntryPoint = "nvmlShutdown", ExactSpelling = true)]
+    private static extern int NvmlShutdown();
+
     [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetHandleByIndex_v2", ExactSpelling = true)]
     private static extern int NvmlDeviceGetHandleByIndex(uint index, out IntPtr device);
 
@@ -40,6 +44,11 @@ public sealed class NvidiaGpuTempReader
 
     public double? ReadGpuTempC()
     {
+        if (!GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+        {
+            return null;
+        }
+
         // Primary: HP NvidiaApi.dll
         double? apiTemp = TryReadViaNvidiaApi();
         if (apiTemp is > 10 and < 120)
@@ -169,5 +178,22 @@ public sealed class NvidiaGpuTempReader
 
             return IntPtr.Zero;
         });
+    }
+
+    public void Dispose()
+    {
+        if (_nvmlReady)
+        {
+            _nvmlReady = false;
+            _nvmlDevice = IntPtr.Zero;
+            try
+            {
+                _ = NvmlShutdown();
+            }
+            catch
+            {
+                // Ignore shutdown failure on teardown.
+            }
+        }
     }
 }

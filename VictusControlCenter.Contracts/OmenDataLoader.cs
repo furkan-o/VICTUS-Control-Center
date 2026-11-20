@@ -1,10 +1,11 @@
-﻿using System.Text.Json;
+﻿using System.Collections.Concurrent;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace VictusControlCenter.Contracts;
 
 /// <summary>
-/// Loads OMEN JSON/JSONC asset files and implements fan table / EWMA curve helpers.
+/// Loads OMEN JSON/JSONC asset files with in-memory caching and implements fan table / EWMA curve helpers.
 /// </summary>
 public static class OmenDataLoader
 {
@@ -12,6 +13,10 @@ public static class OmenDataLoader
     public const string DeviceListFileName = "HP.Omen.Core.Model.Device.JSON.DeviceList.json";
     public const string PerformancePlatformListFileName = "HP.Omen.Core.Model.Device.JSON.PerformancePlatformList.json";
     public const string GpuListFileName = "HP.Omen.Core.Common.JSON.GpuList.json";
+
+    private static readonly ConcurrentDictionary<string, object> FileCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, GpuThermalThreshold?> GpuThresholdCache = new(StringComparer.OrdinalIgnoreCase);
+    private static string? _cachedDefaultDataDir;
 
     public static readonly JsonSerializerOptions JsoncSerializerOptions = new()
     {
@@ -36,9 +41,15 @@ public static class OmenDataLoader
             return explicitDirectory;
         }
 
+        if (_cachedDefaultDataDir is not null && Directory.Exists(_cachedDefaultDataDir))
+        {
+            return _cachedDefaultDataDir;
+        }
+
         string appCandidate = Path.Combine(AppContext.BaseDirectory, "Assets", "OmenData");
         if (Directory.Exists(appCandidate))
         {
+            _cachedDefaultDataDir = appCandidate;
             return appCandidate;
         }
 
@@ -48,6 +59,7 @@ public static class OmenDataLoader
             string probe = Path.Combine(dir.FullName, "Assets", "OmenData");
             if (Directory.Exists(probe))
             {
+                _cachedDefaultDataDir = probe;
                 return probe;
             }
             dir = dir.Parent;
@@ -60,9 +72,14 @@ public static class OmenDataLoader
     {
         string dir = ResolveOmenDataDirectory(dataDirectory);
         string fullPath = Path.Combine(dir, fileName);
-        string json = File.ReadAllText(fullPath);
-        return JsonSerializer.Deserialize<T>(json, JsoncSerializerOptions)
-            ?? throw new InvalidDataException($"Deserializing '{fullPath}' produced null.");
+        string cacheKey = $"{typeof(T).FullName}|{fullPath}";
+
+        return (T)FileCache.GetOrAdd(cacheKey, _ =>
+        {
+            string json = File.ReadAllText(fullPath);
+            return JsonSerializer.Deserialize<T>(json, JsoncSerializerOptions)
+                ?? throw new InvalidDataException($"Deserializing '{fullPath}' produced null.");
+        });
     }
 
     public static JsonDocument LoadJsonDocument(string fileName, string? dataDirectory = null)
@@ -78,6 +95,177 @@ public static class OmenDataLoader
 
     public static IReadOnlyList<DeviceEntry> LoadDeviceList(string? dataDirectory = null) =>
         LoadJsonFile<List<DeviceEntry>>(DeviceListFileName, dataDirectory);
+
+    public static IReadOnlyList<PerformancePlatformEntry> LoadPerformancePlatformList(string? dataDirectory = null) =>
+        LoadJsonFile<List<PerformancePlatformEntry>>(PerformancePlatformListFileName, dataDirectory);
+
+    public static PerformancePlatformEntry? LoadPerformancePlatformBySsid(string? ssid, string? dataDirectory = null)
+    {
+        if (string.IsNullOrWhiteSpace(ssid))
+        {
+            return null;
+        }
+
+        string normalized = ssid.Trim();
+        return LoadPerformancePlatformList(dataDirectory)
+            .FirstOrDefault(x => string.Equals(x.Ssid?.Trim(), normalized, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static PowerControlProfile LoadPowerControlProfileForDevice(
+        string? systemId,
+        string? cpuName,
+        IReadOnlyList<string>? gpuNames,
+        out string matchedFileName,
+        string? dataDirectory = null)
+    {
+        matchedFileName = RoareeProfileFileName;
+        try
+        {
+            string dir = ResolveOmenDataDirectory(dataDirectory);
+            DeviceEntry? device = !string.IsNullOrWhiteSpace(systemId)
+                ? FindDeviceBySsid(systemId.Trim(), dir)?.Device
+                : null;
+            PerformancePlatformEntry? platform = !string.IsNullOrWhiteSpace(systemId)
+                ? LoadPerformancePlatformBySsid(systemId.Trim(), dir)
+                : null;
+
+            if (device is not null && !string.IsNullOrWhiteSpace(device.Name))
+            {
+                string devName = device.Name.Trim();
+                if (platform is not null && !string.IsNullOrWhiteSpace(platform.Sku))
+                {
+                    string exactName = $"HP.Omen.Core.Common.PowerControl.JSON.{devName}_{platform.Sku.Trim()}.json";
+                    string exactPath = Path.Combine(dir, exactName);
+                    if (File.Exists(exactPath))
+                    {
+                        matchedFileName = exactName;
+                        return LoadJsonFile<PowerControlProfile>(exactName, dir);
+                    }
+                }
+
+                string[] candidates = Directory.GetFiles(dir, $"HP.Omen.Core.Common.PowerControl.JSON.{devName}*.json");
+                if (candidates.Length > 0)
+                {
+                    string cpuUpper = (cpuName ?? string.Empty).ToUpperInvariant();
+                    string gpuJoined = string.Join(" ", gpuNames ?? []).ToUpperInvariant();
+                    string? skuUpper = platform?.Sku?.ToUpperInvariant();
+
+                    string bestFile = Path.GetFileName(candidates[0]);
+                    int bestScore = int.MinValue;
+                    foreach (string candPath in candidates)
+                    {
+                        string file = Path.GetFileName(candPath);
+                        string upper = file.ToUpperInvariant();
+                        int score = 0;
+
+                        if (!string.IsNullOrEmpty(skuUpper) && upper.Contains(skuUpper, StringComparison.Ordinal))
+                        {
+                            score += 100;
+                        }
+                        if (cpuUpper.Contains("HX", StringComparison.Ordinal) && upper.Contains("HX", StringComparison.Ordinal))
+                        {
+                            score += 20;
+                        }
+                        else if (cpuUpper.Contains("-H", StringComparison.Ordinal) && upper.Contains("RPLH_", StringComparison.Ordinal))
+                        {
+                            score += 15;
+                        }
+                        if ((gpuJoined.Contains("4060") || gpuJoined.Contains("4070") || gpuJoined.Contains("4050")) &&
+                            upper.Contains("N21", StringComparison.Ordinal))
+                        {
+                            score += 15;
+                        }
+                        else if ((gpuJoined.Contains("3050") || gpuJoined.Contains("3060") || gpuJoined.Contains("3070") || gpuJoined.Contains("2050")) &&
+                                 upper.Contains("N20", StringComparison.Ordinal))
+                        {
+                            score += 15;
+                        }
+                        else if ((gpuJoined.Contains("5050") || gpuJoined.Contains("5060") || gpuJoined.Contains("5070") || gpuJoined.Contains("5080")) &&
+                                 upper.Contains("N22", StringComparison.Ordinal))
+                        {
+                            score += 15;
+                        }
+
+                        if (score > bestScore)
+                        {
+                            bestScore = score;
+                            bestFile = file;
+                        }
+                    }
+
+                    matchedFileName = bestFile;
+                    return LoadJsonFile<PowerControlProfile>(bestFile, dir);
+                }
+            }
+        }
+        catch
+        {
+            // Fall back to Roaree profile below.
+        }
+
+        matchedFileName = RoareeProfileFileName;
+        return LoadRoareeProfile(dataDirectory);
+    }
+
+    public static (int MinCoreMhz, int MaxCoreMhz, int MinMemMhz, int MaxMemMhz) LoadGpuOcBounds(
+        string? systemId,
+        string? gpuName,
+        string? dataDirectory = null)
+    {
+        const int defaultMinCore = -200;
+        const int defaultMaxCore = 200;
+        const int defaultMinMem = -400;
+        const int defaultMaxMem = 400;
+
+        try
+        {
+            string dir = ResolveOmenDataDirectory(dataDirectory);
+            DeviceEntry? device = !string.IsNullOrWhiteSpace(systemId)
+                ? FindDeviceBySsid(systemId.Trim(), dir)?.Device
+                : null;
+            if (device is null || string.IsNullOrWhiteSpace(device.Name))
+            {
+                return (defaultMinCore, defaultMaxCore, defaultMinMem, defaultMaxMem);
+            }
+
+            string[] ocFiles = Directory.GetFiles(dir, $"HP.Omen.Core.Common.GpuOC.JSON.GPU_{device.Name.Trim()}*.json");
+            if (ocFiles.Length == 0)
+            {
+                return (defaultMinCore, defaultMaxCore, defaultMinMem, defaultMaxMem);
+            }
+
+            string gpuUpper = (gpuName ?? string.Empty).ToUpperInvariant();
+            foreach (string ocPath in ocFiles)
+            {
+                GpuOcDocument doc = LoadJsonFile<GpuOcDocument>(Path.GetFileName(ocPath), dir);
+                GpuOcInfoEntry? matchedEntry = doc.GpuOcInfo.FirstOrDefault(e =>
+                    !string.IsNullOrWhiteSpace(e.GpuName) &&
+                    gpuUpper.Contains(e.GpuName.Trim(), StringComparison.OrdinalIgnoreCase));
+                matchedEntry ??= doc.GpuOcInfo.FirstOrDefault();
+
+                if (matchedEntry is not null)
+                {
+                    List<GpuOcMetricSpec>? specs = matchedEntry.Performance.Count >= 2
+                        ? matchedEntry.Performance
+                        : matchedEntry.Unleashed;
+                    if (specs.Count >= 2)
+                    {
+                        int minCore = Math.Clamp(Math.Min(specs[0].MinValue, defaultMinCore), -300, 0);
+                        int maxCore = Math.Clamp(specs[0].MaxValue, 50, 300);
+                        int minMem = Math.Clamp(Math.Min(specs[1].MinValue, defaultMinMem), -600, 0);
+                        int maxMem = Math.Clamp(specs[1].MaxValue, 100, 600);
+                        return (minCore, maxCore, minMem, maxMem);
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Keep safe defaults.
+        }
+
+        return (defaultMinCore, defaultMaxCore, defaultMinMem, defaultMaxMem);
+    }
 
     public static (DeviceEntry Device, DeviceProductEntry Product)? FindDeviceBySsid(
         string ssid,
@@ -105,28 +293,32 @@ public static class OmenDataLoader
         string platform = "Notebook",
         string? dataDirectory = null)
     {
-        IReadOnlyList<GpuThermalThreshold> list = LoadGpuList(dataDirectory);
-        GpuThermalThreshold? exact = list.FirstOrDefault(x =>
-            string.Equals(x.Platform, platform, StringComparison.OrdinalIgnoreCase) &&
-            !string.IsNullOrWhiteSpace(x.Gpu) &&
-            gpuName.Contains(x.Gpu, StringComparison.OrdinalIgnoreCase));
-        if (exact is not null)
+        string key = $"{platform}|{gpuName}|{dataDirectory ?? string.Empty}";
+        return GpuThresholdCache.GetOrAdd(key, _ =>
         {
-            return exact;
-        }
+            IReadOnlyList<GpuThermalThreshold> list = LoadGpuList(dataDirectory);
+            GpuThermalThreshold? exact = list.FirstOrDefault(x =>
+                string.Equals(x.Platform, platform, StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(x.Gpu) &&
+                gpuName.Contains(x.Gpu, StringComparison.OrdinalIgnoreCase));
+            if (exact is not null)
+            {
+                return exact;
+            }
 
-        string fallbackName = gpuName.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
-                              gpuName.Contains("RTX", StringComparison.OrdinalIgnoreCase) ||
-                              gpuName.Contains("GTX", StringComparison.OrdinalIgnoreCase)
-            ? "NVIDIA Default"
-            : gpuName.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
-              gpuName.Contains("Radeon", StringComparison.OrdinalIgnoreCase)
-                ? "AMD Default"
-                : "Default";
+            string fallbackName = gpuName.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
+                                  gpuName.Contains("RTX", StringComparison.OrdinalIgnoreCase) ||
+                                  gpuName.Contains("GTX", StringComparison.OrdinalIgnoreCase)
+                ? "NVIDIA Default"
+                : gpuName.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
+                  gpuName.Contains("Radeon", StringComparison.OrdinalIgnoreCase)
+                    ? "AMD Default"
+                    : "Default";
 
-        return list.FirstOrDefault(x =>
-            string.Equals(x.Platform, platform, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(x.Gpu, fallbackName, StringComparison.OrdinalIgnoreCase));
+            return list.FirstOrDefault(x =>
+                string.Equals(x.Platform, platform, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(x.Gpu, fallbackName, StringComparison.OrdinalIgnoreCase));
+        });
     }
 
     /// <summary>
@@ -610,4 +802,45 @@ public sealed class FanCurveBoundary
 
     [JsonPropertyName("IR_Fan_Speed_Lower_Bound_List")]
     public List<int> IrLowerBounds { get; set; } = [];
+}
+
+public sealed class PerformancePlatformEntry
+{
+    [JsonPropertyName("SSID")]
+    public string Ssid { get; set; } = string.Empty;
+
+    public bool AlwaysSupport { get; set; }
+    public bool IsPowerAwareSupported { get; set; }
+    public bool IsMaxFanSupported { get; set; }
+    public string? Sku { get; set; }
+}
+
+public sealed class GpuOcDocument
+{
+    public int Version { get; set; }
+
+    [JsonPropertyName("GPUOCInfo")]
+    public List<GpuOcInfoEntry> GpuOcInfo { get; set; } = [];
+}
+
+public sealed class GpuOcInfoEntry
+{
+    [JsonPropertyName("GPUName")]
+    public string GpuName { get; set; } = string.Empty;
+
+    public List<GpuOcMetricSpec> Unleashed { get; set; } = [];
+    public List<GpuOcMetricSpec> Performance { get; set; } = [];
+    public List<GpuOcMetricSpec> Balanced { get; set; } = [];
+
+    [JsonPropertyName("ECO")]
+    public List<GpuOcMetricSpec> Eco { get; set; } = [];
+}
+
+public sealed class GpuOcMetricSpec
+{
+    [JsonPropertyName("OCValue")]
+    public int OcValue { get; set; }
+
+    public int MinValue { get; set; }
+    public int MaxValue { get; set; }
 }

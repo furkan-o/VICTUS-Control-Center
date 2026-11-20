@@ -34,6 +34,7 @@ public sealed class AppPreferencesService
         public int LowBatteryThresholdPercent { get; set; } = 15;
         public bool WinKeyLockEnabled { get; set; }
         public bool LiveTelemetryCollapsed { get; set; }
+        public List<UserProfilePresetDto> CustomPresets { get; set; } = [];
     }
 
     public sealed class FullConfigBackupDto
@@ -368,6 +369,204 @@ public sealed class AppPreferencesService
         }
     }
 
+    public IReadOnlyList<UserProfilePresetDto> CustomPresets => _data.CustomPresets;
+
+    public IReadOnlyList<UserProfilePresetDto> GetBuiltInPresets() => new UserProfilePresetDto[]
+    {
+        new UserProfilePresetDto
+        {
+            Name = "Silent Study",
+            IsBuiltIn = true,
+            PowerMode = OmenPowerMode.Eco,
+            ThermalMode = OmenThermalMode.Quiet,
+            ManualFanPercent = 25,
+            DynamicFanCurveEnabled = false,
+            ReferenceTemp = FanReferenceTemp.Cpu,
+            ZeroRpmTempC = 0,
+            FanHysteresisC = 3,
+            EwmaRampUp = 0.35,
+            EwmaRampDown = 0.25,
+            CustomPowerLimitsEnabled = true,
+            Pl1Watts = 25,
+            Pl2Watts = 35,
+            TccOffsetC = 15,
+            CpuBoostMode = CpuBoostMode.Disabled,
+            GpuCoreOffsetMhz = 0,
+            GpuMemOffsetMhz = 0,
+            RefreshRateHz = 60,
+            LightingEffect = LightingEffectMode.Static
+        },
+        new UserProfilePresetDto
+        {
+            Name = "Balanced Daily",
+            IsBuiltIn = true,
+            PowerMode = OmenPowerMode.Balanced,
+            ThermalMode = OmenThermalMode.Auto,
+            ManualFanPercent = 50,
+            DynamicFanCurveEnabled = false,
+            ReferenceTemp = FanReferenceTemp.Cpu,
+            ZeroRpmTempC = 0,
+            FanHysteresisC = 2,
+            EwmaRampUp = 0.40,
+            EwmaRampDown = 0.30,
+            CustomPowerLimitsEnabled = false,
+            Pl1Watts = 55,
+            Pl2Watts = 90,
+            TccOffsetC = 5,
+            CpuBoostMode = CpuBoostMode.SystemDefault,
+            GpuCoreOffsetMhz = 0,
+            GpuMemOffsetMhz = 0,
+            RefreshRateHz = 0,
+            LightingEffect = LightingEffectMode.Static
+        },
+        new UserProfilePresetDto
+        {
+            Name = "Max Gaming",
+            IsBuiltIn = true,
+            PowerMode = OmenPowerMode.Performance,
+            ThermalMode = OmenThermalMode.Auto,
+            ManualFanPercent = 80,
+            DynamicFanCurveEnabled = false,
+            ReferenceTemp = FanReferenceTemp.Cpu,
+            ZeroRpmTempC = 0,
+            FanHysteresisC = 2,
+            EwmaRampUp = 0.50,
+            EwmaRampDown = 0.30,
+            CustomPowerLimitsEnabled = true,
+            Pl1Watts = 85,
+            Pl2Watts = 115,
+            TccOffsetC = 0,
+            CpuBoostMode = CpuBoostMode.Aggressive,
+            GpuCoreOffsetMhz = 0,
+            GpuMemOffsetMhz = 0,
+            RefreshRateHz = 0,
+            LightingEffect = LightingEffectMode.Static
+        },
+        new UserProfilePresetDto
+        {
+            Name = "Cool & Quiet Gaming",
+            IsBuiltIn = true,
+            PowerMode = OmenPowerMode.Balanced,
+            ThermalMode = OmenThermalMode.Manual,
+            ManualFanPercent = 55,
+            DynamicFanCurveEnabled = true,
+            ReferenceTemp = FanReferenceTemp.Cpu,
+            ZeroRpmTempC = 0,
+            FanHysteresisC = 3,
+            EwmaRampUp = 0.45,
+            EwmaRampDown = 0.25,
+            CustomPowerLimitsEnabled = true,
+            Pl1Watts = 45,
+            Pl2Watts = 60,
+            TccOffsetC = 10,
+            CpuBoostMode = CpuBoostMode.EfficientEnabled,
+            GpuCoreOffsetMhz = 0,
+            GpuMemOffsetMhz = 0,
+            RefreshRateHz = 0,
+            LightingEffect = LightingEffectMode.TemperatureReactive,
+            CustomFanCurve = new FanCurveTableDto
+            {
+                CpuPoints =
+                [
+                    new FanCurvePointDto(40, 18),
+                    new FanCurvePointDto(55, 24),
+                    new FanCurvePointDto(68, 32),
+                    new FanCurvePointDto(78, 38),
+                    new FanCurvePointDto(88, 46),
+                    new FanCurvePointDto(95, 52)
+                ],
+                GpuPoints =
+                [
+                    new FanCurvePointDto(40, 18),
+                    new FanCurvePointDto(58, 26),
+                    new FanCurvePointDto(70, 34),
+                    new FanCurvePointDto(80, 42),
+                    new FanCurvePointDto(88, 50)
+                ]
+            }
+        }
+    };
+
+    public string GetLocalizedPresetName(UserProfilePresetDto preset) => preset.Name switch
+    {
+        "Silent Study" => GetString("Perf_PresetName_SilentStudy"),
+        "Balanced Daily" => GetString("Perf_PresetName_BalancedDaily"),
+        "Max Gaming" => GetString("Perf_PresetName_MaxGaming"),
+        "Cool & Quiet Gaming" => GetString("Perf_PresetName_CoolQuietGaming"),
+        _ => preset.Name
+    };
+
+    public void SaveCustomPreset(UserProfilePresetDto preset)
+    {
+        if (string.IsNullOrWhiteSpace(preset.Name))
+        {
+            return;
+        }
+
+        UserProfilePresetDto copy = ClonePreset(preset);
+        copy.Name = copy.Name.Trim();
+        copy.IsBuiltIn = false;
+
+        int existingIdx = _data.CustomPresets.FindIndex(p => string.Equals(p.Name, copy.Name, StringComparison.OrdinalIgnoreCase));
+        if (existingIdx >= 0)
+        {
+            _data.CustomPresets[existingIdx] = copy;
+        }
+        else
+        {
+            _data.CustomPresets.Add(copy);
+        }
+
+        Save();
+        PreferencesChanged?.Invoke();
+    }
+
+    public bool DeleteCustomPreset(string name)
+    {
+        int removed = _data.CustomPresets.RemoveAll(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (removed > 0)
+        {
+            Save();
+            PreferencesChanged?.Invoke();
+            return true;
+        }
+
+        return false;
+    }
+
+    private static UserProfilePresetDto ClonePreset(UserProfilePresetDto src) => new()
+    {
+        Name = src.Name ?? string.Empty,
+        IsBuiltIn = src.IsBuiltIn,
+        PowerMode = src.PowerMode,
+        ThermalMode = src.ThermalMode,
+        ManualFanPercent = src.ManualFanPercent,
+        DynamicFanCurveEnabled = src.DynamicFanCurveEnabled,
+        ReferenceTemp = src.ReferenceTemp,
+        ZeroRpmTempC = src.ZeroRpmTempC,
+        FanHysteresisC = src.FanHysteresisC,
+        EwmaRampUp = src.EwmaRampUp,
+        EwmaRampDown = src.EwmaRampDown,
+        CustomPowerLimitsEnabled = src.CustomPowerLimitsEnabled,
+        Pl1Watts = src.Pl1Watts,
+        Pl2Watts = src.Pl2Watts,
+        TccOffsetC = src.TccOffsetC,
+        CpuBoostMode = src.CpuBoostMode,
+        GpuCoreOffsetMhz = src.GpuCoreOffsetMhz,
+        GpuMemOffsetMhz = src.GpuMemOffsetMhz,
+        RefreshRateHz = src.RefreshRateHz,
+        LightingEffect = src.LightingEffect,
+        FourZoneColors = src.FourZoneColors is null ? [] : [.. src.FourZoneColors],
+        CustomFanCurve = src.CustomFanCurve is null
+            ? null
+            : new FanCurveTableDto
+            {
+                CpuPoints = src.CustomFanCurve.CpuPoints?.ToList() ?? [],
+                GpuPoints = src.CustomFanCurve.GpuPoints?.ToList() ?? [],
+                IrPoints = src.CustomFanCurve.IrPoints?.ToList() ?? []
+            }
+    };
+
     public void ApplyTheme(FrameworkElement root)
     {
         if (root is null)
@@ -451,7 +650,9 @@ public sealed class AppPreferencesService
             HighBatteryTempThresholdC = _data.HighBatteryTempThresholdC,
             LowBatteryAlertEnabled = _data.LowBatteryAlertEnabled,
             LowBatteryThresholdPercent = _data.LowBatteryThresholdPercent,
-            WinKeyLockEnabled = _data.WinKeyLockEnabled
+            WinKeyLockEnabled = _data.WinKeyLockEnabled,
+            LiveTelemetryCollapsed = _data.LiveTelemetryCollapsed,
+            CustomPresets = _data.CustomPresets.Select(ClonePreset).ToList()
         };
 
         var backup = new FullConfigBackupDto
@@ -503,6 +704,10 @@ public sealed class AppPreferencesService
             _data.LowBatteryAlertEnabled = p.LowBatteryAlertEnabled;
             _data.LowBatteryThresholdPercent = p.LowBatteryThresholdPercent <= 0 ? 15 : Math.Clamp(p.LowBatteryThresholdPercent, 5, 50);
             _data.WinKeyLockEnabled = p.WinKeyLockEnabled;
+            _data.LiveTelemetryCollapsed = p.LiveTelemetryCollapsed;
+            _data.CustomPresets = p.CustomPresets is { Count: > 0 }
+                ? p.CustomPresets.Where(x => x is not null && !string.IsNullOrWhiteSpace(x.Name)).Select(ClonePreset).ToList()
+                : [];
 
             ApplyCulture(_data.LanguageCode);
             Save();
@@ -602,6 +807,7 @@ public sealed class AppPreferencesService
                     {
                         parsed.LightStudioHardlinkPath = DefaultHardlinkPath;
                     }
+                    parsed.CustomPresets ??= [];
                     return parsed;
                 }
             }
@@ -1004,7 +1210,7 @@ public sealed class AppPreferencesService
         ["Charge_SvcTitle"] = "Background Windows Service & Integration",
         ["Charge_SvcDesc"] = "Battery charge control runs inside the background hardware service. Manage service state and legacy conflicts here.",
         ["Charge_SvcCheckBtn"] = "Check Status",
-        ["Charge_SvcMainLabel"] = "OMEN SERVICE",
+        ["Charge_SvcMainLabel"] = "VICTUS SERVICE",
         ["Charge_SvcPipeLabel"] = "IPC PIPE",
         ["Charge_SvcLegacyLabel"] = "LEGACY CHARGE SERVICE",
         ["Charge_SvcStartBtn"] = "Start (UAC)",
@@ -1157,6 +1363,131 @@ public sealed class AppPreferencesService
         ["Charge_CalBaselineHealthFormat"] = " ({0:0.0}% health)",
         ["Charge_CalStartedFormat"] = "Battery calibration started (target discharge: {0}%).",
         ["Charge_CalCancelledMsg"] = "Battery calibration cancelled. Normal charge limits restored.",
+
+        ["Tray_PowerMode"] = "Power Mode",
+        ["Tray_ThermalMode"] = "Thermal Mode",
+        ["Tray_ChargeBypass"] = "Charge Bypass",
+        ["Tray_FanPurgeStart"] = "Start 60s Max-Fan Purge",
+        ["Tray_FanPurgeStopFormat"] = "Stop Max-Fan Purge ({0}s)",
+        ["Charge_Bypass2HoursBtn"] = "Charge 2 Hours",
+
+        ["Vitals_CpuPkgPowerFormat"] = "Pkg: {0:0.0} W",
+        ["Vitals_CpuClockFormat"] = "Clock: {0:0.00} GHz",
+        ["Vitals_CpuTjMaxFormat"] = "TjMax Δ: {0:0}°C",
+        ["Vitals_ThrottleOk"] = "Nominal",
+        ["Vitals_ThrottleThermal"] = "THERMAL THROTTLE",
+        ["Vitals_ThrottlePower"] = "POWER LIMIT",
+        ["Vitals_ThrottleCurrent"] = "CURRENT LIMIT",
+        ["Vitals_SessionStatsTitle"] = "SESSION MIN / AVG / MAX",
+        ["Vitals_SessionStatsFormat"] = "CPU: {0} | GPU: {1} | Pkg: {2} | Fan: {3}",
+        ["Vitals_ResetStatsBtn"] = "Reset Stats",
+        ["Vitals_RecordCsvBtn"] = "Record CSV",
+        ["Vitals_StopCsvBtn"] = "Stop CSV",
+        ["Vitals_CsvRecordingFormat"] = "Recording: {0}",
+        ["Vitals_CsvSavedFormat"] = "Saved telemetry log: {0}",
+        ["Vitals_SmartHealthFormat"] = "{0} · {1} · Health: {2} · TBW: {3}",
+        ["Vitals_BattEtaToLimitFormat"] = "ETA to limit: {0}",
+        ["Vitals_BattEtaRemainingFormat"] = "Remaining: {0}",
+        ["Vitals_TopProcsTitle"] = "TOP PROCESSES & dGPU ACTIVITY",
+        ["Vitals_TopProcsEmpty"] = "Expand to sample live CPU, RAM, and NVIDIA dGPU process activity.",
+        ["Vitals_DgpuBadgeFormat"] = "dGPU · {0:0} MB",
+
+        ["Perf_QuickProfilesTitle"] = "QUICK PROFILES & CUSTOM PRESETS",
+        ["Perf_SavePresetBtn"] = "Save Current",
+        ["Perf_SavePresetDialogTitle"] = "Save Custom Profile Preset",
+        ["Perf_SavePresetNamePlaceholder"] = "Enter preset name (e.g., Competitive FPS)",
+        ["Perf_PresetAppliedFormat"] = "Applied preset: {0}",
+        ["Perf_PresetSavedFormat"] = "Saved custom preset: {0}",
+        ["Perf_PresetDeletedFormat"] = "Deleted custom preset: {0}",
+        ["Perf_AdvancedThermalExpander"] = "Advanced Fan Hysteresis & Zero-RPM Control",
+        ["Perf_ZeroRpmLabel"] = "Zero-RPM Fan Stop Temp",
+        ["Perf_ZeroRpmOff"] = "Off (Always Spinning)",
+        ["Perf_HysteresisLabel"] = "Thermal Hysteresis (°C)",
+        ["Perf_RampUpLabel"] = "EWMA Ramp-Up Gain",
+        ["Perf_RampDownLabel"] = "EWMA Ramp-Down Gain",
+        ["Perf_ApplyAdvancedThermalBtn"] = "Apply Curve Tuning",
+        ["Perf_LiveCpuTelemetryFormat"] = "Pkg: {0} W · Peak Clock: {1} GHz · Effective PL1: {2} · Status: {3}",
+        ["Perf_GpuTuningTitle"] = "NVIDIA dGPU CLOCK & POWER TUNING (NVML)",
+        ["Perf_GpuWakeBtn"] = "Wake & Refresh dGPU",
+        ["Perf_GpuSleepingMsg"] = "NVIDIA dGPU is sleeping in D3cold to save power. Click 'Wake & Refresh dGPU' to query offsets.",
+        ["Perf_GpuCoreOffsetLabel"] = "Core Clock Offset (MHz)",
+        ["Perf_GpuMemOffsetLabel"] = "Memory Clock Offset (MHz)",
+        ["Perf_GpuPowerLimitLabel"] = "GPU Power Limit (W)",
+        ["Perf_GpuApplyBtn"] = "Apply GPU Tuning",
+        ["Perf_GpuResetBtn"] = "Reset GPU Offsets",
+        ["Perf_GpuAppliedMsg"] = "GPU clock/power tuning updated.",
+        ["Perf_GpuPStateFormat"] = "{0} · {1} · Throttle: {2}",
+        ["Perf_BiosSwitchesTitle"] = "HP BIOS HARDWARE SWITCHES",
+        ["Perf_BiosSwitchesEmpty"] = "No writable InstrumentedBIOS toggles exposed on this firmware.",
+        ["Perf_BiosReadOnlyTag"] = "Read-Only in BIOS",
+        ["Perf_BiosToggleUpdated"] = "BIOS hardware switch updated.",
+
+        ["Charge_EtaToLimitFormat"] = "ETA to limit: ~{0}",
+        ["Charge_EtaRemainingFormat"] = "Battery remaining: ~{0}",
+        ["Charge_HistoryTitle"] = "BATTERY HEALTH & WEAR TREND",
+        ["Charge_HistoryDesc"] = "Daily logged full-charge capacity vs. design capacity over time.",
+        ["Charge_HistoryEmpty"] = "At least 2 daily snapshots are needed to plot the long-term battery health trend.",
+        ["Charge_HistorySummaryFormat"] = "{0} days logged · Latest: {1:0.0}% ({2} cycles)",
+
+        ["Lighting_EffectModeLabel"] = "Dynamic Effect Mode",
+        ["Lighting_EffectSpeedLabel"] = "Animation Speed",
+        ["Lighting_Effect_Static"] = "Static Color",
+        ["Lighting_Effect_Breathing"] = "Breathing",
+        ["Lighting_Effect_ColorCycle"] = "Color Cycle",
+        ["Lighting_Effect_Temperature"] = "CPU/GPU Temperature Reactive",
+        ["Lighting_Effect_Battery"] = "Battery Level Indicator",
+        ["Lighting_SeparateAcBatt"] = "Separate AC & Battery Brightness",
+        ["Lighting_AcBrightness"] = "AC Power Brightness",
+        ["Lighting_BattBrightness"] = "Battery Brightness",
+        ["Lighting_AutoOffLowBatt"] = "Auto-Off Backlight on Low Battery",
+        ["Lighting_LowBattThreshold"] = "Low Battery Off Threshold",
+
+        ["Common_Failed"] = "Failed",
+        ["Common_EtaHoursMinsFormat"] = "{0}h {1:D2}m",
+        ["Common_EtaMinsFormat"] = "{0}m",
+        ["Common_SecondsShortFormat"] = "{0}s",
+
+        ["Vitals_CpuPowerClockFallback"] = "Pkg: -- W · Clock: -- GHz",
+        ["Vitals_ThrottleTcc"] = "TCC CEILING",
+
+        ["Perf_PresetName_SilentStudy"] = "Silent Study",
+        ["Perf_PresetName_BalancedDaily"] = "Balanced Daily",
+        ["Perf_PresetName_MaxGaming"] = "Max Gaming",
+        ["Perf_PresetName_CoolQuietGaming"] = "Cool & Quiet Gaming",
+        ["Perf_GpuD3ColdBadge"] = "D3cold",
+        ["Perf_GpuThrottle_None"] = "None",
+        ["Perf_GpuThrottle_Idle"] = "GPU Idle",
+        ["Perf_GpuThrottle_PowerLimit"] = "Power Limit",
+        ["Perf_GpuThrottle_Thermal"] = "Thermal",
+        ["Perf_GpuThrottle_HwSlowdown"] = "HW Slowdown",
+        ["Perf_GpuThrottle_PowerBrake"] = "Power Brake",
+        ["Perf_GpuThrottle_AppClock"] = "App Clock",
+        ["Perf_GpuThrottle_Suspended"] = "Idle / Suspended",
+        ["Perf_BiosKey_ActionKeys"] = "Action Keys Mode (Fn Lock)",
+        ["Perf_BiosKey_FanAlwaysOn"] = "Fan Always On (AC)",
+        ["Perf_BiosKey_UsbCharging"] = "USB Charging When Off",
+        ["Perf_BiosVal_Enabled"] = "Enabled",
+        ["Perf_BiosVal_Disabled"] = "Disabled",
+
+        ["Charge_FwMode_InhibitRun"] = "Inhibit (0x0500 - SBIS)",
+        ["Charge_FwMode_HoldRun"] = "Hold (0x0300 - SBTC)",
+        ["Charge_FwMode_Hold"] = "Hold (SBTC)",
+        ["Charge_FwMode_Auto"] = "Auto (Normal Charge)",
+        ["Charge_FwMode_Inhibit"] = "Inhibit (SBIS)",
+        ["Charge_FwMode_Keep"] = "Keep (Leave Unchanged)",
+        ["Charge_FwBtn_Auto"] = "Auto (0x0000)",
+        ["Charge_FwBtn_Inhibit"] = "Inhibit (0x0500)",
+        ["Charge_FwBtn_Hold"] = "Hold (0x0300)",
+        ["Charge_FwReported_Auto"] = "Auto",
+        ["Charge_FwReported_Inhibit"] = "Inhibit",
+        ["Charge_FwReported_Hold"] = "Hold",
+
+        ["Lighting_KbType_Normal"] = "Single-Color Backlit",
+        ["Lighting_KbType_FourZoneWithNumpad"] = "4-Zone RGB (with Numpad)",
+        ["Lighting_KbType_FourZoneWithoutNumpad"] = "4-Zone RGB (Tenkeyless)",
+        ["Lighting_KbType_Rgb"] = "Per-Key RGB",
+        ["Lighting_KbType_OneZoneWithNumpad"] = "1-Zone RGB (with Numpad)",
+        ["Lighting_KbType_OneZoneWithoutNumpad"] = "1-Zone RGB (Tenkeyless)",
 
         ["Error_ServiceUnreachable"] = "Background control service is not running or unreachable."
     };
@@ -1501,7 +1832,7 @@ public sealed class AppPreferencesService
         ["Charge_SvcTitle"] = "Windows Arka Plan Servisi ve Durumu",
         ["Charge_SvcDesc"] = "Pil şarj kontrolü arka plan donanım servisi içinde çalışır. Servis durumunu ve eski servis çakışmalarını buradan yönetin.",
         ["Charge_SvcCheckBtn"] = "Durumu Kontrol Et",
-        ["Charge_SvcMainLabel"] = "OMEN SERVİSİ",
+        ["Charge_SvcMainLabel"] = "VICTUS SERVİSİ",
         ["Charge_SvcPipeLabel"] = "IPC KANALI",
         ["Charge_SvcLegacyLabel"] = "ESKİ ŞARJ SERVİSİ",
         ["Charge_SvcStartBtn"] = "Başlat (UAC)",
@@ -1654,6 +1985,131 @@ public sealed class AppPreferencesService
         ["Charge_CalBaselineHealthFormat"] = " (%{0:0.0} sağlık)",
         ["Charge_CalStartedFormat"] = "Batarya kalibrasyonu başlatıldı (hedef deşarj: %{0}).",
         ["Charge_CalCancelledMsg"] = "Batarya kalibrasyonu iptal edildi. Normal şarj limitleri geri yüklendi.",
+
+        ["Tray_PowerMode"] = "Güç Modu",
+        ["Tray_ThermalMode"] = "Termal Mod",
+        ["Tray_ChargeBypass"] = "Şarj Bypass",
+        ["Tray_FanPurgeStart"] = "60 sn Maks Fan Temizliği Başlat",
+        ["Tray_FanPurgeStopFormat"] = "Maks Fan Temizliğini Durdur ({0} sn)",
+        ["Charge_Bypass2HoursBtn"] = "2 Saat Şarj Et",
+
+        ["Vitals_CpuPkgPowerFormat"] = "Paket: {0:0.0} W",
+        ["Vitals_CpuClockFormat"] = "Saat: {0:0.00} GHz",
+        ["Vitals_CpuTjMaxFormat"] = "TjMax Δ: {0:0}°C",
+        ["Vitals_ThrottleOk"] = "Normal",
+        ["Vitals_ThrottleThermal"] = "TERMAL KISIT",
+        ["Vitals_ThrottlePower"] = "GÜÇ LİMİTİ",
+        ["Vitals_ThrottleCurrent"] = "AKIM LİMİTİ",
+        ["Vitals_SessionStatsTitle"] = "OTURUM MİN / ORT / MAKS",
+        ["Vitals_SessionStatsFormat"] = "CPU: {0} | GPU: {1} | Paket: {2} | Fan: {3}",
+        ["Vitals_ResetStatsBtn"] = "İstatistikleri Sıfırla",
+        ["Vitals_RecordCsvBtn"] = "CSV Kaydet",
+        ["Vitals_StopCsvBtn"] = "Kaydı Durdur",
+        ["Vitals_CsvRecordingFormat"] = "Kaydediliyor: {0}",
+        ["Vitals_CsvSavedFormat"] = "Telemetri günlüğü kaydedildi: {0}",
+        ["Vitals_SmartHealthFormat"] = "{0} · {1} · Sağlık: {2} · TBW: {3}",
+        ["Vitals_BattEtaToLimitFormat"] = "Limiti doldurma süresi: {0}",
+        ["Vitals_BattEtaRemainingFormat"] = "Kalan süre: {0}",
+        ["Vitals_TopProcsTitle"] = "EN ÇOK KAYNAK KULLANANLAR VE dGPU ETKİNLİĞİ",
+        ["Vitals_TopProcsEmpty"] = "Canlı CPU, RAM ve NVIDIA dGPU süreç etkinliğini örneklemek için genişletin.",
+        ["Vitals_DgpuBadgeFormat"] = "dGPU · {0:0} MB",
+
+        ["Perf_QuickProfilesTitle"] = "HIZLI PROFİLLER VE ÖZEL ÖN AYARLAR",
+        ["Perf_SavePresetBtn"] = "Mevcut Ayarı Kaydet",
+        ["Perf_SavePresetDialogTitle"] = "Özel Profil Ön Ayarı Kaydet",
+        ["Perf_SavePresetNamePlaceholder"] = "Ön ayar adı girin (ör. Rekabetçi FPS)",
+        ["Perf_PresetAppliedFormat"] = "Ön ayar uygulandı: {0}",
+        ["Perf_PresetSavedFormat"] = "Özel ön ayar kaydedildi: {0}",
+        ["Perf_PresetDeletedFormat"] = "Özel ön ayar silindi: {0}",
+        ["Perf_AdvancedThermalExpander"] = "Gelişmiş Fan Histerezis ve Zero-RPM Kontrolü",
+        ["Perf_ZeroRpmLabel"] = "Zero-RPM Fan Durdurma Sıcaklığı",
+        ["Perf_ZeroRpmOff"] = "Kapalı (Sürekli Döner)",
+        ["Perf_HysteresisLabel"] = "Termal Histerezis (°C)",
+        ["Perf_RampUpLabel"] = "EWMA Hızlanma Katsayısı",
+        ["Perf_RampDownLabel"] = "EWMA Yavaşlama Katsayısı",
+        ["Perf_ApplyAdvancedThermalBtn"] = "Eğri Ayarını Uygula",
+        ["Perf_LiveCpuTelemetryFormat"] = "Paket: {0} W · Tepe Saat: {1} GHz · Etkin PL1: {2} · Durum: {3}",
+        ["Perf_GpuTuningTitle"] = "NVIDIA dGPU FREKANS VE GÜÇ AYARI (NVML)",
+        ["Perf_GpuWakeBtn"] = "dGPU'yu Uyandır ve Yenile",
+        ["Perf_GpuSleepingMsg"] = "NVIDIA dGPU güç tasarrufu için D3cold uykusunda. Ofsetleri okumak için 'dGPU'yu Uyandır ve Yenile'ye tıklayın.",
+        ["Perf_GpuCoreOffsetLabel"] = "Çekirdek Saat Ofseti (MHz)",
+        ["Perf_GpuMemOffsetLabel"] = "Bellek Saat Ofseti (MHz)",
+        ["Perf_GpuPowerLimitLabel"] = "GPU Güç Limiti (W)",
+        ["Perf_GpuApplyBtn"] = "GPU Ayarını Uygula",
+        ["Perf_GpuResetBtn"] = "GPU Ofsetlerini Sıfırla",
+        ["Perf_GpuAppliedMsg"] = "GPU saat/güç ayarı güncellendi.",
+        ["Perf_GpuPStateFormat"] = "{0} · {1} · Kısıt: {2}",
+        ["Perf_BiosSwitchesTitle"] = "HP BIOS DONANIM ANAHTARLARI",
+        ["Perf_BiosSwitchesEmpty"] = "Bu BIOS sürümünde yazılabilir InstrumentedBIOS anahtarı bulunamadı.",
+        ["Perf_BiosReadOnlyTag"] = "BIOS'ta Salt Okunur",
+        ["Perf_BiosToggleUpdated"] = "BIOS donanım anahtarı güncellendi.",
+
+        ["Charge_EtaToLimitFormat"] = "Limite kalan süre: ~{0}",
+        ["Charge_EtaRemainingFormat"] = "Tahmini pil süresi: ~{0}",
+        ["Charge_HistoryTitle"] = "BATARYA SAĞLIK VE AŞINMA TRENDİ",
+        ["Charge_HistoryDesc"] = "Zaman içinde günlük kaydedilen tam şarj kapasitesi ve tasarım kapasitesi oranı.",
+        ["Charge_HistoryEmpty"] = "Uzun vadeli pil sağlığı grafiği için en az 2 günlük kayıt gereklidir.",
+        ["Charge_HistorySummaryFormat"] = "{0} gün kaydedildi · Son: %{1:0.0} ({2} döngü)",
+
+        ["Lighting_EffectModeLabel"] = "Dinamik Efekt Modu",
+        ["Lighting_EffectSpeedLabel"] = "Animasyon Hızı",
+        ["Lighting_Effect_Static"] = "Sabit Renk",
+        ["Lighting_Effect_Breathing"] = "Nefes Alma",
+        ["Lighting_Effect_ColorCycle"] = "Renk Döngüsü",
+        ["Lighting_Effect_Temperature"] = "CPU/GPU Sıcaklığına Duyarlı",
+        ["Lighting_Effect_Battery"] = "Pil Seviyesi Göstergesi",
+        ["Lighting_SeparateAcBatt"] = "Ayrı AC ve Batarya Parlaklığı",
+        ["Lighting_AcBrightness"] = "AC Gücünde Parlaklık",
+        ["Lighting_BattBrightness"] = "Bataryada Parlaklık",
+        ["Lighting_AutoOffLowBatt"] = "Düşük Bataryada Otomatik Kapat",
+        ["Lighting_LowBattThreshold"] = "Düşük Batarya Kapatma Eşiği",
+
+        ["Common_Failed"] = "Başarısız",
+        ["Common_EtaHoursMinsFormat"] = "{0}sa {1:D2}dk",
+        ["Common_EtaMinsFormat"] = "{0}dk",
+        ["Common_SecondsShortFormat"] = "{0}sn",
+
+        ["Vitals_CpuPowerClockFallback"] = "Paket: -- W · Saat: -- GHz",
+        ["Vitals_ThrottleTcc"] = "TCC TAVANI",
+
+        ["Perf_PresetName_SilentStudy"] = "Sessiz Çalışma",
+        ["Perf_PresetName_BalancedDaily"] = "Günlük Dengeli",
+        ["Perf_PresetName_MaxGaming"] = "Maksimum Oyun",
+        ["Perf_PresetName_CoolQuietGaming"] = "Serin ve Sessiz Oyun",
+        ["Perf_GpuD3ColdBadge"] = "D3cold (Uyku)",
+        ["Perf_GpuThrottle_None"] = "Yok",
+        ["Perf_GpuThrottle_Idle"] = "GPU Boşta",
+        ["Perf_GpuThrottle_PowerLimit"] = "Güç Limiti",
+        ["Perf_GpuThrottle_Thermal"] = "Termal",
+        ["Perf_GpuThrottle_HwSlowdown"] = "Donanım Yavaşlaması",
+        ["Perf_GpuThrottle_PowerBrake"] = "Güç Freni",
+        ["Perf_GpuThrottle_AppClock"] = "Uygulama Saati",
+        ["Perf_GpuThrottle_Suspended"] = "Boşta / Askıda",
+        ["Perf_BiosKey_ActionKeys"] = "İşlem Tuşları Modu (Fn Kilidi)",
+        ["Perf_BiosKey_FanAlwaysOn"] = "Fan Her Zaman Açık (AC)",
+        ["Perf_BiosKey_UsbCharging"] = "Kapalıyken USB Şarj",
+        ["Perf_BiosVal_Enabled"] = "Etkin",
+        ["Perf_BiosVal_Disabled"] = "Devre Dışı",
+
+        ["Charge_FwMode_InhibitRun"] = "Engelle (0x0500 - SBIS)",
+        ["Charge_FwMode_HoldRun"] = "Sabit Tut (0x0300 - SBTC)",
+        ["Charge_FwMode_Hold"] = "Sabit Tut (SBTC)",
+        ["Charge_FwMode_Auto"] = "Otomatik (Normal Şarj)",
+        ["Charge_FwMode_Inhibit"] = "Engelle (SBIS)",
+        ["Charge_FwMode_Keep"] = "Koru (Değiştirme)",
+        ["Charge_FwBtn_Auto"] = "Otomatik (0x0000)",
+        ["Charge_FwBtn_Inhibit"] = "Engelle (0x0500)",
+        ["Charge_FwBtn_Hold"] = "Sabit Tut (0x0300)",
+        ["Charge_FwReported_Auto"] = "Otomatik",
+        ["Charge_FwReported_Inhibit"] = "Engelle",
+        ["Charge_FwReported_Hold"] = "Sabit Tut",
+
+        ["Lighting_KbType_Normal"] = "Tek Renk Aydınlatmalı",
+        ["Lighting_KbType_FourZoneWithNumpad"] = "4 Bölgeli RGB (Sayısal Tuş Takımlı)",
+        ["Lighting_KbType_FourZoneWithoutNumpad"] = "4 Bölgeli RGB (Sayısal Tuş Takımsız)",
+        ["Lighting_KbType_Rgb"] = "Tuş Bazlı RGB",
+        ["Lighting_KbType_OneZoneWithNumpad"] = "Tek Bölgeli RGB (Sayısal Tuş Takımlı)",
+        ["Lighting_KbType_OneZoneWithoutNumpad"] = "Tek Bölgeli RGB (Sayısal Tuş Takımsız)",
 
         ["Error_ServiceUnreachable"] = "Arka plan kontrol servisi çalışmıyor veya erişilemiyor."
     };

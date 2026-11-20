@@ -23,12 +23,10 @@ public sealed partial class PerformanceControlPage : Page
     private const double PlotRightMargin = 24.0;
     private const double PlotBottomMargin = 34.0;
 
-    private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _fanSliderDebounceTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
     private readonly DispatcherTimer _cpuPowerDebounceTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
-    private DispatcherTimer? _purgeTimer;
     private int _purgeRemainingSeconds;
-    private OmenThermalMode _modeBeforePurge = OmenThermalMode.Auto;
+    private bool _isPageActive;
 
     private PowerControlProfile? _roareeProfile;
     private FanCurveTableDto _curveTable = new();
@@ -40,6 +38,10 @@ public sealed partial class PerformanceControlPage : Page
     private bool _independentFanControl;
     private int _manualFanPercent = 50;
     private int _manualFan2Percent = 50;
+    private int _zeroRpmTempC;
+    private int _fanHysteresisC = 2;
+    private double _ewmaRampUp = 0.40;
+    private double _ewmaRampDown = 0.30;
 
     private bool _suppressUiEvents;
     private bool _isDraggingNode;
@@ -47,6 +49,11 @@ public sealed partial class PerformanceControlPage : Page
     private bool _hasPendingThermalSend;
     private int _activeNodeIndex = -1;
     private int _hoveredNodeIndex = -1;
+
+    private Line? _liveCrosshairLine;
+    private Ellipse? _liveOperatingDot;
+    private GpuTuningStatusDto? _lastGpuTuning;
+    private List<BiosToggleItemDto>? _lastBiosToggles;
 
     private double? _liveCpuTempC;
     private double? _liveGpuTempC;
@@ -64,7 +71,6 @@ public sealed partial class PerformanceControlPage : Page
         {
             _suppressUiEvents = false;
         }
-        _refreshTimer.Tick += RefreshTimer_Tick;
         _fanSliderDebounceTimer.Tick += FanSliderDebounceTimer_Tick;
         _cpuPowerDebounceTimer.Tick += CpuPowerDebounceTimer_Tick;
         LoadDefaultProfile();
@@ -73,61 +79,81 @@ public sealed partial class PerformanceControlPage : Page
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        _isPageActive = true;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
-        if (App.CurrentMainWindow is not null)
-        {
-            App.CurrentMainWindow.VisibilityStateChanged += OnWindowVisibilityChanged;
-        }
+        AppServiceLocator.TelemetryHub.TelemetryUpdated += OnTelemetryUpdated;
         ApplyLocalization();
+        RebuildPresetChips();
 
-        await SyncStateFromServiceAsync();
-        await RefreshLiveTelemetryAsync();
-        if (App.CurrentMainWindow?.IsHiddenToTray != true)
+        if (AppServiceLocator.TelemetryHub.LatestFrame is { } latest)
         {
-            _refreshTimer.Start();
+            if (latest.ServiceState is not null)
+            {
+                ApplyServiceState(latest.ServiceState);
+            }
+            ApplyTelemetryFrame(latest);
         }
+        else
+        {
+            await SyncStateFromServiceAsync();
+        }
+
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
+        _ = LoadGpuTuningAsync(forceWake: false);
+        _ = LoadBiosTogglesAsync();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
-        _refreshTimer.Stop();
+        _isPageActive = false;
         _fanSliderDebounceTimer.Stop();
         _cpuPowerDebounceTimer.Stop();
-        if (_purgeRemainingSeconds > 0)
-        {
-            _ = StopMaxFanPurgeAsync(restorePreviousMode: true);
-        }
+        AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
-        if (App.CurrentMainWindow is not null)
-        {
-            App.CurrentMainWindow.VisibilityStateChanged -= OnWindowVisibilityChanged;
-        }
         base.OnNavigatedFrom(e);
     }
 
-    private void OnWindowVisibilityChanged(bool isVisible)
+    private void OnTelemetryUpdated(TelemetryFrame frame)
     {
-        DispatcherQueue.TryEnqueue(async () =>
+        if (!_isPageActive)
         {
-            if (isVisible)
+            return;
+        }
+
+        _ = DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_isPageActive)
             {
-                await RefreshLiveTelemetryAsync();
-                _refreshTimer.Start();
-            }
-            else
-            {
-                _refreshTimer.Stop();
+                ApplyTelemetryFrame(frame);
             }
         });
     }
 
     private void OnPreferencesChanged()
     {
-        DispatcherQueue.TryEnqueue(() =>
+        _ = DispatcherQueue.TryEnqueue(() =>
         {
+            if (!_isPageActive)
+            {
+                return;
+            }
+
             ApplyLocalization();
+            RebuildPresetChips();
+            SyncRefreshRateControls();
             RedrawFanCurve();
-            _ = RefreshLiveTelemetryAsync();
+            if (_lastGpuTuning is not null)
+            {
+                ApplyGpuTuningStatus(_lastGpuTuning);
+            }
+            if (_lastBiosToggles is not null)
+            {
+                RenderBiosToggles(_lastBiosToggles);
+            }
+            if (AppServiceLocator.TelemetryHub.LatestFrame is { } latest)
+            {
+                ApplyTelemetryFrame(latest);
+            }
         });
     }
 
@@ -225,6 +251,19 @@ public sealed partial class PerformanceControlPage : Page
             TccOffsetSlider.Value = tcc;
             UpdateCpuPowerLimitVisuals(state);
 
+            _zeroRpmTempC = state.ZeroRpmTempC >= 35 ? Math.Clamp(state.ZeroRpmTempC, 35, 60) : 0;
+            _fanHysteresisC = Math.Clamp(state.FanHysteresisC > 0 ? state.FanHysteresisC : 2, 1, 8);
+            _ewmaRampUp = Math.Clamp(state.EwmaRampUp > 0 ? state.EwmaRampUp : 0.40, 0.15, 0.80);
+            _ewmaRampDown = Math.Clamp(state.EwmaRampDown > 0 ? state.EwmaRampDown : 0.30, 0.10, 0.60);
+            if (ZeroRpmTempSlider is not null) ZeroRpmTempSlider.Value = _zeroRpmTempC >= 35 ? _zeroRpmTempC : 30;
+            if (FanHysteresisSlider is not null) FanHysteresisSlider.Value = _fanHysteresisC;
+            if (EwmaRampUpSlider is not null) EwmaRampUpSlider.Value = _ewmaRampUp;
+            if (EwmaRampDownSlider is not null) EwmaRampDownSlider.Value = _ewmaRampDown;
+            UpdateAdvancedThermalLabels();
+
+            _purgeRemainingSeconds = state.FanPurgeRemainingSeconds;
+            UpdateMaxFanPurgeButtonVisual();
+
             SyncRefreshRateControls();
         }
         finally
@@ -233,17 +272,12 @@ public sealed partial class PerformanceControlPage : Page
         }
     }
 
-    private async void RefreshTimer_Tick(object? sender, object e)
-    {
-        await RefreshLiveTelemetryAsync();
-    }
-
-    private async Task RefreshLiveTelemetryAsync()
+    private void ApplyTelemetryFrame(TelemetryFrame frame)
     {
         try
         {
-            ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync();
-            VitalsSnapshot snapshot = AppServiceLocator.VitalsReader.Sample(state?.CpuTempC);
+            ServiceStateDto? state = frame.ServiceState;
+            VitalsSnapshot snapshot = frame.Vitals;
 
             _liveCpuTempC = state?.CpuTempC ?? snapshot.CpuTempC;
             _liveGpuTempC = state?.GpuTempC ?? snapshot.DiscreteGpuTempC ?? _liveGpuTempC;
@@ -287,6 +321,18 @@ public sealed partial class PerformanceControlPage : Page
                     UpdateThermalControlVisuals();
                 }
 
+                int prevPurge = _purgeRemainingSeconds;
+                _purgeRemainingSeconds = state.FanPurgeRemainingSeconds;
+                if (prevPurge != _purgeRemainingSeconds || (prevPurge > 0 && _purgeRemainingSeconds == 0))
+                {
+                    if (_thermalMode != state.ThermalMode)
+                    {
+                        _thermalMode = state.ThermalMode;
+                        UpdateThermalControlVisuals();
+                    }
+                    UpdateMaxFanPurgeButtonVisual();
+                }
+
                 ThermalFanReadoutText.Text = state.CurrentFanRpms.Count > 0
                     ? $"{MainWindow.Loc("Perf_LiveFans", "Live fans:")} {string.Join(" / ", state.CurrentFanRpms.Select(r => $"{r} RPM"))}"
                     : MainWindow.Loc("Perf_LiveFansUnknown", "Live fans: -- RPM");
@@ -304,7 +350,7 @@ public sealed partial class PerformanceControlPage : Page
 
             if (!_isDraggingNode)
             {
-                RedrawFanCurve();
+                UpdateLiveCrosshairOverlay();
             }
         }
         catch
@@ -439,7 +485,9 @@ public sealed partial class PerformanceControlPage : Page
 
         if (_purgeRemainingSeconds > 0)
         {
-            await StopMaxFanPurgeAsync(restorePreviousMode: false);
+            await AppServiceLocator.PipeClient.StopFanPurgeAsync(restorePreviousMode: false);
+            _purgeRemainingSeconds = 0;
+            UpdateMaxFanPurgeButtonVisual();
         }
 
         _thermalMode = tag switch
@@ -710,7 +758,11 @@ public sealed partial class PerformanceControlPage : Page
                     DynamicFanCurveEnabled = _dynamicFanCurveEnabled,
                     ReferenceTemp = (_bypassIrSensor && _referenceTemp == FanReferenceTemp.Ir) ? FanReferenceTemp.Cpu : _referenceTemp,
                     BypassIrSensor = _bypassIrSensor,
-                    CustomFanCurve = CloneCurveTable(_curveTable)
+                    CustomFanCurve = CloneCurveTable(_curveTable),
+                    ZeroRpmTempC = _zeroRpmTempC >= 35 ? _zeroRpmTempC : 0,
+                    FanHysteresisC = Math.Clamp(_fanHysteresisC, 1, 8),
+                    EwmaRampUp = Math.Clamp(_ewmaRampUp, 0.15, 0.80),
+                    EwmaRampDown = Math.Clamp(_ewmaRampDown, 0.10, 0.60)
                 };
 
                 (bool success, string? error) = await AppServiceLocator.PipeClient.SetThermalControlAsync(req);
@@ -974,50 +1026,6 @@ public sealed partial class PerformanceControlPage : Page
         }
         FanCurveCanvas.Children.Add(boundPoly);
 
-        // Live Reference Temperature Vertical Marker & Operating Point
-        double? liveTemp = _referenceTemp switch
-        {
-            FanReferenceTemp.Gpu => _liveGpuTempC,
-            FanReferenceTemp.Ir => _liveIrTempC,
-            _ => _liveCpuTempC
-        };
-        double liveTargetKrpm = 0;
-        if (liveTemp.HasValue && liveTemp.Value > 0)
-        {
-            var tempsList = points.Select(p => p.TemperatureC).ToList();
-            var speedsList = points.Select(p => p.SpeedKrpm).ToList();
-            liveTargetKrpm = OmenDataLoader.InterpolateCurve(tempsList, speedsList, liveTemp.Value);
-
-            double clampedTemp = Math.Clamp(liveTemp.Value, minTemp, maxTemp);
-            double xTemp = PlotLeft + ((clampedTemp - minTemp) / Math.Max(1, maxTemp - minTemp)) * plotWidth;
-            Brush liveBrush = ResolveBrush("OmenStatusNormalBrush", Color.FromArgb(255, 61, 213, 152));
-            Line tempLine = new()
-            {
-                X1 = xTemp,
-                Y1 = PlotTop,
-                X2 = xTemp,
-                Y2 = PlotTop + plotHeight,
-                Stroke = liveBrush,
-                StrokeThickness = 1.5,
-                StrokeDashArray = new DoubleCollection { 4, 3 }
-            };
-            FanCurveCanvas.Children.Add(tempLine);
-
-            double yFracLive = (liveTargetKrpm - minKrpm) / Math.Max(1.0, maxKrpm - minKrpm);
-            double yLive = PlotTop + (1.0 - Math.Clamp(yFracLive, 0.0, 1.0)) * plotHeight;
-            Ellipse liveDot = new()
-            {
-                Width = 9,
-                Height = 9,
-                Fill = liveBrush,
-                Stroke = new SolidColorBrush(Color.FromArgb(255, 18, 18, 24)),
-                StrokeThickness = 1.5
-            };
-            Canvas.SetLeft(liveDot, xTemp - 4.5);
-            Canvas.SetTop(liveDot, yLive - 4.5);
-            FanCurveCanvas.Children.Add(liveDot);
-        }
-
         // Main Fan Curve Polyline
         Polyline curveLine = new()
         {
@@ -1058,18 +1066,102 @@ public sealed partial class PerformanceControlPage : Page
             }
         }
 
-        if (!anyHighlighted && HoveredNodeInfoText is not null)
+        UpdateLiveCrosshairOverlay(skipInfoText: anyHighlighted);
+    }
+
+    private void UpdateLiveCrosshairOverlay(bool skipInfoText = false)
+    {
+        if (FanCurveOverlayCanvas is null || FanCurveCanvas is null)
         {
+            return;
+        }
+
+        double width = FanCurveCanvas.ActualWidth;
+        double height = FanCurveCanvas.ActualHeight;
+        List<FanCurvePointDto> points = GetActiveCurvePoints();
+        if (width < PlotLeft + PlotRightMargin + 40 || height < PlotTop + PlotBottomMargin + 40 || points.Count == 0)
+        {
+            return;
+        }
+
+        if (_liveCrosshairLine is null || _liveOperatingDot is null || FanCurveOverlayCanvas.Children.Count < 2)
+        {
+            FanCurveOverlayCanvas.Children.Clear();
+            Brush liveBrush = ResolveBrush("OmenStatusNormalBrush", Color.FromArgb(255, 61, 213, 152));
+            _liveCrosshairLine = new Line
+            {
+                Stroke = liveBrush,
+                StrokeThickness = 1.5,
+                StrokeDashArray = new DoubleCollection { 4, 3 },
+                Visibility = Visibility.Collapsed
+            };
+            _liveOperatingDot = new Ellipse
+            {
+                Width = 9,
+                Height = 9,
+                Fill = liveBrush,
+                Stroke = new SolidColorBrush(Color.FromArgb(255, 18, 18, 24)),
+                StrokeThickness = 1.5,
+                Visibility = Visibility.Collapsed
+            };
+            FanCurveOverlayCanvas.Children.Add(_liveCrosshairLine);
+            FanCurveOverlayCanvas.Children.Add(_liveOperatingDot);
+        }
+
+        double? liveTemp = _referenceTemp switch
+        {
+            FanReferenceTemp.Gpu => _liveGpuTempC,
+            FanReferenceTemp.Ir => _liveIrTempC,
+            _ => _liveCpuTempC
+        };
+
+        bool hasTemp = liveTemp.HasValue && liveTemp.Value > 0;
+        double liveTargetKrpm = 0;
+        if (hasTemp)
+        {
+            (int minTemp, int maxTemp) = GetCurveTempRange(points);
+            (int minKrpm, int maxKrpm) = GetCurveAxisKrpmRange();
+            double plotWidth = width - PlotLeft - PlotRightMargin;
+            double plotHeight = height - PlotTop - PlotBottomMargin;
+
+            var tempsList = points.Select(p => p.TemperatureC).ToList();
+            var speedsList = points.Select(p => p.SpeedKrpm).ToList();
+            liveTargetKrpm = OmenDataLoader.InterpolateCurve(tempsList, speedsList, liveTemp!.Value);
+
+            double clampedTemp = Math.Clamp(liveTemp.Value, minTemp, maxTemp);
+            double xTemp = PlotLeft + ((clampedTemp - minTemp) / Math.Max(1, maxTemp - minTemp)) * plotWidth;
+            double yFracLive = (liveTargetKrpm - minKrpm) / Math.Max(1.0, maxKrpm - minKrpm);
+            double yLive = PlotTop + (1.0 - Math.Clamp(yFracLive, 0.0, 1.0)) * plotHeight;
+
+            _liveCrosshairLine.X1 = xTemp;
+            _liveCrosshairLine.Y1 = PlotTop;
+            _liveCrosshairLine.X2 = xTemp;
+            _liveCrosshairLine.Y2 = PlotTop + plotHeight;
+            _liveCrosshairLine.Visibility = Visibility.Visible;
+
+            Canvas.SetLeft(_liveOperatingDot, xTemp - 4.5);
+            Canvas.SetTop(_liveOperatingDot, yLive - 4.5);
+            _liveOperatingDot.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            _liveCrosshairLine.Visibility = Visibility.Collapsed;
+            _liveOperatingDot.Visibility = Visibility.Collapsed;
+        }
+
+        if (!skipInfoText && !_isDraggingNode && _hoveredNodeIndex < 0 && HoveredNodeInfoText is not null)
+        {
+            bool useF = AppServiceLocator.Preferences.UseFahrenheit;
             string refName = _referenceTemp switch
             {
                 FanReferenceTemp.Gpu => "GPU",
                 FanReferenceTemp.Ir => "IR",
                 _ => "CPU"
             };
-            if (liveTemp.HasValue && liveTemp.Value > 0)
+            if (hasTemp)
             {
                 int targetKrpmInt = (int)Math.Round(liveTargetKrpm);
-                HoveredNodeInfoText.Text = $"{refName}: {FormatTemp(liveTemp.Value, useF)} → {targetKrpmInt * 100} RPM ({targetKrpmInt / 10.0:F1} krpm)";
+                HoveredNodeInfoText.Text = $"{refName}: {FormatTemp(liveTemp!.Value, useF)} → {targetKrpmInt * 100} RPM ({targetKrpmInt / 10.0:F1} krpm)";
             }
             else
             {
@@ -1295,6 +1387,25 @@ public sealed partial class PerformanceControlPage : Page
         WinKeyLockToggle.OnContent = winKeyLabel;
         WinKeyLockToggle.OffContent = winKeyLabel;
 
+        QuickProfilesTitleText.Text = MainWindow.Loc("Perf_QuickProfilesTitle", "QUICK PROFILES & CUSTOM PRESETS");
+        SavePresetButton.Content = MainWindow.Loc("Perf_SavePresetBtn", "Save Current");
+        AdvancedThermalExpanderHeader.Text = MainWindow.Loc("Perf_AdvancedThermalExpander", "Advanced Fan Hysteresis & Zero-RPM Control");
+        ZeroRpmLabelText.Text = MainWindow.Loc("Perf_ZeroRpmLabel", "Zero-RPM Fan Stop Temp");
+        HysteresisLabelText.Text = MainWindow.Loc("Perf_HysteresisLabel", "Thermal Hysteresis (°C)");
+        RampUpLabelText.Text = MainWindow.Loc("Perf_RampUpLabel", "EWMA Ramp-Up Gain");
+        RampDownLabelText.Text = MainWindow.Loc("Perf_RampDownLabel", "EWMA Ramp-Down Gain");
+        ApplyAdvancedThermalButton.Content = MainWindow.Loc("Perf_ApplyAdvancedThermalBtn", "Apply Curve Tuning");
+        UpdateAdvancedThermalLabels();
+
+        GpuTuningTitleText.Text = MainWindow.Loc("Perf_GpuTuningTitle", "NVIDIA dGPU CLOCK & POWER TUNING (NVML)");
+        WakeGpuButton.Content = MainWindow.Loc("Perf_GpuWakeBtn", "Wake & Refresh dGPU");
+        GpuCoreOffsetLabelText.Text = MainWindow.Loc("Perf_GpuCoreOffsetLabel", "Core Clock Offset (MHz)");
+        GpuMemOffsetLabelText.Text = MainWindow.Loc("Perf_GpuMemOffsetLabel", "Memory Clock Offset (MHz)");
+        GpuPowerLimitLabelText.Text = MainWindow.Loc("Perf_GpuPowerLimitLabel", "GPU Power Limit (W)");
+        ApplyGpuTuningButton.Content = MainWindow.Loc("Perf_GpuApplyBtn", "Apply GPU Tuning");
+        ResetGpuTuningButton.Content = MainWindow.Loc("Perf_GpuResetBtn", "Reset GPU Offsets");
+        BiosSwitchesTitleText.Text = MainWindow.Loc("Perf_BiosSwitchesTitle", "HP BIOS HARDWARE SWITCHES");
+
         SyncRefreshRateControls();
     }
 
@@ -1322,6 +1433,17 @@ public sealed partial class PerformanceControlPage : Page
                 {
                     AcRefreshRateCombo.Items.Add(new ComboBoxItem { Tag = hz, Content = $"{hz} Hz" });
                     BatteryRefreshRateCombo.Items.Add(new ComboBoxItem { Tag = hz, Content = $"{hz} Hz" });
+                }
+            }
+            else
+            {
+                if (AcRefreshRateCombo.Items[0] is ComboBoxItem acAutoItem)
+                {
+                    acAutoItem.Content = MainWindow.Loc("Perf_RefreshAutoMax", "Auto (Max)");
+                }
+                if (BatteryRefreshRateCombo.Items.Count > 0 && BatteryRefreshRateCombo.Items[0] is ComboBoxItem batAutoItem)
+                {
+                    batAutoItem.Content = MainWindow.Loc("Perf_RefreshAutoMin", "Auto (Min)");
                 }
             }
 
@@ -1554,6 +1676,22 @@ public sealed partial class PerformanceControlPage : Page
             MainWindow.Loc("Perf_EffectiveLimitsFormat", "Active: {0}W PL1 / {1}W PL2"),
             effPl1,
             pl2);
+
+        if (LiveCpuTelemetryBadgeText is not null)
+        {
+            string pkgStr = state.CpuPackagePowerW is { } w and > 0 ? $"{w:0.0}" : "--";
+            string clkStr = state.CpuCoreClockMaxMhz is { } mhz and > 0 ? $"{mhz / 1000.0:0.00}" : "--";
+            string throttleStr = state.CpuThrottleFlags.HasFlag(CpuThrottleFlags.Thermal)
+                ? MainWindow.Loc("Vitals_ThrottleThermal", "THERMAL THROTTLE")
+                : state.CpuThrottleFlags.HasFlag(CpuThrottleFlags.PowerLimit)
+                    ? MainWindow.Loc("Vitals_ThrottlePower", "POWER LIMIT")
+                    : state.CpuThrottleFlags.HasFlag(CpuThrottleFlags.TccCeiling)
+                        ? MainWindow.Loc("Vitals_ThrottleTcc", "TCC CEILING")
+                        : MainWindow.Loc("Vitals_ThrottleOk", "Nominal");
+            LiveCpuTelemetryBadgeText.Text = string.Format(
+                MainWindow.Loc("Perf_LiveCpuTelemetryFormat", "Pkg: {0} W · Peak Clock: {1} GHz · Effective PL1: {2} · Status: {3}"),
+                pkgStr, clkStr, $"{effPl1}W", throttleStr);
+        }
     }
 
     private void AutoRefreshRateToggle_Toggled(object sender, RoutedEventArgs e)
@@ -1610,54 +1748,28 @@ public sealed partial class PerformanceControlPage : Page
 
     private async void MaxFanPurgeButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_purgeTimer is not null && _purgeRemainingSeconds > 0)
+        if (_purgeRemainingSeconds > 0)
         {
-            await StopMaxFanPurgeAsync(restorePreviousMode: true);
-            return;
+            await AppServiceLocator.PipeClient.StopFanPurgeAsync(restorePreviousMode: true);
+            _purgeRemainingSeconds = 0;
         }
-
-        _modeBeforePurge = _thermalMode == OmenThermalMode.Max ? OmenThermalMode.Auto : _thermalMode;
-        _purgeRemainingSeconds = 60;
-        _thermalMode = OmenThermalMode.Max;
-        UpdateThermalControlVisuals();
-        UpdateMaxFanPurgeButtonVisual();
-        await SendThermalControlAsync();
-
-        _purgeTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _purgeTimer.Tick -= PurgeTimer_Tick;
-        _purgeTimer.Tick += PurgeTimer_Tick;
-        _purgeTimer.Start();
-    }
-
-    private async void PurgeTimer_Tick(object? sender, object e)
-    {
-        _purgeRemainingSeconds--;
-        if (_purgeRemainingSeconds <= 0)
+        else
         {
-            await StopMaxFanPurgeAsync(restorePreviousMode: true);
-            return;
+            var (ok, err) = await AppServiceLocator.PipeClient.StartFanPurgeAsync(60);
+            if (ok)
+            {
+                _purgeRemainingSeconds = 60;
+                _thermalMode = OmenThermalMode.Max;
+                UpdateThermalControlVisuals();
+            }
+            else if (!string.IsNullOrWhiteSpace(err))
+            {
+                ServiceStatusBannerText.Text = err;
+            }
         }
 
         UpdateMaxFanPurgeButtonVisual();
-    }
-
-    private async Task StopMaxFanPurgeAsync(bool restorePreviousMode)
-    {
-        if (_purgeTimer is not null)
-        {
-            _purgeTimer.Stop();
-            _purgeTimer.Tick -= PurgeTimer_Tick;
-        }
-
-        _purgeRemainingSeconds = 0;
-        if (restorePreviousMode)
-        {
-            _thermalMode = _modeBeforePurge;
-            UpdateThermalControlVisuals();
-            await SendThermalControlAsync();
-        }
-
-        UpdateMaxFanPurgeButtonVisual();
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
     }
 
     private void UpdateMaxFanPurgeButtonVisual()
@@ -1670,6 +1782,442 @@ public sealed partial class PerformanceControlPage : Page
         MaxFanPurgeButton.Content = active
             ? string.Format(MainWindow.Loc("Perf_StopCooldownFormat", "Stop Cooldown ({0}s)"), _purgeRemainingSeconds)
             : MainWindow.Loc("Perf_MaxFanCooldown", "60s Max Fan Cooldown");
+    }
+
+    private void RebuildPresetChips()
+    {
+        if (PresetChipsPanel is null)
+        {
+            return;
+        }
+
+        PresetChipsPanel.Children.Clear();
+        var prefs = AppServiceLocator.Preferences;
+
+        foreach (UserProfilePresetDto preset in prefs.GetBuiltInPresets().Concat(prefs.CustomPresets))
+        {
+            var chipGrid = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 2
+            };
+
+            UserProfilePresetDto captured = preset;
+            string displayName = prefs.GetLocalizedPresetName(captured);
+            var applyBtn = new Button
+            {
+                Content = displayName,
+                Style = (Style)Application.Current.Resources["OmenSegmentButtonStyle"],
+                Padding = new Thickness(12, 6, 12, 6)
+            };
+            applyBtn.Click += async (_, _) =>
+            {
+                var (ok, err) = await App.ApplyPresetAsync(captured);
+                PresetStatusText.Text = ok
+                    ? string.Format(MainWindow.Loc("Perf_PresetAppliedFormat", "Applied preset: {0}"), displayName)
+                    : err ?? MainWindow.Loc("Common_Failed", "Failed");
+                PresetStatusText.Visibility = Visibility.Visible;
+                await SyncStateFromServiceAsync();
+            };
+            chipGrid.Children.Add(applyBtn);
+
+            if (!preset.IsBuiltIn)
+            {
+                var delBtn = new Button
+                {
+                    Content = "✕",
+                    Style = (Style)Application.Current.Resources["OmenSegmentButtonStyle"],
+                    Padding = new Thickness(7, 6, 7, 6),
+                    FontSize = 11
+                };
+                string nameToDelete = preset.Name;
+                delBtn.Click += (_, _) =>
+                {
+                    AppServiceLocator.Preferences.DeleteCustomPreset(nameToDelete);
+                    RebuildPresetChips();
+                    PresetStatusText.Text = string.Format(MainWindow.Loc("Perf_PresetDeletedFormat", "Deleted custom preset: {0}"), nameToDelete);
+                    PresetStatusText.Visibility = Visibility.Visible;
+                };
+                chipGrid.Children.Add(delBtn);
+            }
+
+            PresetChipsPanel.Children.Add(chipGrid);
+        }
+    }
+
+    private async void SavePresetButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (XamlRoot is null)
+        {
+            return;
+        }
+
+        var nameBox = new TextBox
+        {
+            PlaceholderText = MainWindow.Loc("Perf_SavePresetNamePlaceholder", "Enter preset name (e.g., Competitive FPS)")
+        };
+
+        var dialog = new ContentDialog
+        {
+            Title = MainWindow.Loc("Perf_SavePresetDialogTitle", "Save Custom Profile Preset"),
+            Content = nameBox,
+            PrimaryButtonText = MainWindow.Loc("Perf_SavePresetBtn", "Save Current"),
+            CloseButtonText = MainWindow.Loc("Charge_CalCancelBtn", "Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot
+        };
+
+        ContentDialogResult res = await dialog.ShowAsync();
+        if (res != ContentDialogResult.Primary || string.IsNullOrWhiteSpace(nameBox.Text))
+        {
+            return;
+        }
+
+        CpuBoostMode boost = CpuBoostMode.SystemDefault;
+        if (CpuBoostModeCombo.SelectedItem is ComboBoxItem { Tag: string tag } &&
+            int.TryParse(tag, out int boostVal) &&
+            Enum.IsDefined(typeof(CpuBoostMode), boostVal))
+        {
+            boost = (CpuBoostMode)boostVal;
+        }
+
+        ServiceStateDto? latestState = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState;
+        var preset = new UserProfilePresetDto
+        {
+            Name = nameBox.Text.Trim(),
+            IsBuiltIn = false,
+            PowerMode = _powerMode,
+            ThermalMode = _thermalMode,
+            ManualFanPercent = _manualFanPercent,
+            DynamicFanCurveEnabled = _dynamicFanCurveEnabled,
+            ReferenceTemp = _referenceTemp,
+            CustomFanCurve = CloneCurveTable(_curveTable),
+            ZeroRpmTempC = _zeroRpmTempC >= 35 ? _zeroRpmTempC : 0,
+            FanHysteresisC = _fanHysteresisC,
+            EwmaRampUp = _ewmaRampUp,
+            EwmaRampDown = _ewmaRampDown,
+            CustomPowerLimitsEnabled = CustomPowerLimitsToggle.IsOn,
+            Pl1Watts = Math.Clamp((int)Math.Round(Pl1PowerSlider.Value), 15, 120),
+            Pl2Watts = Math.Clamp((int)Math.Round(Pl2PowerSlider.Value), 25, 150),
+            TccOffsetC = Math.Clamp((int)Math.Round(TccOffsetSlider.Value), 0, 35),
+            CpuBoostMode = boost,
+            GpuCoreOffsetMhz = (int)Math.Round(GpuCoreOffsetSlider.Value),
+            GpuMemOffsetMhz = (int)Math.Round(GpuMemOffsetSlider.Value),
+            RefreshRateHz = AppServiceLocator.DisplayRefreshRate.GetCurrentRefreshRateHz(),
+            LightingEffect = latestState?.LightingEffect ?? LightingEffectMode.Static,
+            FourZoneColors = latestState?.FourZoneColors is { Count: > 0 } ? [.. latestState.FourZoneColors] : []
+        };
+
+        AppServiceLocator.Preferences.SaveCustomPreset(preset);
+        RebuildPresetChips();
+        PresetStatusText.Text = string.Format(MainWindow.Loc("Perf_PresetSavedFormat", "Saved custom preset: {0}"), preset.Name);
+        PresetStatusText.Visibility = Visibility.Visible;
+    }
+
+    private void AdvancedThermalSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        int zRaw = (int)Math.Round(ZeroRpmTempSlider.Value);
+        _zeroRpmTempC = zRaw >= 35 ? Math.Clamp(zRaw, 35, 60) : 0;
+        _fanHysteresisC = Math.Clamp((int)Math.Round(FanHysteresisSlider.Value), 1, 8);
+        _ewmaRampUp = Math.Round(Math.Clamp(EwmaRampUpSlider.Value, 0.15, 0.80), 2);
+        _ewmaRampDown = Math.Round(Math.Clamp(EwmaRampDownSlider.Value, 0.10, 0.60), 2);
+        UpdateAdvancedThermalLabels();
+    }
+
+    private void UpdateAdvancedThermalLabels()
+    {
+        if (ZeroRpmValueText is null)
+        {
+            return;
+        }
+
+        bool useF = AppServiceLocator.Preferences.UseFahrenheit;
+        ZeroRpmValueText.Text = _zeroRpmTempC >= 35
+            ? FormatTemp(_zeroRpmTempC, useF)
+            : MainWindow.Loc("Perf_ZeroRpmOff", "Off (Always Spinning)");
+        HysteresisValueText.Text = $"{_fanHysteresisC}°C";
+        RampUpValueText.Text = $"{_ewmaRampUp:0.00}";
+        RampDownValueText.Text = $"{_ewmaRampDown:0.00}";
+    }
+
+    private async void ApplyAdvancedThermalButton_Click(object sender, RoutedEventArgs e)
+    {
+        await SendThermalControlAsync();
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
+    }
+
+    private async Task LoadGpuTuningAsync(bool forceWake)
+    {
+        GpuTuningStatusDto? status = await AppServiceLocator.PipeClient.GetGpuTuningAsync(forceWake);
+        if (!_isPageActive)
+        {
+            return;
+        }
+
+        ApplyGpuTuningStatus(status);
+    }
+
+    private void ApplyGpuTuningStatus(GpuTuningStatusDto? status)
+    {
+        _lastGpuTuning = status;
+        if (status is null || !status.Supported)
+        {
+            GpuTuningCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        GpuTuningCard.Visibility = Visibility.Visible;
+        if (!status.IsAwake)
+        {
+            GpuTuningControlsPanel.Visibility = Visibility.Collapsed;
+            GpuSleepingNoticeText.Visibility = Visibility.Visible;
+            GpuSleepingNoticeText.Text = MainWindow.Loc("Perf_GpuSleepingMsg", "NVIDIA dGPU is sleeping in D3cold to save power. Click 'Wake & Refresh dGPU' to query offsets.");
+            GpuPStateBadgeText.Text = MainWindow.Loc("Perf_GpuD3ColdBadge", "D3cold");
+            return;
+        }
+
+        GpuSleepingNoticeText.Visibility = Visibility.Collapsed;
+        GpuTuningControlsPanel.Visibility = Visibility.Visible;
+        GpuPStateBadgeText.Text = string.Format(
+            MainWindow.Loc("Perf_GpuPStateFormat", "{0} · {1} · Throttle: {2}"),
+            status.GpuName,
+            status.PState,
+            LocalizeGpuThrottleReason(status.ThrottleReasonText));
+
+        _suppressUiEvents = true;
+        try
+        {
+            GpuCoreOffsetSlider.Minimum = status.MinCoreOffsetMhz;
+            GpuCoreOffsetSlider.Maximum = status.MaxCoreOffsetMhz;
+            GpuCoreOffsetSlider.Value = Math.Clamp(status.CoreOffsetMhz, status.MinCoreOffsetMhz, status.MaxCoreOffsetMhz);
+            GpuCoreOffsetSlider.IsEnabled = status.CanSetClockOffsets;
+
+            GpuMemOffsetSlider.Minimum = status.MinMemOffsetMhz;
+            GpuMemOffsetSlider.Maximum = status.MaxMemOffsetMhz;
+            GpuMemOffsetSlider.Value = Math.Clamp(status.MemOffsetMhz, status.MinMemOffsetMhz, status.MaxMemOffsetMhz);
+            GpuMemOffsetSlider.IsEnabled = status.CanSetClockOffsets;
+
+            if (status.CanSetPowerLimit &&
+                status.MinPowerLimitWatts.HasValue &&
+                status.MaxPowerLimitWatts.HasValue &&
+                status.PowerLimitWatts.HasValue)
+            {
+                GpuPowerLimitPanel.Visibility = Visibility.Visible;
+                GpuPowerLimitCol.Width = new GridLength(1, GridUnitType.Star);
+                GpuPowerLimitSlider.Minimum = status.MinPowerLimitWatts.Value;
+                GpuPowerLimitSlider.Maximum = status.MaxPowerLimitWatts.Value;
+                GpuPowerLimitSlider.Value = Math.Clamp(
+                    status.PowerLimitWatts.Value,
+                    status.MinPowerLimitWatts.Value,
+                    status.MaxPowerLimitWatts.Value);
+            }
+            else
+            {
+                GpuPowerLimitPanel.Visibility = Visibility.Collapsed;
+                GpuPowerLimitCol.Width = new GridLength(0);
+            }
+        }
+        finally
+        {
+            _suppressUiEvents = false;
+        }
+
+        UpdateGpuTuningValueLabels();
+        if (!string.IsNullOrWhiteSpace(status.LastError))
+        {
+            GpuTuningStatusText.Text = status.LastError;
+        }
+    }
+
+    private void GpuTuningSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (!_suppressUiEvents)
+        {
+            UpdateGpuTuningValueLabels();
+        }
+    }
+
+    private void UpdateGpuTuningValueLabels()
+    {
+        int core = (int)Math.Round(GpuCoreOffsetSlider.Value);
+        int mem = (int)Math.Round(GpuMemOffsetSlider.Value);
+        int pwr = (int)Math.Round(GpuPowerLimitSlider.Value);
+        GpuCoreOffsetValueText.Text = core > 0 ? $"+{core} MHz" : $"{core} MHz";
+        GpuMemOffsetValueText.Text = mem > 0 ? $"+{mem} MHz" : $"{mem} MHz";
+        GpuPowerLimitValueText.Text = $"{pwr} W";
+    }
+
+    private async void WakeGpuButton_Click(object sender, RoutedEventArgs e)
+    {
+        await LoadGpuTuningAsync(forceWake: true);
+    }
+
+    private async void ApplyGpuTuningButton_Click(object sender, RoutedEventArgs e)
+    {
+        var req = new SetGpuTuningRequest
+        {
+            CoreOffsetMhz = (int)Math.Round(GpuCoreOffsetSlider.Value),
+            MemOffsetMhz = (int)Math.Round(GpuMemOffsetSlider.Value),
+            PowerLimitWatts = _lastGpuTuning?.CanSetPowerLimit == true ? (int)Math.Round(GpuPowerLimitSlider.Value) : null
+        };
+
+        var (ok, err, status) = await AppServiceLocator.PipeClient.SetGpuTuningAsync(req);
+        if (status is not null)
+        {
+            ApplyGpuTuningStatus(status);
+        }
+
+        GpuTuningStatusText.Text = ok
+            ? MainWindow.Loc("Perf_GpuAppliedMsg", "GPU clock/power tuning updated.")
+            : err ?? MainWindow.Loc("Common_Failed", "Failed");
+    }
+
+    private async void ResetGpuTuningButton_Click(object sender, RoutedEventArgs e)
+    {
+        var (ok, err, status) = await AppServiceLocator.PipeClient.SetGpuTuningAsync(new SetGpuTuningRequest
+        {
+            ResetToDefault = true
+        });
+        if (status is not null)
+        {
+            ApplyGpuTuningStatus(status);
+        }
+
+        GpuTuningStatusText.Text = ok
+            ? MainWindow.Loc("Perf_GpuAppliedMsg", "GPU clock/power tuning updated.")
+            : err ?? MainWindow.Loc("Common_Failed", "Failed");
+    }
+
+    private static string LocalizeGpuThrottleReason(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return MainWindow.Loc("Perf_GpuThrottle_None", "None");
+        }
+
+        string[] parts = raw.Split(" · ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            parts[i] = parts[i] switch
+            {
+                "None" => MainWindow.Loc("Perf_GpuThrottle_None", "None"),
+                "GPU Idle" => MainWindow.Loc("Perf_GpuThrottle_Idle", "GPU Idle"),
+                "Power Limit" => MainWindow.Loc("Perf_GpuThrottle_PowerLimit", "Power Limit"),
+                "Thermal" => MainWindow.Loc("Perf_GpuThrottle_Thermal", "Thermal"),
+                "HW Slowdown" => MainWindow.Loc("Perf_GpuThrottle_HwSlowdown", "HW Slowdown"),
+                "Power Brake" => MainWindow.Loc("Perf_GpuThrottle_PowerBrake", "Power Brake"),
+                "App Clock" => MainWindow.Loc("Perf_GpuThrottle_AppClock", "App Clock"),
+                "Idle / Suspended" => MainWindow.Loc("Perf_GpuThrottle_Suspended", "Idle / Suspended"),
+                _ => parts[i]
+            };
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    private async Task LoadBiosTogglesAsync()
+    {
+        List<BiosToggleItemDto>? toggles = await AppServiceLocator.PipeClient.GetBiosTogglesAsync();
+        if (!_isPageActive)
+        {
+            return;
+        }
+
+        RenderBiosToggles(toggles);
+    }
+
+    private void RenderBiosToggles(List<BiosToggleItemDto>? toggles)
+    {
+        _lastBiosToggles = toggles;
+        BiosTogglesPanel.Children.Clear();
+        if (toggles is null || toggles.Count == 0)
+        {
+            BiosSwitchesEmptyText.Text = MainWindow.Loc("Perf_BiosSwitchesEmpty", "No writable InstrumentedBIOS toggles exposed on this firmware.");
+            BiosSwitchesEmptyText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        BiosSwitchesEmptyText.Visibility = Visibility.Collapsed;
+        foreach (BiosToggleItemDto item in toggles)
+        {
+            var rowGrid = new Grid { ColumnSpacing = 12 };
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            string localizedTitle = item.Key switch
+            {
+                "action_keys" => MainWindow.Loc("Perf_BiosKey_ActionKeys", item.DisplayName),
+                "fan_always_on" => MainWindow.Loc("Perf_BiosKey_FanAlwaysOn", item.DisplayName),
+                "usb_charging" => MainWindow.Loc("Perf_BiosKey_UsbCharging", item.DisplayName),
+                _ => item.DisplayName
+            };
+            string localizedRaw = item.RawValue.Trim() switch
+            {
+                var v when v.Equals("Enabled", StringComparison.OrdinalIgnoreCase) => MainWindow.Loc("Perf_BiosVal_Enabled", "Enabled"),
+                var v when v.Equals("Disabled", StringComparison.OrdinalIgnoreCase) => MainWindow.Loc("Perf_BiosVal_Disabled", "Disabled"),
+                _ => item.RawValue
+            };
+
+            var labelStack = new StackPanel { Spacing = 2 };
+            labelStack.Children.Add(new TextBlock
+            {
+                Text = localizedTitle,
+                FontSize = 13,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = ResolveBrush("OmenPrimaryTextBrush", Microsoft.UI.Colors.White)
+            });
+
+            string subText = item.IsReadOnly
+                ? $"{localizedRaw} ({MainWindow.Loc("Perf_BiosReadOnlyTag", "Read-Only in BIOS")})"
+                : $"{item.BiosName}: {localizedRaw}";
+            labelStack.Children.Add(new TextBlock
+            {
+                Text = subText,
+                FontSize = 11,
+                Foreground = ResolveBrush("OmenMutedTextBrush", Color.FromArgb(255, 130, 130, 148))
+            });
+            Grid.SetColumn(labelStack, 0);
+            rowGrid.Children.Add(labelStack);
+
+            var toggle = new ToggleSwitch
+            {
+                MinWidth = 0,
+                IsOn = item.Enabled,
+                IsEnabled = !item.IsReadOnly
+            };
+            string itemKey = item.Key;
+            toggle.Toggled += async (s, _) =>
+            {
+                if (_suppressUiEvents || s is not ToggleSwitch sw)
+                {
+                    return;
+                }
+
+                sw.IsEnabled = false;
+                var (ok, err, updated) = await AppServiceLocator.PipeClient.SetBiosToggleAsync(new SetBiosToggleRequest(itemKey, sw.IsOn));
+                if (updated is not null && _isPageActive)
+                {
+                    RenderBiosToggles(updated);
+                }
+                else
+                {
+                    sw.IsEnabled = true;
+                }
+
+                ServiceStatusBannerText.Text = ok
+                    ? MainWindow.Loc("Perf_BiosToggleUpdated", "BIOS hardware switch updated.")
+                    : err ?? ServiceStatusBannerText.Text;
+            };
+            Grid.SetColumn(toggle, 1);
+            rowGrid.Children.Add(toggle);
+
+            BiosTogglesPanel.Children.Add(rowGrid);
+        }
     }
 
     private static FanCurveTableDto CloneCurveTable(FanCurveTableDto source) => new()

@@ -30,6 +30,21 @@ public sealed partial class SystemVitalsPage : Page
         public Brush UsageBrush { get; init; } = MainWindow.CreateUsageGradientBrush(0);
     }
 
+    private sealed class StorageHealthDisplayRow
+    {
+        public string Summary { get; init; } = string.Empty;
+    }
+
+    private sealed class ProcessDisplayRow
+    {
+        public string Title { get; init; } = string.Empty;
+        public string CpuText { get; init; } = string.Empty;
+        public string RamText { get; init; } = string.Empty;
+        public string GpuText { get; init; } = string.Empty;
+        public string DgpuBadgeText { get; init; } = string.Empty;
+        public Visibility DgpuBadgeVisibility { get; init; } = Visibility.Collapsed;
+    }
+
     private sealed class CoreTempDisplayRow : INotifyPropertyChanged
     {
         private string _coreName = string.Empty;
@@ -95,12 +110,13 @@ public sealed partial class SystemVitalsPage : Page
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS lpSystemPowerStatus);
 
-    private const int MaxHistorySamples = 30;
-    private readonly Queue<double> _cpuTempHistory = new();
-    private readonly Queue<double> _gpuTempHistory = new();
-    private readonly Queue<double> _fanRpmHistory = new();
+    private const int RingSegmentCount = 50;
+
     private readonly ObservableCollection<CoreTempDisplayRow> _coreTempRows = [];
-    private ChargeControlStatusDto? _latestChargeStatus;
+    private readonly Microsoft.UI.Xaml.Shapes.Path[] _cpuRingSegments = new Microsoft.UI.Xaml.Shapes.Path[RingSegmentCount];
+    private readonly Microsoft.UI.Xaml.Shapes.Path[] _ramRingSegments = new Microsoft.UI.Xaml.Shapes.Path[RingSegmentCount];
+    private readonly LinearGradientBrush?[] _gpuBarBrushCache = new LinearGradientBrush?[21];
+
     private static readonly SolidColorBrush FallbackWarningBrush = new(Color.FromArgb(255, 245, 166, 35));
     private static readonly SolidColorBrush FallbackHotBrush = new(Color.FromArgb(255, 255, 77, 79));
     private static readonly SolidColorBrush FallbackSecondaryBrush = new(Color.FromArgb(255, 160, 160, 175));
@@ -108,86 +124,119 @@ public sealed partial class SystemVitalsPage : Page
     private static readonly SolidColorBrush TransparentBrush = new(Color.FromArgb(0, 0, 0, 0));
     private static readonly SolidColorBrush WhiteBrush = new(Color.FromArgb(255, 255, 255, 255));
 
-    private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
-    private bool _isRefreshing;
+    private DispatcherTimer? _topProcsTimer;
+    private bool _isPageActive;
+    private bool _topProcsExpanded;
+    private bool _isSamplingProcs;
+    private string _lastDrivesSignature = string.Empty;
+    private ChargeControlStatusDto? _latestChargeStatus;
     private ServiceStateDto? _latestState;
     private VitalsSnapshot? _latestSnapshot;
+    private IReadOnlyList<DgpuProcessDto> _latestDgpuProcesses = [];
 
     public SystemVitalsPage()
     {
         InitializeComponent();
         CpuCoresItemsControl.ItemsSource = _coreTempRows;
-        _refreshTimer.Tick += RefreshTimer_Tick;
     }
 
-    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        _isPageActive = true;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
-        if (App.CurrentMainWindow is not null)
-        {
-            App.CurrentMainWindow.VisibilityStateChanged += OnWindowVisibilityChanged;
-        }
+        AppServiceLocator.TelemetryHub.TelemetryUpdated += OnTelemetryUpdated;
 
         ApplyLocalization();
         UpdateUnitToggleVisuals();
-        BindStartupDrives();
+        UpdateCsvButtonVisuals();
 
-        await RefreshAllAsync();
-        if (App.CurrentMainWindow?.IsHiddenToTray != true)
+        if (AppServiceLocator.TelemetryHub.LatestFrame is { } latest)
         {
-            _refreshTimer.Start();
+            ApplyTelemetryFrame(latest);
         }
+        else
+        {
+            RenderDrives(AppServiceLocator.VitalsReader.GetDrivesSnapshot());
+        }
+
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
-        _refreshTimer.Stop();
-        _refreshTimer.Tick -= RefreshTimer_Tick;
+        _isPageActive = false;
+        StopTopProcessesTimer();
+        AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
-        if (App.CurrentMainWindow is not null)
-        {
-            App.CurrentMainWindow.VisibilityStateChanged -= OnWindowVisibilityChanged;
-        }
         base.OnNavigatedFrom(e);
     }
 
-    private void OnWindowVisibilityChanged(bool isVisible)
+    private void OnTelemetryUpdated(TelemetryFrame frame)
     {
-        DispatcherQueue.TryEnqueue(async () =>
+        if (!_isPageActive)
         {
-            if (isVisible)
+            return;
+        }
+
+        _ = DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_isPageActive)
             {
-                await RefreshAllAsync();
-                _refreshTimer.Start();
-            }
-            else
-            {
-                _refreshTimer.Stop();
+                ApplyTelemetryFrame(frame);
             }
         });
     }
 
     private void OnPreferencesChanged()
     {
-        DispatcherQueue.TryEnqueue(() =>
+        _ = DispatcherQueue.TryEnqueue(() =>
         {
+            if (!_isPageActive)
+            {
+                return;
+            }
+
             ApplyLocalization();
             UpdateUnitToggleVisuals();
-            BindStartupDrives();
-            if (_latestSnapshot is not null)
+            UpdateCsvButtonVisuals();
+            _lastDrivesSignature = string.Empty;
+            if (AppServiceLocator.TelemetryHub.LatestFrame is { } latest)
             {
-                RenderSnapshot(_latestSnapshot, _latestState, recordHistory: false);
+                ApplyTelemetryFrame(latest);
             }
-            _ = RefreshAllAsync();
+            if (_topProcsExpanded)
+            {
+                _ = SampleAndRenderTopProcessesAsync();
+            }
         });
     }
 
-    private void BindStartupDrives()
+    private void ApplyTelemetryFrame(TelemetryFrame frame)
     {
+        _latestState = frame.ServiceState;
+        _latestChargeStatus = frame.ChargeStatus;
+        _latestSnapshot = frame.Vitals;
+        _latestDgpuProcesses = frame.DgpuProcesses;
+
+        RenderDrives(frame.Vitals.Drives);
+        RenderSnapshot(frame.Vitals, frame.ServiceState);
+        RenderPowerAndBattery(frame.ChargeStatus, AppServiceLocator.Preferences.UseFahrenheit);
+        RenderSessionStats(AppServiceLocator.Preferences.UseFahrenheit);
+    }
+
+    private void RenderDrives(IReadOnlyList<StorageDriveInfo> drives)
+    {
+        string sig = string.Join('|', drives.Select(d => $"{d.Name}:{d.FreeBytes:0}:{d.TotalBytes:0}"));
+        if (string.Equals(sig, _lastDrivesSignature, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _lastDrivesSignature = sig;
         string freeFormat = MainWindow.Loc("Vitals_DriveFreeFormat", "{0} free");
         string totalFormat = MainWindow.Loc("Vitals_DriveTotalFormat", "Total: {0}");
-        DrivesItemsControl.ItemsSource = AppServiceLocator.VitalsReader.GetStartupDrives()
+        DrivesItemsControl.ItemsSource = drives
             .Select(d =>
             {
                 double pct = Math.Clamp(d.UsagePercent, 0, 100);
@@ -203,46 +252,7 @@ public sealed partial class SystemVitalsPage : Page
             .ToList();
     }
 
-    private async void RefreshTimer_Tick(object? sender, object e)
-    {
-        await RefreshAllAsync();
-    }
-
-    private async Task RefreshAllAsync()
-    {
-        if (_isRefreshing)
-        {
-            return;
-        }
-
-        _isRefreshing = true;
-        try
-        {
-            ServiceStateDto? state = await AppServiceLocator.PipeClient.GetStateAsync();
-            _latestState = state;
-            _latestChargeStatus = await AppServiceLocator.PipeClient.GetChargeStatusAsync();
-
-            VitalsSnapshot snapshot = AppServiceLocator.VitalsReader.Sample(
-                state?.CpuTempC,
-                state?.IgpuTempC,
-                state?.IgpuLoadPercent,
-                state?.DgpuLoadPercent);
-            _latestSnapshot = snapshot;
-
-            RenderSnapshot(snapshot, state, recordHistory: true);
-            RenderPowerAndBattery(_latestChargeStatus, AppServiceLocator.Preferences.UseFahrenheit);
-        }
-        catch
-        {
-            // Keep UI responsive even if telemetry read hits a transient error.
-        }
-        finally
-        {
-            _isRefreshing = false;
-        }
-    }
-
-    private void RenderSnapshot(VitalsSnapshot snapshot, ServiceStateDto? state, bool recordHistory = true)
+    private void RenderSnapshot(VitalsSnapshot snapshot, ServiceStateDto? state)
     {
         bool useF = AppServiceLocator.Preferences.UseFahrenheit;
 
@@ -275,7 +285,7 @@ public sealed partial class SystemVitalsPage : Page
         gpuUsage = Math.Clamp(gpuUsage, 0, 100);
         GpuUsageText.Text = $"{gpuUsage:F0}%";
         GpuUsageBar.Value = gpuUsage;
-        GpuUsageBar.Foreground = MainWindow.CreateUsageGradientBrush(gpuUsage);
+        GpuUsageBar.Foreground = GetCachedUsageBarBrush(gpuUsage);
 
         string igpuName = string.IsNullOrWhiteSpace(snapshot.IntegratedGpuName) ? "iGPU" : snapshot.IntegratedGpuName;
         double? igpuTemp = state?.IgpuTempC ?? snapshot.IntegratedGpuTempC ?? state?.CpuTempC ?? snapshot.CpuTempC;
@@ -321,7 +331,7 @@ public sealed partial class SystemVitalsPage : Page
         // CPU
         double cpuUsage = Math.Clamp(snapshot.CpuUsagePercent, 0, 100);
         CpuUsageText.Text = $"{cpuUsage:F0}%";
-        UpdateRingGeometry(CpuRingCanvas, cpuUsage);
+        UpdateRingGeometry(CpuRingCanvas, _cpuRingSegments, cpuUsage);
         CpuNameText.Text = string.IsNullOrWhiteSpace(snapshot.CpuName) ? "CPU" : snapshot.CpuName;
 
         if (snapshot.CpuTempC.HasValue && snapshot.CpuTempC.Value > 0)
@@ -335,6 +345,8 @@ public sealed partial class SystemVitalsPage : Page
             CpuTempText.Foreground = ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175));
         }
 
+        RenderCpuExtendedMetrics(state);
+
         // CPU Per-Core Details Drawer (only rebuild visual items when drawer is open)
         if (CpuDetailsDrawer.Visibility == Visibility.Visible)
         {
@@ -344,24 +356,20 @@ public sealed partial class SystemVitalsPage : Page
         // RAM
         double ramUsage = Math.Clamp(snapshot.RamUsagePercent, 0, 100);
         RamUsageText.Text = $"{ramUsage:F0}%";
-        UpdateRingGeometry(RamRingCanvas, ramUsage);
+        UpdateRingGeometry(RamRingCanvas, _ramRingSegments, ramUsage);
         RamRatioText.Text = $"{snapshot.RamUsedGb:F1} / {snapshot.RamTotalGb:F1} GB";
 
-        // Network (Storage is bound once at startup via BindStartupDrives to prevent visual jumping)
+        // Storage S.M.A.R.T. health
+        RenderStorageHealth(state?.StorageHealth, useF);
+
+        // Network
         DownloadSpeedText.Text = $"{snapshot.NetworkDownloadMbps:F2} Mbps";
         UploadSpeedText.Text = $"{snapshot.NetworkUploadMbps:F2} Mbps";
 
-        // 60-second live telemetry charts
+        // 60-second live telemetry charts (backed by TelemetryHub ring buffer)
         double cpuVal = snapshot.CpuTempC ?? state?.CpuTempC ?? 0;
         double gpuVal = dgpuTemp ?? igpuTemp ?? 0;
         double fanMaxRpm = state?.CurrentFanRpms.Count > 0 ? state.CurrentFanRpms.Max() : 0;
-
-        if (recordHistory)
-        {
-            EnqueueHistorySample(_cpuTempHistory, cpuVal);
-            EnqueueHistorySample(_gpuTempHistory, gpuVal);
-            EnqueueHistorySample(_fanRpmHistory, fanMaxRpm);
-        }
 
         string cpuTempDisp = cpuVal > 0 ? FormatTemp(cpuVal, useF) : "--";
         ChartCpuValueText.Text = $"{cpuTempDisp} · {cpuUsage:F0}%";
@@ -422,13 +430,8 @@ public sealed partial class SystemVitalsPage : Page
         {
             PowerMode = targetMode
         };
-        (bool success, string? error) = await AppServiceLocator.PipeClient.SetPowerModeAsync(req);
-        if (!success && !string.IsNullOrWhiteSpace(error))
-        {
-            ServiceLinkStatusText.Text = error;
-        }
-
-        await RefreshAllAsync();
+        await AppServiceLocator.PipeClient.SetPowerModeAsync(req);
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
     }
 
     private void TempUnitButton_Click(object sender, RoutedEventArgs e)
@@ -439,7 +442,10 @@ public sealed partial class SystemVitalsPage : Page
             UpdateUnitToggleVisuals();
             if (_latestSnapshot is not null)
             {
-                RenderSnapshot(_latestSnapshot, _latestState, recordHistory: false);
+                bool useF = AppServiceLocator.Preferences.UseFahrenheit;
+                RenderSnapshot(_latestSnapshot, _latestState);
+                RenderPowerAndBattery(_latestChargeStatus, useF);
+                RenderSessionStats(useF);
             }
         }
     }
@@ -599,7 +605,12 @@ public sealed partial class SystemVitalsPage : Page
         ChartCpuLabel.Text = MainWindow.Loc("Vitals_ChartCpuLabel", "CPU TEMP & LOAD");
         ChartGpuLabel.Text = MainWindow.Loc("Vitals_ChartGpuLabel", "GPU TEMP & POWER");
         ChartFanLabel.Text = MainWindow.Loc("Vitals_ChartFanLabel", "FAN SPEED (RPM)");
+        ResetStatsButton.Content = MainWindow.Loc("Vitals_ResetStatsBtn", "Reset Stats");
+        TopProcsCardTitle.Text = MainWindow.Loc("Vitals_TopProcsTitle", "TOP PROCESSES & dGPU ACTIVITY");
+        TopProcessesEmptyText.Text = MainWindow.Loc("Vitals_TopProcsEmpty", "Expand to sample live CPU, RAM, and NVIDIA dGPU process activity.");
+        UpdateCsvButtonVisuals();
         UpdateLiveChartsCollapseVisuals();
+        UpdateTopProcsCollapseVisuals();
     }
 
     private void TelemetryChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -607,33 +618,28 @@ public sealed partial class SystemVitalsPage : Page
         RedrawTelemetryCharts();
     }
 
-    private static void EnqueueHistorySample(Queue<double> queue, double value)
-    {
-        queue.Enqueue(Math.Max(0, value));
-        while (queue.Count > MaxHistorySamples)
-        {
-            queue.Dequeue();
-        }
-    }
-
     private void RedrawTelemetryCharts()
     {
-        DrawSparkline(ChartCpuCanvas, _cpuTempHistory, 25.0, 100.0, Color.FromArgb(255, 233, 46, 99));
-        DrawSparkline(ChartGpuCanvas, _gpuTempHistory, 25.0, 95.0, Color.FromArgb(255, 255, 122, 24));
-        DrawSparkline(ChartFanCanvas, _fanRpmHistory, 0.0, 6000.0, Color.FromArgb(255, 56, 189, 248));
+        TelemetryHistorySnapshot hist = AppServiceLocator.TelemetryHub.GetHistorySnapshot();
+        DrawSparkline(ChartCpuCanvas, hist.CpuTempHistory, 25.0, 100.0, Color.FromArgb(255, 233, 46, 99));
+        DrawSparkline(ChartGpuCanvas, hist.GpuTempHistory, 25.0, 95.0, Color.FromArgb(255, 255, 122, 24));
+        DrawSparkline(ChartFanCanvas, hist.Fan1RpmHistory, 0.0, 6000.0, Color.FromArgb(255, 56, 189, 248));
     }
 
-    private static void DrawSparkline(Canvas canvas, Queue<double> samples, double minVal, double maxVal, Color strokeColor)
+    private static void DrawSparkline(Canvas canvas, double[] arr, double minVal, double maxVal, Color strokeColor)
     {
-        canvas.Children.Clear();
         double w = canvas.ActualWidth;
         double h = canvas.ActualHeight;
-        if (w <= 4 || h <= 4 || samples.Count == 0)
+        if (w <= 4 || h <= 4 || arr.Length == 0)
         {
+            if (canvas.Children.Count == 2 && canvas.Children[0] is Polygon pClear && canvas.Children[1] is Polyline lClear)
+            {
+                pClear.Points.Clear();
+                lClear.Points.Clear();
+            }
             return;
         }
 
-        double[] arr = [.. samples];
         double range = Math.Max(1.0, maxVal - minVal);
         const double padY = 4.0;
         double usableH = Math.Max(4.0, h - padY * 2);
@@ -655,14 +661,10 @@ public sealed partial class SystemVitalsPage : Page
         else
         {
             fillPoints.Add(new Point(0, h));
+            int divisor = arr.Length < TelemetryHubService.MaxHistorySamples ? arr.Length - 1 : TelemetryHubService.MaxHistorySamples - 1;
             for (int i = 0; i < arr.Length; i++)
             {
-                double x = (double)i / (MaxHistorySamples - 1) * w;
-                if (arr.Length < MaxHistorySamples)
-                {
-                    x = (double)i / (arr.Length - 1) * w;
-                }
-
+                double x = (double)i / divisor * w;
                 double norm = Math.Clamp((arr[i] - minVal) / range, 0.0, 1.0);
                 double y = h - padY - norm * usableH;
                 var pt = new Point(x, y);
@@ -673,21 +675,268 @@ public sealed partial class SystemVitalsPage : Page
             fillPoints.Add(new Point(lastX, h));
         }
 
-        var fillPolygon = new Polygon
+        if (canvas.Children.Count == 2 && canvas.Children[0] is Polygon existingPoly && canvas.Children[1] is Polyline existingLine)
+        {
+            existingPoly.Points = fillPoints;
+            existingLine.Points = linePoints;
+            return;
+        }
+
+        canvas.Children.Clear();
+        canvas.Children.Add(new Polygon
         {
             Points = fillPoints,
             Fill = new SolidColorBrush(Color.FromArgb(36, strokeColor.R, strokeColor.G, strokeColor.B))
-        };
-        canvas.Children.Add(fillPolygon);
-
-        var polyline = new Polyline
+        });
+        canvas.Children.Add(new Polyline
         {
             Points = linePoints,
             Stroke = new SolidColorBrush(strokeColor),
             StrokeThickness = 2,
             StrokeLineJoin = PenLineJoin.Round
-        };
-        canvas.Children.Add(polyline);
+        });
+    }
+
+    private void RenderCpuExtendedMetrics(ServiceStateDto? state)
+    {
+        var parts = new List<string>(3);
+        if (state?.CpuPackagePowerW is { } pkgW and > 0)
+        {
+            parts.Add(string.Format(MainWindow.Loc("Vitals_CpuPkgPowerFormat", "Pkg: {0:0.0} W"), pkgW));
+        }
+        if (state?.CpuCoreClockMaxMhz is { } clkMhz and > 0)
+        {
+            parts.Add(string.Format(MainWindow.Loc("Vitals_CpuClockFormat", "Clock: {0:0.00} GHz"), clkMhz / 1000.0));
+        }
+        if (state?.CpuDistanceToTjMaxC is { } tjDelta)
+        {
+            parts.Add(string.Format(MainWindow.Loc("Vitals_CpuTjMaxFormat", "TjMax Δ: {0:0}°C"), tjDelta));
+        }
+
+        CpuPowerClockText.Text = parts.Count > 0
+            ? string.Join(" · ", parts)
+            : MainWindow.Loc("Vitals_CpuPowerClockFallback", "Pkg: -- W · Clock: -- GHz");
+
+        CpuThrottleFlags flags = state?.CpuThrottleFlags ?? CpuThrottleFlags.None;
+        if (flags.HasFlag(CpuThrottleFlags.Thermal))
+        {
+            CpuThrottleText.Text = MainWindow.Loc("Vitals_ThrottleThermal", "THERMAL THROTTLE");
+            CpuThrottleText.Foreground = FallbackHotBrush;
+        }
+        else if (flags.HasFlag(CpuThrottleFlags.PowerLimit))
+        {
+            CpuThrottleText.Text = MainWindow.Loc("Vitals_ThrottlePower", "POWER LIMIT");
+            CpuThrottleText.Foreground = FallbackWarningBrush;
+        }
+        else if (flags.HasFlag(CpuThrottleFlags.TccCeiling))
+        {
+            CpuThrottleText.Text = MainWindow.Loc("Vitals_ThrottleTcc", "TCC CEILING");
+            CpuThrottleText.Foreground = FallbackWarningBrush;
+        }
+        else
+        {
+            CpuThrottleText.Text = MainWindow.Loc("Vitals_ThrottleOk", "Nominal");
+            CpuThrottleText.Foreground = ResolveBrush("OmenStatusNormalBrush", Color.FromArgb(255, 61, 213, 152));
+        }
+    }
+
+    private void RenderStorageHealth(List<StorageHealthDto>? smartList, bool useF)
+    {
+        if (smartList is null || smartList.Count == 0)
+        {
+            StorageHealthItemsControl.ItemsSource = null;
+            return;
+        }
+
+        string fmt = MainWindow.Loc("Vitals_SmartHealthFormat", "{0} · {1} · Health: {2} · TBW: {3}");
+        StorageHealthItemsControl.ItemsSource = smartList
+            .Select(s => new StorageHealthDisplayRow
+            {
+                Summary = string.Format(
+                    fmt,
+                    s.Name,
+                    s.TempC.HasValue ? FormatTemp(s.TempC.Value, useF) : "--",
+                    s.HealthPercent.HasValue ? $"{s.HealthPercent.Value:0}%" : "--%",
+                    s.DataWrittenTb.HasValue ? $"{s.DataWrittenTb.Value:0.0} TB" : "--")
+            })
+            .ToList();
+    }
+
+    private void RenderSessionStats(bool useF)
+    {
+        SessionTelemetryStats stats = AppServiceLocator.TelemetryHub.GetSessionStats();
+        if (stats.SampleCount == 0)
+        {
+            SessionStatsSummaryText.Text = $"{MainWindow.Loc("Vitals_SessionStatsTitle", "SESSION MIN / AVG / MAX")}: --";
+            return;
+        }
+
+        static string FmtStat(MetricStats m, string unit, Func<double, double>? convert = null, string fmt = "0")
+        {
+            if (!m.Min.HasValue || !m.Avg.HasValue || !m.Max.HasValue)
+            {
+                return "--";
+            }
+
+            double min = convert?.Invoke(m.Min.Value) ?? m.Min.Value;
+            double avg = convert?.Invoke(m.Avg.Value) ?? m.Avg.Value;
+            double max = convert?.Invoke(m.Max.Value) ?? m.Max.Value;
+            return $"{min.ToString(fmt)}/{avg.ToString(fmt)}/{max.ToString(fmt)}{unit}";
+        }
+
+        double ConvertT(double c) => useF ? (c * 9.0 / 5.0) + 32.0 : c;
+        string tUnit = useF ? "°F" : "°C";
+
+        string cpuStr = FmtStat(stats.CpuTempC, tUnit, ConvertT, "0");
+        string gpuStr = FmtStat(stats.GpuTempC, tUnit, ConvertT, "0");
+        string pkgStr = FmtStat(stats.CpuPackagePowerW, "W", null, "0.0");
+        string fanStr = FmtStat(stats.Fan1Rpm, " RPM", null, "0");
+
+        string body = string.Format(
+            MainWindow.Loc("Vitals_SessionStatsFormat", "CPU: {0} | GPU: {1} | Pkg: {2} | Fan: {3}"),
+            cpuStr, gpuStr, pkgStr, fanStr);
+        SessionStatsSummaryText.Text = $"{MainWindow.Loc("Vitals_SessionStatsTitle", "SESSION MIN / AVG / MAX")} ({stats.SampleCount}): {body}";
+    }
+
+    private void ResetStatsButton_Click(object sender, RoutedEventArgs e)
+    {
+        AppServiceLocator.TelemetryHub.ResetSessionStats();
+        RenderSessionStats(AppServiceLocator.Preferences.UseFahrenheit);
+    }
+
+    private void CsvRecordButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppServiceLocator.TelemetryHub.IsRecordingCsv)
+        {
+            string? savedPath = AppServiceLocator.TelemetryHub.StopCsvRecording();
+            UpdateCsvButtonVisuals();
+            if (!string.IsNullOrWhiteSpace(savedPath))
+            {
+                CsvStatusText.Text = string.Format(
+                    MainWindow.Loc("Vitals_CsvSavedFormat", "Saved telemetry log: {0}"),
+                    System.IO.Path.GetFileName(savedPath));
+                CsvStatusText.Visibility = Visibility.Visible;
+            }
+        }
+        else
+        {
+            string path = AppServiceLocator.TelemetryHub.StartCsvRecording();
+            UpdateCsvButtonVisuals();
+            CsvStatusText.Text = string.Format(
+                MainWindow.Loc("Vitals_CsvRecordingFormat", "Recording: {0}"),
+                System.IO.Path.GetFileName(path));
+            CsvStatusText.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void UpdateCsvButtonVisuals()
+    {
+        bool recording = AppServiceLocator.TelemetryHub.IsRecordingCsv;
+        CsvRecordButton.Content = recording
+            ? MainWindow.Loc("Vitals_StopCsvBtn", "Stop CSV")
+            : MainWindow.Loc("Vitals_RecordCsvBtn", "Record CSV");
+        ApplySegmentState(CsvRecordButton, recording);
+
+        if (recording && AppServiceLocator.TelemetryHub.CurrentCsvPath is { } p)
+        {
+            CsvStatusText.Text = string.Format(
+                MainWindow.Loc("Vitals_CsvRecordingFormat", "Recording: {0}"),
+                System.IO.Path.GetFileName(p));
+            CsvStatusText.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void TopProcsHeader_PointerPressed(object sender, PointerRoutedEventArgs e)
+        => ToggleTopProcsExpanded();
+
+    private void TopProcsToggleButton_Click(object sender, RoutedEventArgs e)
+        => ToggleTopProcsExpanded();
+
+    private void ToggleTopProcsExpanded()
+    {
+        _topProcsExpanded = !_topProcsExpanded;
+        UpdateTopProcsCollapseVisuals();
+        if (_topProcsExpanded)
+        {
+            StartTopProcessesTimer();
+            _ = SampleAndRenderTopProcessesAsync();
+        }
+        else
+        {
+            StopTopProcessesTimer();
+        }
+    }
+
+    private void UpdateTopProcsCollapseVisuals()
+    {
+        TopProcsContentPanel.Visibility = _topProcsExpanded ? Visibility.Visible : Visibility.Collapsed;
+        TopProcsToggleButton.Content = _topProcsExpanded
+            ? MainWindow.Loc("Vitals_HideCharts", "Hide ▴")
+            : MainWindow.Loc("Vitals_ShowCharts", "Show ▾");
+    }
+
+    private void StartTopProcessesTimer()
+    {
+        if (_topProcsTimer is null)
+        {
+            _topProcsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            _topProcsTimer.Tick += async (_, _) => await SampleAndRenderTopProcessesAsync();
+        }
+        _topProcsTimer.Start();
+    }
+
+    private void StopTopProcessesTimer()
+    {
+        _topProcsTimer?.Stop();
+    }
+
+    private async Task SampleAndRenderTopProcessesAsync()
+    {
+        if (!_isPageActive || !_topProcsExpanded || _isSamplingProcs)
+        {
+            return;
+        }
+
+        _isSamplingProcs = true;
+        try
+        {
+            List<ProcessMetricItem> procs = await AppServiceLocator.ProcessMonitor.GetTopProcessesAsync(8, _latestDgpuProcesses);
+            if (!_isPageActive || !_topProcsExpanded)
+            {
+                return;
+            }
+
+            if (procs.Count == 0)
+            {
+                TopProcessesEmptyText.Visibility = Visibility.Visible;
+                TopProcessesItemsControl.ItemsSource = null;
+                return;
+            }
+
+            TopProcessesEmptyText.Visibility = Visibility.Collapsed;
+            string dgpuFmt = MainWindow.Loc("Vitals_DgpuBadgeFormat", "dGPU · {0:0} MB");
+            TopProcessesItemsControl.ItemsSource = procs.Select(p => new ProcessDisplayRow
+            {
+                Title = string.IsNullOrWhiteSpace(p.Description) || string.Equals(p.Description, p.Name, StringComparison.OrdinalIgnoreCase)
+                    ? $"{p.Name} ({p.Pid})"
+                    : $"{p.Description} ({p.Name})",
+                CpuText = $"{p.CpuPercent:0.0}% CPU",
+                RamText = $"{p.RamMb:0} MB",
+                GpuText = p.GpuPercent > 0.1 ? $"{p.GpuPercent:0.0}% GPU" : "-- GPU",
+                DgpuBadgeVisibility = p.IsUsingDgpu ? Visibility.Visible : Visibility.Collapsed,
+                DgpuBadgeText = p.IsUsingDgpu ? string.Format(dgpuFmt, p.DgpuVramMb) : string.Empty
+            }).ToList();
+        }
+        finally
+        {
+            _isSamplingProcs = false;
+        }
+    }
+
+    private LinearGradientBrush GetCachedUsageBarBrush(double usagePercent)
+    {
+        int bucket = (int)Math.Clamp(Math.Round(usagePercent / 5.0), 0, 20);
+        return _gpuBarBrushCache[bucket] ??= MainWindow.CreateUsageGradientBrush(bucket * 5.0);
     }
 
     private void RenderPowerAndBattery(ChargeControlStatusDto? charge, bool useF)
@@ -735,12 +984,38 @@ public sealed partial class SystemVitalsPage : Page
         {
             parts.Add(FormatTemp(charge.TemperatureC.Value, useF));
         }
-        if (!onAc && hasSysStatus && sysStatus.BatteryLifeTime != uint.MaxValue && sysStatus.BatteryLifeTime > 0)
+
+        if (charge?.IsCharging == true && charge.EstimatedMinutesToLimit is > 0)
         {
-            TimeSpan rem = TimeSpan.FromSeconds(sysStatus.BatteryLifeTime);
-            parts.Add($"{(int)rem.TotalHours}h {rem.Minutes:D2}m");
+            parts.Add(string.Format(
+                MainWindow.Loc("Vitals_BattEtaToLimitFormat", "ETA to limit: {0}"),
+                FormatEtaMinutes(charge.EstimatedMinutesToLimit.Value)));
         }
+        else if (!onAc)
+        {
+            int? etaMins = charge?.EstimatedMinutesRemaining is > 0
+                ? charge.EstimatedMinutesRemaining
+                : (hasSysStatus && sysStatus.BatteryLifeTime != uint.MaxValue && sysStatus.BatteryLifeTime > 0
+                    ? (int)Math.Ceiling(sysStatus.BatteryLifeTime / 60.0)
+                    : null);
+            if (etaMins is > 0)
+            {
+                parts.Add(string.Format(
+                    MainWindow.Loc("Vitals_BattEtaRemainingFormat", "Remaining: {0}"),
+                    FormatEtaMinutes(etaMins.Value)));
+            }
+        }
+
         PowerDetailSubText.Text = parts.Count > 0 ? string.Join(" · ", parts) : "--";
+    }
+
+    private static string FormatEtaMinutes(int totalMinutes)
+    {
+        int hours = totalMinutes / 60;
+        int mins = totalMinutes % 60;
+        return hours > 0
+            ? string.Format(MainWindow.Loc("Common_EtaHoursMinsFormat", "{0}h {1:D2}m"), hours, mins)
+            : string.Format(MainWindow.Loc("Common_EtaMinsFormat", "{0}m"), mins);
     }
 
     private void UpdateQuickModeVisuals(OmenPowerMode activeMode)
@@ -765,71 +1040,72 @@ public sealed partial class SystemVitalsPage : Page
             ResolveBrush("OmenSecondaryTextBrush", Color.FromArgb(255, 160, 160, 175)));
     }
 
-    private static void UpdateRingGeometry(Canvas ringCanvas, double percent)
+    private static void UpdateRingGeometry(Canvas ringCanvas, Microsoft.UI.Xaml.Shapes.Path[] pool, double percent)
     {
-        ringCanvas.Children.Clear();
-
-        double clamped = Math.Clamp(percent, 0, 100);
-        if (clamped <= 0.1)
+        if (pool[0] is null)
         {
-            return;
+            ringCanvas.Children.Clear();
+            const double center = 58.0;
+            const double radius = 53.0;
+            const double stepPercent = 2.0;
+
+            for (int i = 0; i < pool.Length; i++)
+            {
+                double segStart = i * stepPercent;
+                double segEnd = segStart + stepPercent;
+                double startDeg = (segStart / 100.0) * 360.0;
+                double endDeg = (segEnd / 100.0) * 360.0;
+                double startRad = (-Math.PI / 2.0) + (startDeg * Math.PI / 180.0);
+                double endRad = (-Math.PI / 2.0) + (endDeg * Math.PI / 180.0);
+
+                Point startPoint = new(
+                    center + radius * Math.Cos(startRad),
+                    center + radius * Math.Sin(startRad));
+                Point endPoint = new(
+                    center + radius * Math.Cos(endRad),
+                    center + radius * Math.Sin(endRad));
+
+                ArcSegment arc = new()
+                {
+                    Point = endPoint,
+                    Size = new Size(radius, radius),
+                    IsLargeArc = false,
+                    SweepDirection = SweepDirection.Clockwise
+                };
+
+                PathFigure figure = new()
+                {
+                    StartPoint = startPoint,
+                    IsClosed = false
+                };
+                figure.Segments.Add(arc);
+
+                PathGeometry geometry = new();
+                geometry.Figures.Add(figure);
+
+                double midPercent = (segStart + segEnd) * 0.5;
+                Color segColor = MainWindow.InterpolateUsageColor(midPercent / 100.0);
+
+                var segmentPath = new Microsoft.UI.Xaml.Shapes.Path
+                {
+                    Data = geometry,
+                    Stroke = new SolidColorBrush(segColor),
+                    StrokeThickness = 10,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    Visibility = Visibility.Collapsed
+                };
+
+                pool[i] = segmentPath;
+                ringCanvas.Children.Add(segmentPath);
+            }
         }
 
-        const double center = 58.0;
-        const double radius = 53.0;
-        const double stepPercent = 2.0;
-
-        for (double segStart = 0.0; segStart < clamped; segStart += stepPercent)
+        double clamped = Math.Clamp(percent, 0, 100);
+        for (int i = 0; i < pool.Length; i++)
         {
-            double segEnd = Math.Min(segStart + stepPercent, clamped);
-            if (segEnd - segStart <= 0.01)
-            {
-                continue;
-            }
-
-            double startDeg = (segStart / 100.0) * 360.0;
-            double endDeg = (segEnd / 100.0) * 360.0;
-            double startRad = (-Math.PI / 2.0) + (startDeg * Math.PI / 180.0);
-            double endRad = (-Math.PI / 2.0) + (endDeg * Math.PI / 180.0);
-
-            Point startPoint = new(
-                center + radius * Math.Cos(startRad),
-                center + radius * Math.Sin(startRad));
-            Point endPoint = new(
-                center + radius * Math.Cos(endRad),
-                center + radius * Math.Sin(endRad));
-
-            ArcSegment arc = new()
-            {
-                Point = endPoint,
-                Size = new Size(radius, radius),
-                IsLargeArc = (endDeg - startDeg) > 180.0,
-                SweepDirection = SweepDirection.Clockwise
-            };
-
-            PathFigure figure = new()
-            {
-                StartPoint = startPoint,
-                IsClosed = false
-            };
-            figure.Segments.Add(arc);
-
-            PathGeometry geometry = new();
-            geometry.Figures.Add(figure);
-
-            double midPercent = (segStart + segEnd) * 0.5;
-            Color segColor = MainWindow.InterpolateUsageColor(midPercent / 100.0);
-
-            Microsoft.UI.Xaml.Shapes.Path segmentPath = new()
-            {
-                Data = geometry,
-                Stroke = new SolidColorBrush(segColor),
-                StrokeThickness = 10,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round
-            };
-
-            ringCanvas.Children.Add(segmentPath);
+            bool visible = clamped > 0.1 && (i * 2.0) < clamped;
+            pool[i].Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 

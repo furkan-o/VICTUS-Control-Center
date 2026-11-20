@@ -9,9 +9,11 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using VictusControlCenter.App.Services;
 using VictusControlCenter.Contracts;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
 using Windows.System;
 using Windows.UI;
 
@@ -37,50 +39,91 @@ public sealed partial class ChargeControlPage : Page
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS lpSystemPowerStatus);
 
-    private readonly DispatcherTimer _pollTimer = new();
     private readonly List<string> _commandHistory = [];
     private int _historyIndex = -1;
     private bool _suppressSliderCascade;
     private bool _configLoadedFromService;
+    private bool _isPageActive;
     private ChargeControlStatusDto? _lastStatus;
+    private List<BatteryHealthHistoryEntryDto> _batteryHistory = [];
     private bool _terminalInitialized;
 
     public ChargeControlPage()
     {
         InitializeComponent();
-        _pollTimer.Interval = TimeSpan.FromMilliseconds(2500);
-        _pollTimer.Tick += OnPollTimerTick;
         Loaded += ChargeControlPage_Loaded;
         Unloaded += ChargeControlPage_Unloaded;
     }
 
-    private async void OnPollTimerTick(object? sender, object e)
-    {
-        await RefreshStatusAsync(syncConfigControls: false);
-    }
-
     private async void ChargeControlPage_Loaded(object sender, RoutedEventArgs e)
     {
+        _isPageActive = true;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
+        AppServiceLocator.TelemetryHub.TelemetryUpdated += OnTelemetryUpdated;
         ApplyLocalization();
-        UpdateLocalBatteryFallback();
+
         if (!_terminalInitialized)
         {
             _terminalInitialized = true;
             AppendTerminalLine(Loc("Charge_TermReady", "Debug terminal ready. Type 'help' or 'check' and press Enter."));
         }
 
-        await RefreshStatusAsync(syncConfigControls: !_configLoadedFromService);
-        await RefreshServicePanelAsync();
+        if (AppServiceLocator.TelemetryHub.LatestFrame?.ChargeStatus is { } cachedStatus)
+        {
+            _lastStatus = cachedStatus;
+            ApplyStatus(cachedStatus);
+            if (!_configLoadedFromService)
+            {
+                SyncControlsFromConfig(cachedStatus.Config);
+                _configLoadedFromService = true;
+            }
+        }
+        else
+        {
+            UpdateLocalBatteryFallback();
+            await RefreshStatusAsync(syncConfigControls: !_configLoadedFromService);
+        }
 
-        _pollTimer.Start();
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
+        await RefreshServicePanelAsync();
+        _ = LoadBatteryHistoryAsync();
     }
 
     private void ChargeControlPage_Unloaded(object sender, RoutedEventArgs e)
     {
-        _pollTimer.Stop();
-        _pollTimer.Tick -= OnPollTimerTick;
+        _isPageActive = false;
+        AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
+    }
+
+    private void OnTelemetryUpdated(TelemetryFrame frame)
+    {
+        if (!_isPageActive || frame.ChargeStatus is null)
+        {
+            return;
+        }
+
+        ChargeControlStatusDto status = frame.ChargeStatus;
+        _ = DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_isPageActive)
+            {
+                return;
+            }
+
+            _lastStatus = status;
+            if (StatusInfoBar.Severity == InfoBarSeverity.Warning && StatusInfoBar.IsOpen)
+            {
+                StatusInfoBar.IsOpen = false;
+            }
+
+            ApplyStatus(status);
+            if (!_configLoadedFromService)
+            {
+                SyncControlsFromConfig(status.Config);
+                _configLoadedFromService = true;
+            }
+        });
     }
 
     private void OnPreferencesChanged()
@@ -122,6 +165,9 @@ public sealed partial class ChargeControlPage : Page
         CapacityCompareLabelText.Text = Loc("Charge_CapacityCompareLabel", "FULL / DESIGN CAPACITY");
         FirmwareModeLabelText.Text = Loc("Charge_FirmwareModeLabel", "BIOS / LIMITER MODE");
 
+        BatteryHistoryHeaderText.Text = Loc("Charge_HistoryTitle", "BATTERY HEALTH & WEAR TREND");
+        BatteryHistoryDescText.Text = Loc("Charge_HistoryDesc", "Daily logged full-charge capacity vs. design capacity over time.");
+
         AboTitleText.Text = Loc("Charge_AboTitle", "HP Adaptive Battery Optimizer");
         AboDescText.Text = Loc("Charge_AboDesc", "HP BIOS built-in battery lifespan optimization and cell protection status.");
         AboEnableButton.Content = Loc("Charge_AboEnableBtn", "Enable");
@@ -159,12 +205,25 @@ public sealed partial class ChargeControlPage : Page
         PollIntervalTitleText.Text = Loc("Charge_PollIntervalLabel", "Polling Interval (Seconds)");
         ThermalGuardTitleText.Text = Loc("Charge_ThermalGuardLabel", "Thermal Guard (Pause Charge Above Threshold)");
         ManualFwLabelText.Text = Loc("Charge_ManualFwLabel", "Direct Write:");
+        RunModeInhibitItem.Content = Loc("Charge_FwMode_InhibitRun", "Inhibit (0x0500 - SBIS)");
+        RunModeHoldItem.Content = Loc("Charge_FwMode_HoldRun", "Hold (0x0300 - SBTC)");
+        OffModeHoldItem.Content = Loc("Charge_FwMode_Hold", "Hold (SBTC)");
+        OffModeAutoItem.Content = Loc("Charge_FwMode_Auto", "Auto (Normal Charge)");
+        OffModeInhibitItem.Content = Loc("Charge_FwMode_Inhibit", "Inhibit (SBIS)");
+        OffModeKeepItem.Content = Loc("Charge_FwMode_Keep", "Keep (Leave Unchanged)");
+        StopModeAutoItem.Content = Loc("Charge_FwMode_Auto", "Auto (Normal Charge)");
+        StopModeHoldItem.Content = Loc("Charge_FwMode_Hold", "Hold (SBTC)");
+        StopModeInhibitItem.Content = Loc("Charge_FwMode_Inhibit", "Inhibit (SBIS)");
+        StopModeKeepItem.Content = Loc("Charge_FwMode_Keep", "Keep (Leave Unchanged)");
+        ManualAutoButton.Content = Loc("Charge_FwBtn_Auto", "Auto (0x0000)");
+        ManualInhibitButton.Content = Loc("Charge_FwBtn_Inhibit", "Inhibit (0x0500)");
+        ManualHoldButton.Content = Loc("Charge_FwBtn_Hold", "Hold (0x0300)");
         SaveAdvancedButton.Content = Loc("Charge_SaveAdvBtn", "Save Advanced Settings");
 
         ServiceMgmtHeaderText.Text = Loc("Charge_SvcTitle", "Background Windows Service & Integration");
         ServiceMgmtDescText.Text = Loc("Charge_SvcDesc", "HP BIOS WMI (0x2B / 0x07) runs inside VictusControlCenterService (LocalSystem). Manage service state and legacy conflict status here.");
         ServiceCheckBtn.Content = Loc("Charge_SvcCheckBtn", "Check Status");
-        SvcMainLabelText.Text = Loc("Charge_SvcMainLabel", "OMEN SERVICE");
+        SvcMainLabelText.Text = Loc("Charge_SvcMainLabel", "VICTUS SERVICE");
         SvcPipeLabelText.Text = Loc("Charge_SvcPipeLabel", "IPC PIPE");
         SvcLegacyLabelText.Text = Loc("Charge_SvcLegacyLabel", "LEGACY CHARGE SERVICE");
         SvcStartBtn.Content = Loc("Charge_SvcStartBtn", "Start (UAC)");
@@ -186,6 +245,8 @@ public sealed partial class ChargeControlPage : Page
         TerminalInputBox.PlaceholderText = Loc("Charge_TermPlaceholder", "check | status | gbcc | gbti | abo | service | set auto|inhibit|hold | clear | help");
 
         UpdateThermalSliderText(ThermalThresholdSlider.Value);
+        PollIntervalValueText.Text = string.Format(Loc("Common_SecondsShortFormat", "{0}s"), (int)Math.Round(PollIntervalSlider.Value));
+        RenderBatteryHistoryChart();
     }
 
     private async Task RefreshStatusAsync(bool syncConfigControls)
@@ -212,6 +273,7 @@ public sealed partial class ChargeControlPage : Page
             SyncControlsFromConfig(status.Config);
             _configLoadedFromService = true;
         }
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
     }
 
     private void UpdateLocalBatteryFallback()
@@ -239,6 +301,25 @@ public sealed partial class ChargeControlPage : Page
         StatusBadgeText.Text = FormatInstantStatus(s.OnAc, s.IsCharging, s.CapacityPercent, s.BypassActive, s.LimiterState);
         AcDetailText.Text = FormatAcDetail(s.OnAc, s.IsCharging, s.CapacityPercent);
         BypassStatusText.Text = $"{Loc("Charge_BypassStatusLabel", "Bypass Status")}: {FormatBypassDesc(s.BypassActive, s.BypassMode, s.BypassRemainingMinutes)}";
+        if (s.IsCharging && s.EstimatedMinutesToLimit is > 0)
+        {
+            BatteryEtaText.Text = string.Format(
+                Loc("Charge_EtaToLimitFormat", "ETA to limit: ~{0}"),
+                FormatEtaMinutes(s.EstimatedMinutesToLimit.Value));
+            BatteryEtaText.Visibility = Visibility.Visible;
+        }
+        else if (!s.OnAc && s.EstimatedMinutesRemaining is > 0)
+        {
+            BatteryEtaText.Text = string.Format(
+                Loc("Charge_EtaRemainingFormat", "Battery remaining: ~{0}"),
+                FormatEtaMinutes(s.EstimatedMinutesRemaining.Value));
+            BatteryEtaText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            BatteryEtaText.Visibility = Visibility.Collapsed;
+        }
+
         BatteryPackText.Text = string.IsNullOrWhiteSpace(s.BatteryPackName) ? "HP Battery" : s.BatteryPackName;
 
         bool useF = AppServiceLocator.Preferences.UseFahrenheit;
@@ -274,7 +355,7 @@ public sealed partial class ChargeControlPage : Page
             ? $"{s.FullChargeCapacityMwh.Value:N0} / {s.DesignCapacityMwh.Value:N0} mWh"
             : "--";
 
-        FirmwareModeValueText.Text = $"{s.ReportedModeName} ({FormatLimiterState(s.LimiterState)})";
+        FirmwareModeValueText.Text = $"{FormatReportedModeName(s.ReportedModeName)} ({FormatLimiterState(s.LimiterState)})";
         AboValueText.Text = FormatAboStatus(s.AboEnabled, s.AboActivated);
         AboEnableButton.IsEnabled = s.AboEnabled != true;
         AboDisableButton.IsEnabled = s.AboEnabled != false;
@@ -386,7 +467,7 @@ public sealed partial class ChargeControlPage : Page
             OffMinValueText.Text = $"{cfg.OffMin}%";
 
             PollIntervalSlider.Value = Math.Clamp((double)cfg.IntervalSeconds, 5, 120);
-            PollIntervalValueText.Text = $"{cfg.IntervalSeconds}s";
+            PollIntervalValueText.Text = string.Format(Loc("Common_SecondsShortFormat", "{0}s"), cfg.IntervalSeconds);
 
             ThermalGuardSwitch.IsOn = cfg.ThermalGuardEnabled;
             ThermalThresholdSlider.Value = Math.Clamp(cfg.ThermalGuardThresholdC, 30, 50);
@@ -504,7 +585,7 @@ public sealed partial class ChargeControlPage : Page
     {
         if (PollIntervalValueText is not null)
         {
-            PollIntervalValueText.Text = $"{(int)Math.Round(e.NewValue)}s";
+            PollIntervalValueText.Text = string.Format(Loc("Common_SecondsShortFormat", "{0}s"), (int)Math.Round(e.NewValue));
         }
     }
 
@@ -859,8 +940,8 @@ public sealed partial class ChargeControlPage : Page
         string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         string[] fixedCandidates =
         [
-            Path.Combine(AppContext.BaseDirectory, "Scripts", "Install-OmenControlService.ps1"),
-            Path.Combine(programFiles, "VictusControlCenter", "Scripts", "Install-OmenControlService.ps1")
+            System.IO.Path.Combine(AppContext.BaseDirectory, "Scripts", "Install-OmenControlService.ps1"),
+            System.IO.Path.Combine(programFiles, "VictusControlCenter", "Scripts", "Install-OmenControlService.ps1")
         ];
         foreach (string c in fixedCandidates)
         {
@@ -875,7 +956,7 @@ public sealed partial class ChargeControlPage : Page
             var dir = new DirectoryInfo(AppContext.BaseDirectory);
             while (dir is not null)
             {
-                string candidate = Path.Combine(dir.FullName, "Scripts", "Install-OmenControlService.ps1");
+                string candidate = System.IO.Path.Combine(dir.FullName, "Scripts", "Install-OmenControlService.ps1");
                 if (File.Exists(candidate))
                 {
                     return candidate;
@@ -1175,5 +1256,181 @@ public sealed partial class ChargeControlPage : Page
             return Loc("Charge_AboActivated", "Activated");
         }
         return Loc("Common_Unknown", "Unknown");
+    }
+
+    private static string FormatEtaMinutes(int totalMinutes)
+    {
+        int h = totalMinutes / 60;
+        int m = totalMinutes % 60;
+        return h > 0
+            ? string.Format(Loc("Common_EtaHoursMinsFormat", "{0}h {1:D2}m"), h, m)
+            : string.Format(Loc("Common_EtaMinsFormat", "{0}m"), m);
+    }
+
+    private static string FormatReportedModeName(string? rawMode)
+    {
+        if (string.IsNullOrWhiteSpace(rawMode))
+        {
+            return Loc("Common_Unknown", "Unknown");
+        }
+
+        return rawMode.Trim().ToLowerInvariant() switch
+        {
+            "auto" => Loc("Charge_FwReported_Auto", "Auto"),
+            "inhibit" => Loc("Charge_FwReported_Inhibit", "Inhibit"),
+            "hold" => Loc("Charge_FwReported_Hold", "Hold"),
+            "unknown" => Loc("Common_Unknown", "Unknown"),
+            _ => rawMode
+        };
+    }
+
+    private async Task LoadBatteryHistoryAsync()
+    {
+        List<BatteryHealthHistoryEntryDto>? items = await AppServiceLocator.PipeClient.GetBatteryHistoryAsync();
+        if (!_isPageActive)
+        {
+            return;
+        }
+
+        _batteryHistory = items?
+            .Where(x => x.HealthPercent > 0)
+            .OrderBy(x => x.DateUtc)
+            .ToList() ?? [];
+
+        RenderBatteryHistoryChart();
+    }
+
+    private void BatteryHistoryCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        RenderBatteryHistoryChart();
+    }
+
+    private void RenderBatteryHistoryChart()
+    {
+        if (BatteryHistoryCanvas is null)
+        {
+            return;
+        }
+
+        BatteryHistoryCanvas.Children.Clear();
+
+        if (_batteryHistory.Count > 0)
+        {
+            BatteryHealthHistoryEntryDto last = _batteryHistory[^1];
+            BatteryHistorySummaryText.Text = string.Format(
+                Loc("Charge_HistorySummaryFormat", "{0} days logged · Latest: {1:0.0}% ({2} cycles)"),
+                _batteryHistory.Count,
+                last.HealthPercent,
+                last.CycleCount ?? 0);
+        }
+        else
+        {
+            BatteryHistorySummaryText.Text = string.Empty;
+        }
+
+        if (_batteryHistory.Count < 2)
+        {
+            BatteryHistoryEmptyText.Text = Loc("Charge_HistoryEmpty", "At least 2 daily snapshots are needed to plot the long-term battery health trend.");
+            BatteryHistoryEmptyText.Visibility = Visibility.Visible;
+            BatteryHistoryCanvas.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        BatteryHistoryEmptyText.Visibility = Visibility.Collapsed;
+        BatteryHistoryCanvas.Visibility = Visibility.Visible;
+
+        double w = BatteryHistoryCanvas.ActualWidth;
+        double h = BatteryHistoryCanvas.ActualHeight;
+        if (w < 60 || h < 30)
+        {
+            return;
+        }
+
+        double rawMin = _batteryHistory.Min(x => x.HealthPercent);
+        double rawMax = _batteryHistory.Max(x => x.HealthPercent);
+        double minY = Math.Floor(Math.Max(0.0, rawMin - 2.0));
+        double maxY = Math.Ceiling(Math.Min(100.0, Math.Max(minY + 4.0, rawMax + 2.0)));
+        double range = Math.Max(1.0, maxY - minY);
+
+        const double padLeft = 42.0;
+        const double padRight = 14.0;
+        const double padTop = 10.0;
+        const double padBottom = 18.0;
+        double plotW = Math.Max(20.0, w - padLeft - padRight);
+        double plotH = Math.Max(20.0, h - padTop - padBottom);
+
+        Brush gridBrush = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255));
+        Brush textBrush = new SolidColorBrush(Color.FromArgb(180, 180, 182, 194));
+        Color strokeColor = Color.FromArgb(255, 61, 213, 152);
+        Brush lineBrush = new SolidColorBrush(strokeColor);
+
+        for (int g = 0; g <= 2; g++)
+        {
+            double frac = g / 2.0;
+            double y = padTop + plotH * (1.0 - frac);
+            double val = minY + range * frac;
+
+            BatteryHistoryCanvas.Children.Add(new Line
+            {
+                X1 = padLeft,
+                Y1 = y,
+                X2 = padLeft + plotW,
+                Y2 = y,
+                Stroke = gridBrush,
+                StrokeThickness = 1
+            });
+
+            var lbl = new TextBlock
+            {
+                Text = $"{val:0}%",
+                FontSize = 10,
+                Foreground = textBrush
+            };
+            Canvas.SetLeft(lbl, 2);
+            Canvas.SetTop(lbl, y - 7);
+            BatteryHistoryCanvas.Children.Add(lbl);
+        }
+
+        var linePts = new PointCollection();
+        var fillPts = new PointCollection();
+        fillPts.Add(new Point(padLeft, padTop + plotH));
+
+        for (int i = 0; i < _batteryHistory.Count; i++)
+        {
+            double x = padLeft + (double)i / (_batteryHistory.Count - 1) * plotW;
+            double norm = Math.Clamp((_batteryHistory[i].HealthPercent - minY) / range, 0.0, 1.0);
+            double y = padTop + (1.0 - norm) * plotH;
+            var pt = new Point(x, y);
+            linePts.Add(pt);
+            fillPts.Add(pt);
+        }
+        fillPts.Add(new Point(padLeft + plotW, padTop + plotH));
+
+        BatteryHistoryCanvas.Children.Add(new Polygon
+        {
+            Points = fillPts,
+            Fill = new SolidColorBrush(Color.FromArgb(36, strokeColor.R, strokeColor.G, strokeColor.B))
+        });
+
+        BatteryHistoryCanvas.Children.Add(new Polyline
+        {
+            Points = linePts,
+            Stroke = lineBrush,
+            StrokeThickness = 2.2,
+            StrokeLineJoin = PenLineJoin.Round
+        });
+
+        foreach (Point pt in linePts)
+        {
+            var dot = new Ellipse
+            {
+                Width = 6,
+                Height = 6,
+                Fill = lineBrush
+            };
+            Canvas.SetLeft(dot, pt.X - 3);
+            Canvas.SetTop(dot, pt.Y - 3);
+            BatteryHistoryCanvas.Children.Add(dot);
+        }
     }
 }

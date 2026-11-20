@@ -39,6 +39,18 @@ public sealed partial class LightingPage : Page
         await RefreshAllAsync();
     }
 
+    private static string FormatKeyboardLightingType(KeyboardLightingType? kbType, AppPreferencesService prefs) => kbType switch
+    {
+        KeyboardLightingType.Normal => prefs.GetString("Lighting_KbType_Normal"),
+        KeyboardLightingType.FourZoneWithNumpad => prefs.GetString("Lighting_KbType_FourZoneWithNumpad"),
+        KeyboardLightingType.FourZoneWithoutNumpad => prefs.GetString("Lighting_KbType_FourZoneWithoutNumpad"),
+        KeyboardLightingType.Rgb => prefs.GetString("Lighting_KbType_Rgb"),
+        KeyboardLightingType.OneZoneWithNumpad => prefs.GetString("Lighting_KbType_OneZoneWithNumpad"),
+        KeyboardLightingType.OneZoneWithoutNumpad => prefs.GetString("Lighting_KbType_OneZoneWithoutNumpad"),
+        KeyboardLightingType.Unknown or null => prefs.GetString("Common_Unknown"),
+        _ => kbType.Value.ToString()
+    };
+
     private void LightingPage_Unloaded(object sender, RoutedEventArgs e)
     {
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
@@ -88,6 +100,25 @@ public sealed partial class LightingPage : Page
         Timeout60sItem.Content = p.GetString("Lighting_Timeout60s");
         Timeout120sItem.Content = p.GetString("Lighting_Timeout120s");
         Timeout300sItem.Content = p.GetString("Lighting_Timeout300s");
+
+        EffectModeLabel.Text = p.GetString("Lighting_EffectModeLabel");
+        EffectSpeedLabel.Text = p.GetString("Lighting_EffectSpeedLabel");
+        EffectStaticItem.Content = p.GetString("Lighting_Effect_Static");
+        EffectBreathingItem.Content = p.GetString("Lighting_Effect_Breathing");
+        EffectColorCycleItem.Content = p.GetString("Lighting_Effect_ColorCycle");
+        EffectTempItem.Content = p.GetString("Lighting_Effect_Temperature");
+        EffectBatteryItem.Content = p.GetString("Lighting_Effect_Battery");
+
+        string sepLabel = p.GetString("Lighting_SeparateAcBatt");
+        SeparateAcBattToggle.OnContent = sepLabel;
+        SeparateAcBattToggle.OffContent = sepLabel;
+        AcBrightnessLabel.Text = p.GetString("Lighting_AcBrightness");
+        BattBrightnessLabel.Text = p.GetString("Lighting_BattBrightness");
+
+        string autoOffLabel = p.GetString("Lighting_AutoOffLowBatt");
+        AutoOffLowBattToggle.OnContent = autoOffLabel;
+        AutoOffLowBattToggle.OffContent = autoOffLabel;
+        LowBattThresholdLabel.Text = p.GetString("Lighting_LowBattThreshold");
     }
 
     private async Task RefreshAllAsync()
@@ -120,7 +151,7 @@ public sealed partial class LightingPage : Page
                 ? string.Join(" | ", lampStatus.Devices.Select(d => $"{d.Name} [{d.LampCount} {(d.IsVhfOmen ? "VHF" : "HID")}]"))
                 : prefs.GetString("Lighting_NoLampArrayDetail");
 
-            KeyboardTypeValue.Text = caps?.KeyboardType.ToString() ?? prefs.GetString("Common_Unknown");
+            KeyboardTypeValue.Text = FormatKeyboardLightingType(caps?.KeyboardType, prefs);
 
             if (state is not null)
             {
@@ -142,6 +173,33 @@ public sealed partial class LightingPage : Page
 
                     UpdateZoneSwatches();
                 }
+
+                EffectModeCombo.SelectedIndex = state.LightingEffect switch
+                {
+                    LightingEffectMode.Breathing => 1,
+                    LightingEffectMode.ColorCycle => 2,
+                    LightingEffectMode.TemperatureReactive => 3,
+                    LightingEffectMode.BatteryLevel => 4,
+                    _ => 0
+                };
+                int speed = Math.Clamp(state.LightingEffectSpeed > 0 ? state.LightingEffectSpeed : 50, 10, 100);
+                EffectSpeedSlider.Value = speed;
+                EffectSpeedValueText.Text = $"{speed}%";
+
+                SeparateAcBattToggle.IsOn = state.SeparateAcBatteryBrightness;
+                AcBatteryBrightnessPanel.Visibility = state.SeparateAcBatteryBrightness ? Visibility.Visible : Visibility.Collapsed;
+                int acB = Math.Clamp(state.AcBrightness, 0, 100);
+                int battB = Math.Clamp(state.BatteryBrightness, 0, 100);
+                AcBrightnessSlider.Value = acB;
+                AcBrightnessValueText.Text = $"{acB}%";
+                BatteryBrightnessSlider.Value = battB;
+                BattBrightnessValueText.Text = $"{battB}%";
+
+                AutoOffLowBattToggle.IsOn = state.AutoOffLightingOnLowBattery;
+                LowBattThresholdPanel.Visibility = state.AutoOffLightingOnLowBattery ? Visibility.Visible : Visibility.Collapsed;
+                int lowT = Math.Clamp(state.LowBatteryLightingThresholdPercent > 0 ? state.LowBatteryLightingThresholdPercent : 20, 10, 40);
+                LowBattThresholdSlider.Value = lowT;
+                LowBattThresholdValueText.Text = $"{lowT}%";
             }
 
             int timeoutSec = prefs.KeyboardBacklightTimeoutSeconds;
@@ -224,10 +282,22 @@ public sealed partial class LightingPage : Page
     private async void ApplyLampArrayButton_Click(object sender, RoutedEventArgs e)
     {
         var p = AppServiceLocator.Preferences;
-        var (success, error) = await AppServiceLocator.LightingService.SetZoneColorsAsync(_zoneColors);
-        ShowStatus(
-            success ? p.GetString("Lighting_LampArraySuccess") : (error ?? p.GetString("Lighting_LampArrayFail")),
-            success ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+        LightingEffectMode effectMode = GetSelectedEffectMode();
+        if (effectMode == LightingEffectMode.Static)
+        {
+            AppServiceLocator.LightingService.StopEffect();
+            var (success, error) = await AppServiceLocator.LightingService.SetZoneColorsAsync(_zoneColors);
+            ShowStatus(
+                success ? p.GetString("Lighting_LampArraySuccess") : (error ?? p.GetString("Lighting_LampArrayFail")),
+                success ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+        }
+        else
+        {
+            double scale = Math.Clamp(BrightnessSlider.Value / 100.0, 0.0, 1.0);
+            int speed = Math.Clamp((int)Math.Round(EffectSpeedSlider.Value), 10, 100);
+            AppServiceLocator.LightingService.StartEffect(effectMode, _zoneColors, speed, scale);
+            ShowStatus(p.GetString("Lighting_LampArraySuccess"), InfoBarSeverity.Success);
+        }
     }
 
     private void ZoneColorPicker_ColorChanged(ColorPicker sender, ColorChangedEventArgs args)
@@ -281,19 +351,122 @@ public sealed partial class LightingPage : Page
         }
     }
 
+    private LightingEffectMode GetSelectedEffectMode()
+    {
+        if (EffectModeCombo?.SelectedItem is ComboBoxItem { Tag: string tag } &&
+            int.TryParse(tag, out int val) &&
+            Enum.IsDefined(typeof(LightingEffectMode), val))
+        {
+            return (LightingEffectMode)val;
+        }
+
+        return LightingEffectMode.Static;
+    }
+
+    private void EffectSpeedSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (EffectSpeedValueText is not null)
+        {
+            EffectSpeedValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+        }
+    }
+
+    private void AcBattBrightnessSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (AcBrightnessValueText is not null && AcBrightnessSlider is not null)
+        {
+            AcBrightnessValueText.Text = $"{(int)Math.Round(AcBrightnessSlider.Value)}%";
+        }
+        if (BattBrightnessValueText is not null && BatteryBrightnessSlider is not null)
+        {
+            BattBrightnessValueText.Text = $"{(int)Math.Round(BatteryBrightnessSlider.Value)}%";
+        }
+    }
+
+    private void LowBattThresholdSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (LowBattThresholdValueText is not null)
+        {
+            LowBattThresholdValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+        }
+    }
+
+    private async void EffectOption_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        await SendWmiFourZoneAsync();
+    }
+
+    private async void EffectOptionToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (AcBatteryBrightnessPanel is not null && SeparateAcBattToggle is not null)
+        {
+            AcBatteryBrightnessPanel.Visibility = SeparateAcBattToggle.IsOn ? Visibility.Visible : Visibility.Collapsed;
+        }
+        if (LowBattThresholdPanel is not null && AutoOffLowBattToggle is not null)
+        {
+            LowBattThresholdPanel.Visibility = AutoOffLowBattToggle.IsOn ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        await SendWmiFourZoneAsync();
+    }
+
+    private async void LightingSlider_Commit(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        await SendWmiFourZoneAsync();
+    }
+
     private async Task SendWmiFourZoneAsync()
     {
+        LightingEffectMode effectMode = GetSelectedEffectMode();
         var req = new SetFourZoneLightingRequest
         {
             Enabled = KeyboardBacklightToggle.IsOn,
             Brightness = (int)BrightnessSlider.Value,
             ZoneColors = _zoneColors
                 .Select(c => 0xFF000000u | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B)
-                .ToList()
+                .ToList(),
+            EffectMode = effectMode,
+            EffectSpeed = Math.Clamp((int)Math.Round(EffectSpeedSlider.Value), 10, 100),
+            SeparateAcBatteryBrightness = SeparateAcBattToggle.IsOn,
+            AcBrightness = (int)Math.Round(AcBrightnessSlider.Value),
+            BatteryBrightness = (int)Math.Round(BatteryBrightnessSlider.Value),
+            AutoOffOnLowBattery = AutoOffLowBattToggle.IsOn,
+            LowBatteryThresholdPercent = (int)Math.Round(LowBattThresholdSlider.Value)
         };
 
         var p = AppServiceLocator.Preferences;
         var (success, error) = await AppServiceLocator.PipeClient.SetFourZoneLightingAsync(req);
+        if (AppServiceLocator.LightingService.HasActiveEffect || effectMode != LightingEffectMode.Static)
+        {
+            if (effectMode == LightingEffectMode.Static)
+            {
+                AppServiceLocator.LightingService.StopEffect();
+            }
+            else if (AppServiceLocator.LightingService.HasActiveEffect)
+            {
+                AppServiceLocator.LightingService.StartEffect(
+                    effectMode,
+                    _zoneColors,
+                    req.EffectSpeed ?? 50,
+                    Math.Clamp(req.Brightness / 100.0, 0.0, 1.0));
+            }
+        }
+
         ShowStatus(
             success ? p.GetString("Lighting_WmiSuccess") : (error ?? p.GetString("Lighting_WmiFail")),
             success ? InfoBarSeverity.Success : InfoBarSeverity.Error);

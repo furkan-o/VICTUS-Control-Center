@@ -18,6 +18,13 @@ public sealed class WindowsPowerModeService
     private static readonly Guid GuidProcFreqMax = new("75b0ae3f-bce0-45a7-8c89-c9611c25e100");
     private static readonly Guid GuidProcFreqMax1 = new("75b0ae3f-bce0-45a7-8c89-c9611c25e101");
 
+    private Guid? _lastSchemeGuid;
+    private uint? _lastAcThrottlePct;
+    private uint? _lastAcFreqMhz;
+    private uint? _lastDcThrottlePct;
+    private uint? _lastDcFreqMhz;
+    private int _batteryMaxCpuStatePercent = 100;
+
     [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
     private static extern uint PowerGetActiveScheme(IntPtr userRootPowerKey, out IntPtr activePolicyGuid);
 
@@ -139,12 +146,14 @@ public sealed class WindowsPowerModeService
 
             Guid maxGuid = GuidProcThrottleMax;
             uint maxBatteryVal = (uint)Math.Clamp(maxCpuStateOnBatteryPercent, 5, 100);
+            _batteryMaxCpuStatePercent = (int)maxBatteryVal;
             uint dcMaxRes = PowerWriteDCValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref maxGuid, maxBatteryVal);
             if (dcMaxRes != 0)
             {
                 error = $"PowerWriteDCValueIndex(PROCTHROTTLEMAX) failed ({dcMaxRes}).";
                 return false;
             }
+            _lastDcThrottlePct = maxBatteryVal;
 
             uint applyRes = PowerSetActiveScheme(IntPtr.Zero, ref scheme);
             if (applyRes != 0)
@@ -170,9 +179,47 @@ public sealed class WindowsPowerModeService
         }
     }
 
-    public bool TryApplyPlAndTccThrottle(int effectivePl1Watts, int effectivePl2Watts, bool isThrottledOrCustom)
+    public bool TryApplyPlAndTccThrottle(
+        int effectivePl1Watts,
+        int effectivePl2Watts,
+        bool isThrottledOrCustom,
+        int? closedLoopFreqMhz = null,
+        int? closedLoopThrottlePct = null,
+        int? batteryMaxCpuStatePercent = null,
+        bool force = false)
     {
         _ = effectivePl2Watts;
+        if (batteryMaxCpuStatePercent.HasValue)
+        {
+            _batteryMaxCpuStatePercent = Math.Clamp(batteryMaxCpuStatePercent.Value, 5, 100);
+        }
+
+        uint acThrottleVal;
+        uint freqMaxVal;
+        if (!isThrottledOrCustom || (closedLoopFreqMhz == 0 && (!closedLoopThrottlePct.HasValue || closedLoopThrottlePct.Value >= 100)))
+        {
+            acThrottleVal = 100;
+            freqMaxVal = 0;
+        }
+        else if (closedLoopFreqMhz.HasValue && closedLoopFreqMhz.Value > 0)
+        {
+            freqMaxVal = (uint)Math.Clamp(closedLoopFreqMhz.Value, 1600, 5200);
+            acThrottleVal = (uint)Math.Clamp(closedLoopThrottlePct ?? 100, 55, 100);
+        }
+        else if (effectivePl1Watts >= 90)
+        {
+            acThrottleVal = 100;
+            freqMaxVal = 0;
+        }
+        else
+        {
+            double ratio = Math.Clamp((effectivePl1Watts - 15.0) / (89.0 - 15.0), 0.0, 1.0);
+            freqMaxVal = (uint)Math.Clamp((int)Math.Round(1800.0 + ratio * (4800.0 - 1800.0)), 1800, 4800);
+            acThrottleVal = (uint)Math.Clamp((int)Math.Round(55.0 + ratio * (100.0 - 55.0)), 55, 100);
+        }
+
+        uint dcThrottleVal = (uint)Math.Min((int)acThrottleVal, _batteryMaxCpuStatePercent);
+
         IntPtr schemePtr = IntPtr.Zero;
         try
         {
@@ -183,30 +230,41 @@ public sealed class WindowsPowerModeService
             }
 
             Guid scheme = Marshal.PtrToStructure<Guid>(schemePtr);
+            bool unchanged =
+                !force &&
+                _lastSchemeGuid == scheme &&
+                _lastAcThrottlePct == acThrottleVal &&
+                _lastAcFreqMhz == freqMaxVal &&
+                _lastDcThrottlePct == dcThrottleVal &&
+                _lastDcFreqMhz == freqMaxVal;
+            if (unchanged)
+            {
+                return true;
+            }
+
             Guid subProc = GuidSubProcessor;
             Guid maxThrottleGuid = GuidProcThrottleMax;
             Guid freqMaxGuid = GuidProcFreqMax;
             Guid freqMax1Guid = GuidProcFreqMax1;
 
-            uint acThrottleVal;
-            uint acFreqMaxVal;
-            if (!isThrottledOrCustom || effectivePl1Watts >= 90)
-            {
-                acThrottleVal = 100;
-                acFreqMaxVal = 0;
-            }
-            else
-            {
-                double ratio = Math.Clamp((effectivePl1Watts - 15.0) / (89.0 - 15.0), 0.0, 1.0);
-                acFreqMaxVal = (uint)Math.Clamp((int)Math.Round(1800.0 + ratio * (4800.0 - 1800.0)), 1800, 4800);
-                acThrottleVal = (uint)Math.Clamp((int)Math.Round(55.0 + ratio * (100.0 - 55.0)), 55, 100);
-            }
-
             _ = PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref maxThrottleGuid, acThrottleVal);
-            _ = PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref freqMaxGuid, acFreqMaxVal);
-            _ = PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref freqMax1Guid, acFreqMaxVal);
+            _ = PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref freqMaxGuid, freqMaxVal);
+            _ = PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref freqMax1Guid, freqMaxVal);
 
-            return PowerSetActiveScheme(IntPtr.Zero, ref scheme) == 0;
+            _ = PowerWriteDCValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref maxThrottleGuid, dcThrottleVal);
+            _ = PowerWriteDCValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref freqMaxGuid, freqMaxVal);
+            _ = PowerWriteDCValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref freqMax1Guid, freqMaxVal);
+
+            bool ok = PowerSetActiveScheme(IntPtr.Zero, ref scheme) == 0;
+            if (ok)
+            {
+                _lastSchemeGuid = scheme;
+                _lastAcThrottlePct = acThrottleVal;
+                _lastAcFreqMhz = freqMaxVal;
+                _lastDcThrottlePct = dcThrottleVal;
+                _lastDcFreqMhz = freqMaxVal;
+            }
+            return ok;
         }
         catch
         {

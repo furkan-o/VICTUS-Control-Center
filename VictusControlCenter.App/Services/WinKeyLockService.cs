@@ -11,21 +11,13 @@ public sealed class WinKeyLockService : IDisposable
 {
     private const int WhKeyboardLl = 13;
     private const int WmKeyDown = 0x0100;
+    private const int WmKeyUp = 0x0101;
     private const int WmSysKeyDown = 0x0104;
+    private const int WmSysKeyUp = 0x0105;
     private const int VkLWin = 0x5B;
     private const int VkRWin = 0x5C;
 
     private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct KBDLLHOOKSTRUCT
-    {
-        public uint vkCode;
-        public uint scanCode;
-        public uint flags;
-        public uint time;
-        public UIntPtr dwExtraInfo;
-    }
 
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern IntPtr SetWindowsHookExW(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
@@ -89,10 +81,11 @@ public sealed class WinKeyLockService : IDisposable
         if (nCode >= 0 && AppServiceLocator.Preferences.WinKeyLockEnabled)
         {
             int msg = wParam.ToInt32();
-            if (msg is WmKeyDown or WmSysKeyDown)
+            if (msg is WmKeyDown or WmSysKeyDown or WmKeyUp or WmSysKeyUp)
             {
-                var info = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
-                if (info.vkCode is VkLWin or VkRWin)
+                // vkCode is the first DWORD at offset 0 of KBDLLHOOKSTRUCT; zero-allocation read.
+                int vkCode = Marshal.ReadInt32(lParam);
+                if (vkCode is VkLWin or VkRWin)
                 {
                     return (IntPtr)1;
                 }

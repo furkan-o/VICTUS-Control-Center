@@ -96,6 +96,7 @@ public sealed class OmenKeyWatcher : IDisposable
     private CancellationTokenSource? _cts;
     private Task? _watchTask;
     private ManagementEventWatcher? _watcher;
+    private TaskCompletionSource<bool>? _watcherStoppedTcs;
     private long _lastTriggerTickMs;
     private bool _isSubscribed;
     private string? _lastError;
@@ -202,10 +203,16 @@ public sealed class OmenKeyWatcher : IDisposable
     {
         while (!ct.IsCancellationRequested)
         {
+            TaskCompletionSource<bool> stoppedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_syncLock)
+            {
+                _watcherStoppedTcs = stoppedTcs;
+            }
+
             try
             {
                 StartWatcher();
-                await Task.Delay(Timeout.Infinite, ct);
+                await stoppedTcs.Task.WaitAsync(ct);
             }
             catch (OperationCanceledException)
             {
@@ -218,11 +225,15 @@ public sealed class OmenKeyWatcher : IDisposable
                     _isSubscribed = false;
                     _lastError = ex.Message;
                 }
-                StopWatcher();
+            }
 
+            StopWatcher();
+
+            if (!ct.IsCancellationRequested)
+            {
                 try
                 {
-                    await Task.Delay(5000, ct);
+                    await Task.Delay(3000, ct);
                 }
                 catch (OperationCanceledException)
                 {
@@ -291,6 +302,7 @@ public sealed class OmenKeyWatcher : IDisposable
 
     private void OnWatcherStopped(object sender, StoppedEventArgs e)
     {
+        TaskCompletionSource<bool>? tcs;
         lock (_syncLock)
         {
             _isSubscribed = false;
@@ -298,7 +310,9 @@ public sealed class OmenKeyWatcher : IDisposable
             {
                 _lastError = $"Watcher stopped: {e.Status}";
             }
+            tcs = _watcherStoppedTcs;
         }
+        tcs?.TrySetResult(true);
     }
 
     private void OnHpqBiosEventArrived(object sender, EventArrivedEventArgs e)

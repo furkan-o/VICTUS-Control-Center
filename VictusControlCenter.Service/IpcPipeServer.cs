@@ -1,8 +1,10 @@
-﻿using System.IO.Pipes;
+﻿using System.Buffers;
+using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using VictusControlCenter.Contracts;
 
 namespace VictusControlCenter.Service;
@@ -12,11 +14,6 @@ namespace VictusControlCenter.Service;
 /// </summary>
 public sealed class IpcPipeServer : IDisposable
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
     private readonly ThermalAndPowerEngine _engine;
     private CancellationTokenSource? _cts;
     private Task? _acceptTask;
@@ -94,12 +91,12 @@ public sealed class IpcPipeServer : IDisposable
                     return;
                 }
 
-                IpcRequest? request = JsonSerializer.Deserialize<IpcRequest>(requestJson, JsonOptions);
+                IpcRequest? request = JsonSerializer.Deserialize(requestJson, IpcJsonContext.Default.IpcRequest);
                 IpcResponse response = request is null
                     ? new IpcResponse(false, "Malformed IPC request.")
                     : DispatchCommand(request);
 
-                byte[] responseBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(response, JsonOptions));
+                byte[] responseBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(response, IpcJsonContext.Default.IpcResponse));
                 await pipe.WriteAsync(responseBytes, ct);
                 await pipe.FlushAsync(ct);
             }
@@ -119,18 +116,24 @@ public sealed class IpcPipeServer : IDisposable
                 case IpcConstants.CommandGetCapabilities:
                 {
                     HardwareCapabilitiesDto caps = _engine.GetCapabilities();
-                    return new IpcResponse(true, null, JsonSerializer.Serialize(caps, JsonOptions));
+                    return new IpcResponse(true, null, JsonSerializer.Serialize(caps, IpcJsonContext.Default.HardwareCapabilitiesDto));
                 }
 
                 case IpcConstants.CommandGetState:
                 {
                     ServiceStateDto state = _engine.GetState();
-                    return new IpcResponse(true, null, JsonSerializer.Serialize(state, JsonOptions));
+                    return new IpcResponse(true, null, JsonSerializer.Serialize(state, IpcJsonContext.Default.ServiceStateDto));
+                }
+
+                case IpcConstants.CommandGetDashboardSnapshot:
+                {
+                    DashboardSnapshotDto snapshot = _engine.GetDashboardSnapshot();
+                    return new IpcResponse(true, null, JsonSerializer.Serialize(snapshot, IpcJsonContext.Default.DashboardSnapshotDto));
                 }
 
                 case IpcConstants.CommandSetPowerMode:
                 {
-                    var req = DeserializePayload<SetPowerModeRequest>(request.PayloadJson);
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.SetPowerModeRequest);
                     if (req is null) return new IpcResponse(false, "Invalid SetPowerMode payload.");
                     var (ok, err) = _engine.SetPowerMode(req);
                     return new IpcResponse(ok, err);
@@ -148,7 +151,7 @@ public sealed class IpcPipeServer : IDisposable
                         }
                         else
                         {
-                            var powerReq = DeserializePayload<SetPowerModeRequest>(trimmed);
+                            var powerReq = DeserializePayload(trimmed, IpcJsonContext.Default.SetPowerModeRequest);
                             if (powerReq?.DynamicPowerEnabled is not null)
                             {
                                 enabled = powerReq.DynamicPowerEnabled.Value;
@@ -172,7 +175,7 @@ public sealed class IpcPipeServer : IDisposable
                         }
                         else
                         {
-                            var powerReq = DeserializePayload<SetPowerModeRequest>(trimmed);
+                            var powerReq = DeserializePayload(trimmed, IpcJsonContext.Default.SetPowerModeRequest);
                             if (powerReq?.BypassIrSensor is not null)
                             {
                                 enabled = powerReq.BypassIrSensor.Value;
@@ -186,31 +189,97 @@ public sealed class IpcPipeServer : IDisposable
 
                 case IpcConstants.CommandSetThermalControl:
                 {
-                    var req = DeserializePayload<SetThermalControlRequest>(request.PayloadJson);
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.SetThermalControlRequest);
                     if (req is null) return new IpcResponse(false, "Invalid SetThermalControl payload.");
                     var (ok, err) = _engine.SetThermalControl(req);
                     return new IpcResponse(ok, err);
                 }
 
+                case IpcConstants.CommandStartFanPurge:
+                {
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.StartFanPurgeRequest)
+                              ?? new StartFanPurgeRequest(60);
+                    var (ok, err) = _engine.StartFanPurge(req);
+                    return new IpcResponse(ok, err);
+                }
+
+                case IpcConstants.CommandStopFanPurge:
+                {
+                    bool restorePrevious = ParseBoolPayload(request.PayloadJson, defaultValue: true);
+                    var (ok, err) = _engine.StopFanPurge(restorePrevious);
+                    return new IpcResponse(ok, err);
+                }
+
+                case IpcConstants.CommandSetUserSessionState:
+                {
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.UserSessionStateRequest);
+                    if (req is null) return new IpcResponse(false, "Invalid SetUserSessionState payload.");
+                    var (ok, err) = _engine.SetUserSessionState(req);
+                    return new IpcResponse(ok, err);
+                }
+
                 case IpcConstants.CommandSetGraphicsMode:
                 {
-                    var req = DeserializePayload<SetGraphicsModeRequest>(request.PayloadJson);
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.SetGraphicsModeRequest);
                     if (req is null) return new IpcResponse(false, "Invalid SetGraphicsMode payload.");
                     var (ok, err) = _engine.SetGraphicsMode(req);
                     return new IpcResponse(ok, err);
                 }
 
+                case IpcConstants.CommandGetGpuTuning:
+                {
+                    bool forceWake = ParseBoolPayload(request.PayloadJson, defaultValue: false);
+                    GpuTuningStatusDto status = _engine.GetGpuTuning(forceWake);
+                    return new IpcResponse(true, null, JsonSerializer.Serialize(status, IpcJsonContext.Default.GpuTuningStatusDto));
+                }
+
+                case IpcConstants.CommandSetGpuTuning:
+                {
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.SetGpuTuningRequest);
+                    if (req is null) return new IpcResponse(false, "Invalid SetGpuTuning payload.");
+                    var (ok, err, status) = _engine.SetGpuTuning(req);
+                    return new IpcResponse(ok, err, JsonSerializer.Serialize(status, IpcJsonContext.Default.GpuTuningStatusDto));
+                }
+
+                case IpcConstants.CommandGetDgpuProcesses:
+                {
+                    List<DgpuProcessDto> procs = _engine.GetDgpuProcesses();
+                    return new IpcResponse(true, null, JsonSerializer.Serialize(procs, IpcJsonContext.Default.ListDgpuProcessDto));
+                }
+
+                case IpcConstants.CommandGetBiosToggles:
+                {
+                    bool forceRefresh = ParseBoolPayload(request.PayloadJson, defaultValue: false);
+                    List<BiosToggleItemDto> toggles = _engine.GetBiosToggles(forceRefresh);
+                    return new IpcResponse(true, null, JsonSerializer.Serialize(toggles, IpcJsonContext.Default.ListBiosToggleItemDto));
+                }
+
+                case IpcConstants.CommandSetBiosToggle:
+                {
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.SetBiosToggleRequest);
+                    if (req is null) return new IpcResponse(false, "Invalid SetBiosToggle payload.");
+                    var (ok, err, items) = _engine.SetBiosToggle(req);
+                    return new IpcResponse(ok, err, JsonSerializer.Serialize(items, IpcJsonContext.Default.ListBiosToggleItemDto));
+                }
+
                 case IpcConstants.CommandSetFourZoneLighting:
                 {
-                    var req = DeserializePayload<SetFourZoneLightingRequest>(request.PayloadJson);
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.SetFourZoneLightingRequest);
                     if (req is null) return new IpcResponse(false, "Invalid SetFourZoneLighting payload.");
                     var (ok, err) = _engine.SetFourZoneLighting(req);
                     return new IpcResponse(ok, err);
                 }
 
+                case IpcConstants.CommandSetLightingIdlePause:
+                {
+                    bool paused = ParseBoolPayload(request.PayloadJson, defaultValue: false);
+                    var (ok, err) = _engine.SetLightingIdlePause(paused);
+                    return new IpcResponse(ok, err);
+                }
+
                 case IpcConstants.CommandSetCpuPowerTuning:
                 {
-                    var req = DeserializePayload<SetCpuPowerTuningRequest>(request.PayloadJson);
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.SetCpuPowerTuningRequest);
                     if (req is null) return new IpcResponse(false, "Invalid SetCpuPowerTuning payload.");
                     var (ok, err) = _engine.SetCpuPowerTuning(req);
                     return new IpcResponse(ok, err);
@@ -226,12 +295,18 @@ public sealed class IpcPipeServer : IDisposable
                 case IpcConstants.CommandGetChargeStatus:
                 {
                     ChargeControlStatusDto status = _engine.GetChargeStatus();
-                    return new IpcResponse(true, null, JsonSerializer.Serialize(status, JsonOptions));
+                    return new IpcResponse(true, null, JsonSerializer.Serialize(status, IpcJsonContext.Default.ChargeControlStatusDto));
+                }
+
+                case IpcConstants.CommandGetBatteryHistory:
+                {
+                    List<BatteryHealthHistoryEntryDto> history = _engine.GetBatteryHistory();
+                    return new IpcResponse(true, null, JsonSerializer.Serialize(history, IpcJsonContext.Default.ListBatteryHealthHistoryEntryDto));
                 }
 
                 case IpcConstants.CommandSetChargeConfig:
                 {
-                    var req = DeserializePayload<ChargeControlConfigDto>(request.PayloadJson);
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.ChargeControlConfigDto);
                     if (req is null) return new IpcResponse(false, "Invalid SetChargeConfig payload.");
                     var (ok, err) = _engine.SetChargeConfig(req);
                     return new IpcResponse(ok, err);
@@ -239,7 +314,7 @@ public sealed class IpcPipeServer : IDisposable
 
                 case IpcConstants.CommandSetChargeBypass:
                 {
-                    var req = DeserializePayload<ChargeBypassRequestDto>(request.PayloadJson);
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.ChargeBypassRequestDto);
                     if (req is null) return new IpcResponse(false, "Invalid SetChargeBypass payload.");
                     var (ok, err) = _engine.SetChargeBypass(req);
                     return new IpcResponse(ok, err);
@@ -247,7 +322,7 @@ public sealed class IpcPipeServer : IDisposable
 
                 case IpcConstants.CommandSetBatteryCalibration:
                 {
-                    var req = DeserializePayload<BatteryCalibrationRequestDto>(request.PayloadJson);
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.BatteryCalibrationRequestDto);
                     if (req is null) return new IpcResponse(false, "Invalid SetBatteryCalibration payload.");
                     var (ok, err) = _engine.SetBatteryCalibration(req);
                     return new IpcResponse(ok, err);
@@ -255,7 +330,7 @@ public sealed class IpcPipeServer : IDisposable
 
                 case IpcConstants.CommandSetAdaptiveBatteryOptimizer:
                 {
-                    var req = DeserializePayload<SetAdaptiveBatteryOptimizerRequestDto>(request.PayloadJson);
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.SetAdaptiveBatteryOptimizerRequestDto);
                     if (req is null) return new IpcResponse(false, "Invalid SetAdaptiveBatteryOptimizer payload.");
                     var (ok, err) = _engine.SetAdaptiveBatteryOptimizer(req);
                     return new IpcResponse(ok, err);
@@ -263,7 +338,7 @@ public sealed class IpcPipeServer : IDisposable
 
                 case IpcConstants.CommandSetChargeMode:
                 {
-                    var req = DeserializePayload<SetChargeModeRequestDto>(request.PayloadJson);
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.SetChargeModeRequestDto);
                     if (req is null) return new IpcResponse(false, "Invalid SetChargeMode payload.");
                     var (ok, err) = _engine.SetChargeMode(req);
                     return new IpcResponse(ok, err);
@@ -272,23 +347,23 @@ public sealed class IpcPipeServer : IDisposable
                 case IpcConstants.CommandRunChargeDiagnostics:
                 {
                     ChargeDiagnosticsReportDto report = _engine.RunChargeDiagnostics();
-                    return new IpcResponse(true, null, JsonSerializer.Serialize(report, JsonOptions));
+                    return new IpcResponse(true, null, JsonSerializer.Serialize(report, IpcJsonContext.Default.ChargeDiagnosticsReportDto));
                 }
 
                 case IpcConstants.CommandRunDebugCommand:
                 {
-                    DebugCommandRequest? req = DeserializePayload<DebugCommandRequest>(request.PayloadJson);
+                    DebugCommandRequest? req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.DebugCommandRequest);
                     DebugCommandResponse result = _engine.RunDebugCommand(req?.CommandLine ?? string.Empty);
-                    return new IpcResponse(result.Success, result.Error, JsonSerializer.Serialize(result, JsonOptions));
+                    return new IpcResponse(result.Success, result.Error, JsonSerializer.Serialize(result, IpcJsonContext.Default.DebugCommandResponse));
                 }
 
-                case "InstallOmenLightingDriver":
+                case IpcConstants.CommandInstallOmenLightingDriver:
                 {
                     var (ok, err) = _engine.InstallOmenLightingDriver();
                     return new IpcResponse(ok, err);
                 }
 
-                case "RebootSystem":
+                case IpcConstants.CommandRebootSystem:
                 {
                     var (ok, err) = _engine.RebootSystem();
                     return new IpcResponse(ok, err);
@@ -304,14 +379,37 @@ public sealed class IpcPipeServer : IDisposable
         }
     }
 
-    private static T? DeserializePayload<T>(string? payloadJson) where T : class
+    private static T? DeserializePayload<T>(string? payloadJson, JsonTypeInfo<T> typeInfo) where T : class
     {
         if (string.IsNullOrWhiteSpace(payloadJson))
         {
             return null;
         }
 
-        return JsonSerializer.Deserialize<T>(payloadJson, JsonOptions);
+        return JsonSerializer.Deserialize(payloadJson, typeInfo);
+    }
+
+    private static bool ParseBoolPayload(string? payloadJson, bool defaultValue = false)
+    {
+        if (string.IsNullOrWhiteSpace(payloadJson))
+        {
+            return defaultValue;
+        }
+
+        string trimmed = payloadJson.Trim();
+        if (bool.TryParse(trimmed, out bool parsedBool))
+        {
+            return parsedBool;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize(trimmed, IpcJsonContext.Default.Boolean);
+        }
+        catch
+        {
+            return defaultValue;
+        }
     }
 
     private static string UnwrapStringPayload(string? payloadJson)
@@ -324,7 +422,7 @@ public sealed class IpcPipeServer : IDisposable
         string trimmed = payloadJson.Trim();
         if (trimmed.StartsWith('"'))
         {
-            return JsonSerializer.Deserialize<string>(trimmed, JsonOptions) ?? "All";
+            return JsonSerializer.Deserialize(trimmed, IpcJsonContext.Default.String) ?? "All";
         }
 
         return trimmed;
@@ -332,20 +430,27 @@ public sealed class IpcPipeServer : IDisposable
 
     private static async Task<string> ReadMessageAsync(NamedPipeServerStream pipe, CancellationToken ct)
     {
-        byte[] buffer = new byte[4096];
-        using var ms = new MemoryStream();
-        do
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(4096);
+        try
         {
-            int read = await pipe.ReadAsync(buffer, ct);
-            if (read == 0)
+            using var ms = new MemoryStream();
+            do
             {
-                break;
+                int read = await pipe.ReadAsync(buffer.AsMemory(), ct);
+                if (read == 0)
+                {
+                    break;
+                }
+                ms.Write(buffer, 0, read);
             }
-            ms.Write(buffer, 0, read);
-        }
-        while (!pipe.IsMessageComplete);
+            while (!pipe.IsMessageComplete);
 
-        return Encoding.UTF8.GetString(ms.ToArray());
+            return Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
     }
 
     private static PipeSecurity CreatePipeSecurity()

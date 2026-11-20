@@ -21,24 +21,6 @@ public sealed class ThermalAndPowerEngine : IDisposable
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct RECT
-    {
-        public int Left;
-        public int Top;
-        public int Right;
-        public int Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct MONITORINFO
-    {
-        public uint cbSize;
-        public RECT rcMonitor;
-        public RECT rcWork;
-        public uint dwFlags;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
     private struct FILETIME
     {
         public uint dwLowDateTime;
@@ -46,8 +28,6 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
         public ulong ToUInt64() => ((ulong)dwHighDateTime << 32) | dwLowDateTime;
     }
-
-    private const uint MonitorDefaultToNearest = 2;
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -57,37 +37,13 @@ public sealed class ThermalAndPowerEngine : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetSystemTimes(out FILETIME lpIdleTime, out FILETIME lpKernelTime, out FILETIME lpUserTime);
 
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetForegroundWindow();
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetClassNameW(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetMonitorInfoW(IntPtr hMonitor, ref MONITORINFO lpmi);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool IsIconic(IntPtr hWnd);
-
-    private static readonly HashSet<string> ShellWindowClasses = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"
-    };
-
     private readonly object _stateLock = new();
     private readonly BiosWmiClient _bios = new();
     private readonly WindowsPowerModeService _winPower = new();
     private readonly CpuTempFallbackReader _cpuTempReader;
     private readonly NvidiaGpuTempReader _nvidiaTempReader = new();
+    private readonly NvidiaGpuControlService _nvidiaGpuControl = new();
+    private readonly HpBiosSettingsManager _biosSettings = new();
     private readonly DriverManager _driverManager = new();
     private readonly ServiceSettingsStore _settingsStore = new();
     private readonly ChargeControlManager _chargeManager;
@@ -95,6 +51,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
     private CancellationTokenSource? _cts;
     private Task? _loopTask;
+    private Task? _lightingTask;
+    private readonly SemaphoreSlim _lightingSignal = new(0, 1);
 
     private HardwareCapabilitiesDto _capabilities = new();
     private PersistedServiceSettings _settings = new();
@@ -105,6 +63,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private double? _latestGpuTempC;
     private double? _latestIrTempC;
     private double? _latestAmbientTempC;
+    private double _latestCpuUsagePercent;
     private List<int> _latestFanRpms = [];
     private GpuMuxMode _latestMuxMode = GpuMuxMode.Unknown;
     private bool _pendingRebootForMux;
@@ -113,6 +72,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private byte _lastAppliedCurveKrpm;
     private bool _curveNeedsSeed = true;
     private bool _wasMaxFanActive;
+    private bool _zeroRpmActive;
+    private double? _hysteresisRefTempC;
     private DateTime _lastManualFanHeartbeatUtc = DateTime.MinValue;
     private bool _dynamicBoostActive;
     private bool _autoBatteryEcoActive;
@@ -123,7 +84,35 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private int _effectivePl1Watts = 55;
     private int _lastAppliedPl1Watts;
     private int _lastAppliedPl2Watts;
+    private int _closedLoopFreqMhz = 4800;
+    private DateTime _pl2BurstStartedUtc = DateTime.MinValue;
+    private DateTime _pl2LowPowerSinceUtc = DateTime.MinValue;
     private DateTime _lastPowerLimitHeartbeatUtc = DateTime.MinValue;
+
+    private bool _userSessionFullscreenActive;
+    private bool _userSessionIdle;
+    private DateTime _lastUserSessionReportUtc = DateTime.MinValue;
+
+    private DateTime? _fanPurgeEndUtc;
+    private OmenThermalMode? _modeBeforePurge;
+    private bool _fanCurveEnabledBeforePurge;
+
+    private bool _lightingIdlePaused;
+    private bool _lightingLowBatteryPaused;
+    private bool? _lastLightingOnAc;
+    private int _lastAppliedLightingBrightness = -1;
+    private readonly uint[] _lastEffectZoneColors = new uint[4];
+    private DateTime _lastEffectWriteUtc = DateTime.MinValue;
+    private double _effectPhase;
+
+    private List<int> _cachedCpuTemps = [];
+    private List<int> _cachedCpuSpeeds = [];
+    private List<int> _cachedGpuTemps = [];
+    private List<int> _cachedGpuSpeeds = [];
+    private List<int> _cachedIrTemps = [];
+    private List<int> _cachedIrSpeeds = [];
+    private static readonly List<int> QuietCurveTemps = [55, 65, 72, 78, 84, 90, 95];
+    private List<int> _cachedQuietSpeeds = [18, 21, 24, 28, 33, 40, 48];
 
     private ulong _prevIdleTime;
     private ulong _prevKernelTime;
@@ -143,10 +132,19 @@ public sealed class ThermalAndPowerEngine : IDisposable
         _omenKeyWatcher.Start();
         _cts = new CancellationTokenSource();
         _loopTask = Task.Run(() => ControlLoopAsync(_cts.Token), _cts.Token);
+        _lightingTask = Task.Run(() => ControlLightingEffectsAsync(_cts.Token), _cts.Token);
     }
 
     public void Stop(bool isSystemShutdown = false)
     {
+        if (_fanPurgeEndUtc.HasValue)
+        {
+            lock (_stateLock)
+            {
+                StopFanPurgeLocked(restorePreviousMode: true);
+            }
+        }
+
         if (isSystemShutdown)
         {
             _chargeManager.PrepareForShutdown("shutdown");
@@ -155,7 +153,9 @@ public sealed class ThermalAndPowerEngine : IDisposable
             try
             {
                 _cts?.Cancel();
+                SignalLightingLoop();
                 _loopTask?.Wait(TimeSpan.FromMilliseconds(500));
+                _lightingTask?.Wait(TimeSpan.FromMilliseconds(300));
             }
             catch
             {
@@ -167,7 +167,9 @@ public sealed class ThermalAndPowerEngine : IDisposable
         try
         {
             _cts?.Cancel();
+            SignalLightingLoop();
             _loopTask?.Wait(TimeSpan.FromSeconds(5));
+            _lightingTask?.Wait(TimeSpan.FromSeconds(2));
         }
         catch
         {
@@ -186,9 +188,133 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
     public void HandleSuspend() => _chargeManager.HandleSuspend();
 
-    public void HandleResume() => _chargeManager.HandleResume();
+    public void HandleResume()
+    {
+        _chargeManager.HandleResume();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(1500);
+                ReapplyHardwareStateAfterResume();
+            }
+            catch
+            {
+                // Keep resume handler resilient.
+            }
+        });
+    }
 
     public ChargeControlStatusDto GetChargeStatus() => _chargeManager.GetStatus();
+
+    public DashboardSnapshotDto GetDashboardSnapshot() => new(GetState(), _chargeManager.GetStatus());
+
+    public List<BatteryHealthHistoryEntryDto> GetBatteryHistory() => _chargeManager.GetBatteryHealthHistory();
+
+    public GpuTuningStatusDto GetGpuTuning(bool forceWake = false)
+    {
+        string sysId;
+        lock (_stateLock)
+        {
+            sysId = _capabilities.SystemId;
+        }
+        return _nvidiaGpuControl.GetStatus(forceWake, sysId);
+    }
+
+    public (bool Success, string? Error, GpuTuningStatusDto Status) SetGpuTuning(SetGpuTuningRequest req)
+    {
+        string sysId;
+        lock (_stateLock)
+        {
+            sysId = _capabilities.SystemId;
+        }
+
+        var (ok, err, status) = _nvidiaGpuControl.ApplyTuning(req, sysId);
+        if (ok)
+        {
+            lock (_stateLock)
+            {
+                _settings.GpuCoreOffsetMhz = status.CoreOffsetMhz;
+                _settings.GpuMemOffsetMhz = status.MemOffsetMhz;
+                _settings.GpuPowerLimitWatts = req.ResetToDefault ? null : status.PowerLimitWatts;
+                _settingsStore.Save(_settings);
+            }
+        }
+        return (ok, err, status);
+    }
+
+    public List<DgpuProcessDto> GetDgpuProcesses() => _nvidiaGpuControl.GetRunningProcesses(allowCheckWhenSleeping: false);
+
+    public List<BiosToggleItemDto> GetBiosToggles(bool forceRefresh = false) => _biosSettings.GetToggles(forceRefresh);
+
+    public (bool Success, string? Error, List<BiosToggleItemDto> Items) SetBiosToggle(SetBiosToggleRequest req)
+        => _biosSettings.SetToggle(req.Key, req.Enabled);
+
+    public (bool Success, string? Error) SetUserSessionState(UserSessionStateRequest req)
+    {
+        lock (_stateLock)
+        {
+            _userSessionFullscreenActive = req.IsFullscreenActive;
+            _userSessionIdle = req.IsUserIdle;
+            _lastUserSessionReportUtc = DateTime.UtcNow;
+            return (true, null);
+        }
+    }
+
+    public (bool Success, string? Error) StartFanPurge(StartFanPurgeRequest req)
+    {
+        lock (_stateLock)
+        {
+            int secs = Math.Clamp(req.DurationSeconds > 0 ? req.DurationSeconds : 60, 15, 300);
+            if (!_fanPurgeEndUtc.HasValue)
+            {
+                _modeBeforePurge = _settings.ThermalMode == OmenThermalMode.Max ? OmenThermalMode.Auto : _settings.ThermalMode;
+                _fanCurveEnabledBeforePurge = _settings.DynamicFanCurveEnabled;
+            }
+
+            _fanPurgeEndUtc = DateTime.UtcNow.AddSeconds(secs);
+            _settings.ThermalMode = OmenThermalMode.Max;
+            _settings.DynamicFanCurveEnabled = false;
+            bool ok = ApplyThermalControlInternal(out string? err);
+            return (ok, err);
+        }
+    }
+
+    public (bool Success, string? Error) StopFanPurge(bool restorePreviousMode = true)
+    {
+        lock (_stateLock)
+        {
+            bool ok = StopFanPurgeLocked(restorePreviousMode, out string? err);
+            return (ok, err);
+        }
+    }
+
+    public (bool Success, string? Error) SetLightingIdlePause(bool paused)
+    {
+        lock (_stateLock)
+        {
+            _lightingIdlePaused = paused;
+            if (_capabilities.SupportsFourZoneWmi)
+            {
+                if (paused)
+                {
+                    _bios.SetFourZoneBrightness(false, _lastAppliedLightingBrightness >= 0 ? _lastAppliedLightingBrightness : _settings.FourZoneBrightness);
+                }
+                else if (_settings.FourZoneEnabled && !_lightingLowBatteryPaused)
+                {
+                    int targetBright = ResolveTargetLightingBrightnessLocked();
+                    _lastAppliedLightingBrightness = targetBright;
+                    _bios.SetFourZoneBrightness(true, targetBright);
+                    if (_settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
+                    {
+                        _bios.SetZoneColors(_settings.FourZoneColors);
+                    }
+                }
+            }
+            SignalLightingLoop();
+            return (true, null);
+        }
+    }
 
     public (bool Success, string? Error) SetChargeConfig(ChargeControlConfigDto req) => _chargeManager.UpdateConfig(req);
 
@@ -225,7 +351,10 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 KeyboardType = _capabilities.KeyboardType,
                 SupportsFourZoneWmi = _capabilities.SupportsFourZoneWmi,
                 OmenLightingDriverInstalled = _capabilities.OmenLightingDriverInstalled,
-                LampArrayDeviceCount = _capabilities.LampArrayDeviceCount
+                LampArrayDeviceCount = _capabilities.LampArrayDeviceCount,
+                MatchedProfileName = _capabilities.MatchedProfileName,
+                IsPowerAwareSupported = _capabilities.IsPowerAwareSupported,
+                IsMaxFanSupported = _capabilities.IsMaxFanSupported
             };
         }
     }
@@ -240,6 +369,10 @@ public sealed class ThermalAndPowerEngine : IDisposable
             {
                 _latestIrTempC = _bios.GetSensorValue(0);
             }
+
+            int effPl1 = _effectivePl1Watts > 0 ? _effectivePl1Watts : GetTargetPowerLimits().Pl1;
+            int purgeRemaining = GetRemainingPurgeSecondsLocked();
+            CpuThrottleFlags throttleFlags = ComputeThrottleFlagsLocked(_latestCpuTempC, effPl1);
 
             return new ServiceStateDto
             {
@@ -269,18 +402,39 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 AmbientTempC = _latestAmbientTempC,
                 CpuTempSource = _cpuTempReader.ActiveSource,
                 CpuCoreTemps = [.. _cpuTempReader.LatestCpuCoreTemps],
+                CpuPackagePowerW = _cpuTempReader.LatestCpuPackagePowerW,
+                CpuCoreClockMaxMhz = _cpuTempReader.LatestCpuClockMaxMhz,
+                CpuCoreClockAvgMhz = _cpuTempReader.LatestCpuClockAvgMhz,
+                CpuDistanceToTjMaxC = _cpuTempReader.LatestDistanceToTjMaxC,
+                CpuThrottleFlags = throttleFlags,
+                FanPurgeRemainingSeconds = purgeRemaining,
+                ZeroRpmTempC = _settings.ZeroRpmTempC,
+                FanHysteresisC = Math.Clamp(_settings.FanHysteresisC, 0, 8),
+                EwmaRampUp = Math.Clamp(_settings.EwmaRampUp, 0.05, 0.90),
+                EwmaRampDown = Math.Clamp(_settings.EwmaRampDown, 0.05, 0.90),
+                StorageHealth = [.. _cpuTempReader.LatestStorageHealth],
                 CurrentGpuMuxMode = _latestMuxMode,
                 PendingRebootForMux = _pendingRebootForMux,
                 FourZoneEnabled = _settings.FourZoneEnabled,
                 FourZoneBrightness = _settings.FourZoneBrightness,
                 FourZoneColors = [.. _settings.FourZoneColors],
+                LightingEffect = _settings.LightingEffect,
+                LightingEffectSpeed = Math.Clamp(_settings.LightingEffectSpeed, 10, 100),
+                SeparateAcBatteryBrightness = _settings.SeparateAcBatteryBrightness,
+                AcBrightness = Math.Clamp(_settings.AcBrightness, 0, 100),
+                BatteryBrightness = Math.Clamp(_settings.BatteryBrightness, 0, 100),
+                AutoOffLightingOnLowBattery = _settings.AutoOffLightingOnLowBattery,
+                LowBatteryLightingThresholdPercent = Math.Clamp(_settings.LowBatteryLightingThresholdPercent, 5, 50),
+                GpuCoreOffsetMhz = _settings.GpuCoreOffsetMhz,
+                GpuMemOffsetMhz = _settings.GpuMemOffsetMhz,
+                GpuPowerLimitWatts = _settings.GpuPowerLimitWatts,
                 CpuBoostMode = _settings.CpuBoostMode,
                 MaxCpuStateOnBatteryPercent = Math.Clamp(_settings.MaxCpuStateOnBatteryPercent, 5, 100),
                 CustomPowerLimitsEnabled = _settings.CustomPowerLimitsEnabled,
                 Pl1Watts = _settings.Pl1Watts > 0 ? Math.Clamp(_settings.Pl1Watts, 15, 140) : 55,
                 Pl2Watts = _settings.Pl2Watts > 0 ? Math.Clamp(_settings.Pl2Watts, 25, 175) : 90,
                 TccOffsetC = Math.Clamp(_settings.TccOffsetC, 0, 35),
-                EffectivePl1Watts = _effectivePl1Watts > 0 ? _effectivePl1Watts : GetTargetPowerLimits().Pl1,
+                EffectivePl1Watts = effPl1,
                 LastWmiError = _bios.LastWmiError
             };
         }
@@ -385,6 +539,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
     {
         lock (_stateLock)
         {
+            _fanPurgeEndUtc = null;
+            _modeBeforePurge = null;
             OmenThermalMode previousMode = _settings.ThermalMode;
             _settings.ThermalMode = req.ThermalMode;
             _settings.IndependentFanControl = req.IndependentFanControl;
@@ -407,6 +563,26 @@ public sealed class ThermalAndPowerEngine : IDisposable
             if (req.CustomFanCurve is not null)
             {
                 _settings.CustomFanCurve = OmenDataLoader.NormalizeFanCurveTable(CloneCurve(req.CustomFanCurve));
+                RebuildCurveCachesLocked();
+            }
+            if (req.ZeroRpmTempC.HasValue)
+            {
+                int z = req.ZeroRpmTempC.Value;
+                _settings.ZeroRpmTempC = z <= 0 ? 0 : Math.Clamp(z, 35, 60);
+                _zeroRpmActive = false;
+            }
+            if (req.FanHysteresisC.HasValue)
+            {
+                _settings.FanHysteresisC = Math.Clamp(req.FanHysteresisC.Value, 0, 8);
+                _hysteresisRefTempC = null;
+            }
+            if (req.EwmaRampUp.HasValue)
+            {
+                _settings.EwmaRampUp = Math.Clamp(req.EwmaRampUp.Value, 0.05, 0.90);
+            }
+            if (req.EwmaRampDown.HasValue)
+            {
+                _settings.EwmaRampDown = Math.Clamp(req.EwmaRampDown.Value, 0.05, 0.90);
             }
 
             bool enteredManual = previousMode != OmenThermalMode.Manual && _settings.ThermalMode == OmenThermalMode.Manual;
@@ -466,19 +642,55 @@ public sealed class ThermalAndPowerEngine : IDisposable
     {
         lock (_stateLock)
         {
+            _lightingIdlePaused = false;
             _settings.FourZoneEnabled = req.Enabled;
             _settings.FourZoneBrightness = Math.Clamp(req.Brightness, 0, 100);
             if (req.ZoneColors.Count > 0)
             {
                 _settings.FourZoneColors = [.. req.ZoneColors.Take(4)];
             }
+            if (req.EffectMode.HasValue)
+            {
+                _settings.LightingEffect = req.EffectMode.Value;
+            }
+            if (req.EffectSpeed.HasValue)
+            {
+                _settings.LightingEffectSpeed = Math.Clamp(req.EffectSpeed.Value, 10, 100);
+            }
+            if (req.SeparateAcBatteryBrightness.HasValue)
+            {
+                _settings.SeparateAcBatteryBrightness = req.SeparateAcBatteryBrightness.Value;
+            }
+            if (req.AcBrightness.HasValue)
+            {
+                _settings.AcBrightness = Math.Clamp(req.AcBrightness.Value, 0, 100);
+            }
+            if (req.BatteryBrightness.HasValue)
+            {
+                _settings.BatteryBrightness = Math.Clamp(req.BatteryBrightness.Value, 0, 100);
+            }
+            if (req.AutoOffOnLowBattery.HasValue)
+            {
+                _settings.AutoOffLightingOnLowBattery = req.AutoOffOnLowBattery.Value;
+            }
+            if (req.LowBatteryThresholdPercent.HasValue)
+            {
+                _settings.LowBatteryLightingThresholdPercent = Math.Clamp(req.LowBatteryThresholdPercent.Value, 5, 50);
+            }
 
-            bool ok = _bios.SetFourZoneBrightness(_settings.FourZoneEnabled, _settings.FourZoneBrightness);
-            if (ok && _settings.FourZoneEnabled && _settings.FourZoneColors.Count > 0)
+            _lightingLowBatteryPaused = ShouldPauseLightingForLowBatteryLocked();
+            int effectiveBrightness = ResolveTargetLightingBrightnessLocked();
+            bool effectiveEnabled = _settings.FourZoneEnabled && !_lightingLowBatteryPaused;
+            _lastAppliedLightingBrightness = effectiveBrightness;
+
+            bool ok = _bios.SetFourZoneBrightness(effectiveEnabled, effectiveBrightness);
+            if (ok && effectiveEnabled && _settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
             {
                 ok = _bios.SetZoneColors(_settings.FourZoneColors);
             }
 
+            Array.Clear(_lastEffectZoneColors);
+            SignalLightingLoop();
             _settingsStore.Save(_settings);
             return ok ? (true, null) : (false, _bios.LastWmiError ?? "Failed to apply 4-Zone BIOS WMI lighting.");
         }
@@ -535,6 +747,10 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
             if (resetPerf)
             {
+                _fanPurgeEndUtc = null;
+                _modeBeforePurge = null;
+                _zeroRpmActive = false;
+                _hysteresisRefTempC = null;
                 _autoBatteryEcoActive = false;
                 _autoGamePerfActive = false;
                 _dynamicBoostActive = false;
@@ -546,6 +762,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 _settings.DynamicFanCurveEnabled = false;
                 _settings.ReferenceTemp = FanReferenceTemp.Cpu;
                 _settings.CustomFanCurve = GetDefaultCurve();
+                RebuildCurveCachesLocked();
+                _settings.ZeroRpmTempC = 0;
+                _settings.FanHysteresisC = 2;
+                _settings.EwmaRampUp = 0.40;
+                _settings.EwmaRampDown = 0.30;
                 _settings.CustomPowerLimitsEnabled = false;
                 _settings.Pl1Watts = 55;
                 _settings.Pl2Watts = 90;
@@ -600,13 +821,14 @@ public sealed class ThermalAndPowerEngine : IDisposable
         lock (_stateLock)
         {
             _bios.WarmUpConnection();
-            LoadProfileData();
             _settings = _settingsStore.Load();
 
             var (systemId, modelName, systemSku, cpuName, gpuNames) = BiosWmiClient.ReadSmbiosHardwareInfo();
             (DeviceEntry Device, DeviceProductEntry Product)? matchedDevice = !string.IsNullOrWhiteSpace(systemId)
                 ? OmenDataLoader.FindDeviceBySsid(systemId)
                 : null;
+            PerformancePlatformEntry? perfPlatform = OmenDataLoader.LoadPerformancePlatformBySsid(systemId);
+            string matchedProfileName = LoadProfileData(systemId, cpuName, gpuNames);
 
             int numFans = _bios.GetNumOfFan();
             int policyVersion = _bios.GetThermalPolicyVersion(systemId);
@@ -615,6 +837,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 ? OmenDataLoader.ParseSwFanControlTable(rawFanTable, 18)
                 : CreateFallbackFanTable();
 
+            int minQuietKrpm = Math.Clamp((int)_fanTable.MinLevelKrpm, 18, 22);
+            _cachedQuietSpeeds = [minQuietKrpm, Math.Max(minQuietKrpm, 21), 24, 28, 33, 40, 48];
             _ewmaKrpm = _fanTable.MinLevelKrpm;
             _latestMuxMode = _bios.GetGraphicsMode();
             KeyboardLightingType kbType = _bios.GetKeyboardType();
@@ -628,6 +852,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             {
                 _settings.CustomFanCurve = OmenDataLoader.NormalizeFanCurveTable(_settings.CustomFanCurve);
             }
+            RebuildCurveCachesLocked();
 
             if (_settings.BypassIrSensor && _settings.ReferenceTemp == FanReferenceTemp.Ir)
             {
@@ -684,7 +909,10 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 KeyboardType = kbType,
                 SupportsFourZoneWmi = supportsFourZone || kbType is KeyboardLightingType.FourZoneWithNumpad or KeyboardLightingType.FourZoneWithoutNumpad,
                 OmenLightingDriverInstalled = _driverManager.IsOmenLightingDriverInstalled(),
-                LampArrayDeviceCount = 0
+                LampArrayDeviceCount = 0,
+                MatchedProfileName = matchedProfileName,
+                IsPowerAwareSupported = perfPlatform?.IsPowerAwareSupported ?? false,
+                IsMaxFanSupported = perfPlatform?.IsMaxFanSupported ?? true
             };
 
             // Restore persisted mode/thermal/lighting state at service startup.
@@ -699,14 +927,16 @@ public sealed class ThermalAndPowerEngine : IDisposable
             {
                 EvaluateCpuPowerLimitsAndTcc(_latestCpuTempC, forceApply: true);
             }
-            if (_capabilities.SupportsFourZoneWmi)
+            if (_settings.GpuCoreOffsetMhz != 0 || _settings.GpuMemOffsetMhz != 0 || _settings.GpuPowerLimitWatts.HasValue)
             {
-                _bios.SetFourZoneBrightness(_settings.FourZoneEnabled, _settings.FourZoneBrightness);
-                if (_settings.FourZoneEnabled && _settings.FourZoneColors.Count > 0)
+                _ = _nvidiaGpuControl.ApplyTuning(new SetGpuTuningRequest
                 {
-                    _bios.SetZoneColors(_settings.FourZoneColors);
-                }
+                    CoreOffsetMhz = _settings.GpuCoreOffsetMhz,
+                    MemOffsetMhz = _settings.GpuMemOffsetMhz,
+                    PowerLimitWatts = _settings.GpuPowerLimitWatts
+                }, systemId);
             }
+            ApplyInitialLightingLocked();
         }
     }
 
@@ -737,15 +967,19 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private void PeriodicTick()
     {
         bool bypassIr;
+        int numFans;
         lock (_stateLock)
         {
             bypassIr = _settings.BypassIrSensor;
+            numFans = _capabilities.NumFans;
         }
 
+        // Read hardware sensors and fan RPMs outside _stateLock so IPC GetState() never stalls behind WMI.
         double? cpuTemp = _cpuTempReader.ReadCpuTempC(bypassIr);
         double? gpuTemp = _nvidiaTempReader.ReadGpuTempC();
         double? irTemp = bypassIr ? null : _bios.GetSensorValue(0);
         double? ambientTemp = _bios.GetSensorValue(1);
+        List<int> fanRpms = _bios.GetFanRpms(numFans);
         double cpuUsage = SampleCpuUsagePercent();
 
         lock (_stateLock)
@@ -755,13 +989,20 @@ public sealed class ThermalAndPowerEngine : IDisposable
             _latestGpuTempC = gpuTemp;
             _latestIrTempC = effectiveIrTemp;
             _latestAmbientTempC = ambientTemp;
-            _latestFanRpms = _bios.GetFanRpms(_capabilities.NumFans);
+            _latestCpuUsagePercent = cpuUsage;
+            _latestFanRpms = fanRpms;
+
+            if (_fanPurgeEndUtc.HasValue && DateTime.UtcNow >= _fanPurgeEndUtc.Value)
+            {
+                StopFanPurgeLocked(restorePreviousMode: true);
+            }
 
             EvaluatePowerAutomation(cpuUsage, gpuTemp);
             EvaluateCpuPowerLimitsAndTcc(cpuTemp, forceApply: false);
             EvaluateDynamicPowerCoordination(cpuTemp, effectiveIrTemp);
             EvaluateDynamicFanCurve(cpuTemp, gpuTemp, effectiveIrTemp);
             EvaluateQuietFanControl(cpuTemp, gpuTemp, forceApply: false);
+            EvaluateLightingPowerPolicyLocked();
 
             if ((DateTime.UtcNow - _lastManualFanHeartbeatUtc) >= TimeSpan.FromSeconds(20))
             {
@@ -810,7 +1051,9 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
         if (_settings.AutoPerformanceOnGame && !(onBattery && _settings.AutoEcoOnBattery))
         {
-            bool heavyOrFullscreen = IsForegroundFullscreen() || cpuUsage >= 80.0 || (gpuTemp.HasValue && gpuTemp.Value >= 68.0);
+            bool userSessionFresh = (DateTime.UtcNow - _lastUserSessionReportUtc).TotalSeconds < 15.0;
+            bool fullscreen = userSessionFresh && _userSessionFullscreenActive;
+            bool heavyOrFullscreen = fullscreen || cpuUsage >= 80.0 || (gpuTemp.HasValue && gpuTemp.Value >= 68.0);
             if (heavyOrFullscreen)
             {
                 _gameDetectCounter = Math.Min(3, _gameDetectCounter + 1);
@@ -881,34 +1124,57 @@ public sealed class ThermalAndPowerEngine : IDisposable
             : _settings.ReferenceTemp;
         double? effectiveIrTemp = _settings.BypassIrSensor ? null : irTemp;
 
-        // Strictly isolate each reference sensor so GPU never falls back to CPU/IR and CPU never falls back to IR.
-        double refTemp = effectiveRef switch
+        double actualTemp = effectiveRef switch
         {
             FanReferenceTemp.Gpu => gpuTemp ?? _latestGpuTempC ?? 42.0,
             FanReferenceTemp.Ir => effectiveIrTemp ?? _latestIrTempC ?? 38.0,
             _ => cpuTemp ?? _latestCpuTempC ?? 50.0
         };
 
-        FanCurveTableDto curve = OmenDataLoader.NormalizeFanCurveTable(_settings.CustomFanCurve ?? GetDefaultCurve());
-        List<FanCurvePointDto> points = effectiveRef switch
+        int hystC = Math.Clamp(_settings.FanHysteresisC, 0, 8);
+        double refTemp = ApplyHysteresis(actualTemp, hystC);
+
+        (List<int> temps, List<int> speeds) = effectiveRef switch
         {
-            FanReferenceTemp.Gpu when curve.GpuPoints.Count > 0 => curve.GpuPoints,
-            FanReferenceTemp.Ir when curve.IrPoints.Count > 0 => curve.IrPoints,
-            _ => curve.CpuPoints
+            FanReferenceTemp.Gpu when _cachedGpuTemps.Count > 0 => (_cachedGpuTemps, _cachedGpuSpeeds),
+            FanReferenceTemp.Ir when _cachedIrTemps.Count > 0 => (_cachedIrTemps, _cachedIrSpeeds),
+            _ => (_cachedCpuTemps, _cachedCpuSpeeds)
         };
 
-        if (points.Count == 0)
+        if (temps.Count == 0)
         {
             return;
         }
 
-        var temps = points.Select(p => p.TemperatureC).ToList();
-        var speeds = points.Select(p => p.SpeedKrpm).ToList();
-        double rawTarget = OmenDataLoader.InterpolateCurve(temps, speeds, refTemp);
+        int zeroRpmThreshold = _settings.ZeroRpmTempC;
+        bool zeroRpm = false;
+        if (zeroRpmThreshold >= 35)
+        {
+            if (_zeroRpmActive)
+            {
+                if (actualTemp >= zeroRpmThreshold + Math.Max(2, hystC))
+                {
+                    _zeroRpmActive = false;
+                }
+                else
+                {
+                    zeroRpm = true;
+                }
+            }
+            else if (actualTemp <= zeroRpmThreshold)
+            {
+                _zeroRpmActive = true;
+                zeroRpm = true;
+            }
+        }
+        else
+        {
+            _zeroRpmActive = false;
+        }
 
-        // Use responsive EWMA weights for manual custom curves so sensor changes take effect within seconds.
-        const double lambdaInc = 0.40;
-        const double lambdaDec = 0.30;
+        double rawTarget = zeroRpm ? 0.0 : OmenDataLoader.InterpolateCurve(temps, speeds, refTemp);
+        double lambdaInc = Math.Clamp(_settings.EwmaRampUp, 0.05, 0.90);
+        double lambdaDec = Math.Clamp(_settings.EwmaRampDown, 0.05, 0.90);
 
         if (_curveNeedsSeed)
         {
@@ -920,7 +1186,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
         }
 
         int maxLevel = Math.Max(_fanTable.MinLevelKrpm, _fanTable.MaxLevelKrpm);
-        byte targetKrpm = rawTarget <= 0.5 && _ewmaKrpm < (_fanTable.MinLevelKrpm * 0.5)
+        byte targetKrpm = zeroRpm || (rawTarget <= 0.5 && _ewmaKrpm < (_fanTable.MinLevelKrpm * 0.5))
             ? (byte)0
             : (byte)Math.Clamp((int)Math.Round(_ewmaKrpm), _fanTable.MinLevelKrpm, Math.Min(255, maxLevel));
 
@@ -960,27 +1226,71 @@ public sealed class ThermalAndPowerEngine : IDisposable
         if (!_settings.CustomPowerLimitsEnabled && tccOffset <= 0)
         {
             _effectivePl1Watts = basePl1;
+            _closedLoopFreqMhz = 4800;
+            _pl2BurstStartedUtc = DateTime.MinValue;
             if (forceApply && (_lastAppliedPl1Watts > 0 || _lastAppliedPl2Watts > 0))
             {
                 _ = _bios.SetCpuPowerLimits(basePl1, basePl2);
-                _ = _winPower.TryApplyPlAndTccThrottle(basePl1, basePl2, isThrottledOrCustom: false);
+                _ = _winPower.TryApplyPlAndTccThrottle(
+                    basePl1,
+                    basePl2,
+                    isThrottledOrCustom: false,
+                    closedLoopFreqMhz: 0,
+                    closedLoopThrottlePct: 100,
+                    batteryMaxCpuStatePercent: _settings.MaxCpuStateOnBatteryPercent,
+                    force: true);
                 _lastAppliedPl1Watts = 0;
                 _lastAppliedPl2Watts = 0;
             }
             return;
         }
 
-        if (forceApply || tccOffset == 0 || _effectivePl1Watts <= 0 || _effectivePl1Watts > basePl1)
+        if (forceApply || _effectivePl1Watts <= 0 || _effectivePl1Watts > basePl1)
         {
             _effectivePl1Watts = basePl1;
+            if (forceApply)
+            {
+                _closedLoopFreqMhz = 4800;
+            }
+        }
+
+        DateTime now = DateTime.UtcNow;
+        double? pkgPowerW = _cpuTempReader.LatestCpuPackagePowerW;
+
+        // Track Intel Tau (28s) PL2 burst allowance when monitoring real package power
+        bool inPl2Burst = false;
+        if (pkgPowerW.HasValue && basePl2 > basePl1)
+        {
+            if (pkgPowerW.Value > basePl1 * 1.05)
+            {
+                _pl2LowPowerSinceUtc = DateTime.MinValue;
+                if (_pl2BurstStartedUtc == DateTime.MinValue)
+                {
+                    _pl2BurstStartedUtc = now;
+                }
+                inPl2Burst = (now - _pl2BurstStartedUtc).TotalSeconds < 28.0;
+            }
+            else if (pkgPowerW.Value < basePl1 * 0.75)
+            {
+                if (_pl2LowPowerSinceUtc == DateTime.MinValue)
+                {
+                    _pl2LowPowerSinceUtc = now;
+                }
+                else if ((now - _pl2LowPowerSinceUtc).TotalSeconds >= 4.0)
+                {
+                    _pl2BurstStartedUtc = DateTime.MinValue;
+                }
+            }
         }
 
         int effectivePl2 = basePl2;
+        double targetTempC = tccOffset > 0 ? (100.0 - tccOffset) : 100.0;
+        bool tccActiveHot = false;
         if (tccOffset > 0 && cpuTemp.HasValue && cpuTemp.Value > 0)
         {
-            double targetTempC = 100.0 - tccOffset;
             if (cpuTemp.Value > targetTempC)
             {
+                tccActiveHot = true;
                 int stepDown = cpuTemp.Value >= targetTempC + 5.0 ? 5 : 3;
                 _effectivePl1Watts = Math.Max(15, _effectivePl1Watts - stepDown);
                 if (cpuTemp.Value >= targetTempC + 3.0)
@@ -994,15 +1304,72 @@ public sealed class ThermalAndPowerEngine : IDisposable
             }
         }
 
-        bool heartbeatDue = (DateTime.UtcNow - _lastPowerLimitHeartbeatUtc) >= TimeSpan.FromSeconds(25);
+        bool biosAccepted = false;
+        bool heartbeatDue = (now - _lastPowerLimitHeartbeatUtc) >= TimeSpan.FromSeconds(25);
         if (forceApply || _effectivePl1Watts != _lastAppliedPl1Watts || effectivePl2 != _lastAppliedPl2Watts || heartbeatDue)
         {
-            _ = _bios.SetCpuPowerLimits(_effectivePl1Watts, effectivePl2);
-            _ = _winPower.TryApplyPlAndTccThrottle(_effectivePl1Watts, effectivePl2, isThrottledOrCustom: true);
+            biosAccepted = _bios.SetCpuPowerLimits(_effectivePl1Watts, effectivePl2);
             _lastAppliedPl1Watts = _effectivePl1Watts;
             _lastAppliedPl2Watts = effectivePl2;
-            _lastPowerLimitHeartbeatUtc = DateTime.UtcNow;
+            _lastPowerLimitHeartbeatUtc = now;
         }
+
+        int? closedLoopFreqMhz = null;
+        int? closedLoopThrottlePct = null;
+        bool needPpmAssist = !biosAccepted || tccActiveHot;
+
+        if (!needPpmAssist && tccOffset == 0 && !pkgPowerW.HasValue)
+        {
+            // BIOS WMI accepted PL1/PL2 natively and no TCC offset is needed.
+            _ = _winPower.TryApplyPlAndTccThrottle(
+                _effectivePl1Watts,
+                effectivePl2,
+                isThrottledOrCustom: false,
+                closedLoopFreqMhz: 0,
+                closedLoopThrottlePct: 100,
+                batteryMaxCpuStatePercent: _settings.MaxCpuStateOnBatteryPercent,
+                force: forceApply);
+            return;
+        }
+
+        if (pkgPowerW.HasValue)
+        {
+            double targetWatts = inPl2Burst ? effectivePl2 : _effectivePl1Watts;
+            bool thermalOver = tccOffset > 0 && cpuTemp.HasValue && cpuTemp.Value > targetTempC;
+            bool powerOver = _settings.CustomPowerLimitsEnabled && pkgPowerW.Value > targetWatts + 2.0;
+
+            if (thermalOver)
+            {
+                int drop = cpuTemp!.Value >= targetTempC + 5.0 ? 300 : 150;
+                _closedLoopFreqMhz = Math.Max(1600, _closedLoopFreqMhz - drop);
+            }
+            else if (powerOver)
+            {
+                int drop = pkgPowerW.Value > targetWatts + 8.0 ? 250 : 120;
+                _closedLoopFreqMhz = Math.Max(1600, _closedLoopFreqMhz - drop);
+            }
+            else
+            {
+                bool thermalSafe = tccOffset == 0 || !cpuTemp.HasValue || cpuTemp.Value <= targetTempC - 3.0;
+                bool powerSafe = !_settings.CustomPowerLimitsEnabled || pkgPowerW.Value <= targetWatts - 3.0;
+                if (thermalSafe && powerSafe && _closedLoopFreqMhz < 5200)
+                {
+                    _closedLoopFreqMhz = Math.Min(5200, _closedLoopFreqMhz + 150);
+                }
+            }
+
+            closedLoopFreqMhz = _closedLoopFreqMhz >= 4900 && !thermalOver && !powerOver ? 0 : _closedLoopFreqMhz;
+            closedLoopThrottlePct = _closedLoopFreqMhz <= 1700 && (thermalOver || powerOver) ? 75 : 100;
+        }
+
+        _ = _winPower.TryApplyPlAndTccThrottle(
+            _effectivePl1Watts,
+            effectivePl2,
+            isThrottledOrCustom: true,
+            closedLoopFreqMhz: closedLoopFreqMhz,
+            closedLoopThrottlePct: closedLoopThrottlePct,
+            batteryMaxCpuStatePercent: _settings.MaxCpuStateOnBatteryPercent,
+            force: forceApply);
     }
 
     private void EvaluateQuietFanControl(double? cpuTemp, double? gpuTemp, bool forceApply = false)
@@ -1012,14 +1379,16 @@ public sealed class ThermalAndPowerEngine : IDisposable
             return;
         }
 
-        double maxTemp = Math.Max(cpuTemp ?? _latestCpuTempC ?? 45.0, gpuTemp ?? _latestGpuTempC ?? 40.0);
-        int minKrpm = Math.Clamp((int)_fanTable.MinLevelKrpm, 18, 22);
-        List<int> temps = [55, 65, 72, 78, 84, 90, 95];
-        List<int> speeds = [minKrpm, Math.Max(minKrpm, 21), 24, 28, 33, 40, 48];
-        double rawTarget = OmenDataLoader.InterpolateCurve(temps, speeds, maxTemp);
+        double actualTemp = Math.Max(cpuTemp ?? _latestCpuTempC ?? 45.0, gpuTemp ?? _latestGpuTempC ?? 40.0);
+        int hystC = Math.Clamp(_settings.FanHysteresisC, 0, 8);
+        double refTemp = ApplyHysteresis(actualTemp, hystC);
 
-        const double lambdaInc = 0.25;
-        const double lambdaDec = 0.20;
+        int minKrpm = Math.Clamp((int)_fanTable.MinLevelKrpm, 18, 22);
+        bool zeroRpm = _settings.ZeroRpmTempC >= 35 && actualTemp <= _settings.ZeroRpmTempC;
+        double rawTarget = zeroRpm ? 0.0 : OmenDataLoader.InterpolateCurve(QuietCurveTemps, _cachedQuietSpeeds, refTemp);
+
+        double lambdaInc = Math.Clamp(_settings.EwmaRampUp * 0.65, 0.05, 0.60);
+        double lambdaDec = Math.Clamp(_settings.EwmaRampDown * 0.65, 0.05, 0.60);
 
         if (_curveNeedsSeed || forceApply)
         {
@@ -1031,7 +1400,9 @@ public sealed class ThermalAndPowerEngine : IDisposable
         }
 
         int maxLevel = Math.Max(minKrpm, _fanTable.MaxLevelKrpm);
-        byte targetKrpm = (byte)Math.Clamp((int)Math.Round(_ewmaKrpm), minKrpm, Math.Min(48, maxLevel));
+        byte targetKrpm = zeroRpm || (rawTarget <= 0.5 && _ewmaKrpm < (minKrpm * 0.5))
+            ? (byte)0
+            : (byte)Math.Clamp((int)Math.Round(_ewmaKrpm), minKrpm, Math.Min(48, maxLevel));
 
         bool heartbeatDue = (DateTime.UtcNow - _lastManualFanHeartbeatUtc) >= TimeSpan.FromSeconds(20);
         if (_curveNeedsSeed || forceApply || targetKrpm != _lastAppliedCurveKrpm || heartbeatDue)
@@ -1401,16 +1772,447 @@ public sealed class ThermalAndPowerEngine : IDisposable
         return [.. list];
     }
 
-    private void LoadProfileData()
+    private string LoadProfileData(string systemId, string cpuName, IReadOnlyList<string> gpuNames)
     {
         try
         {
-            _roareeProfile = OmenDataLoader.LoadRoareeProfile();
+            _roareeProfile = OmenDataLoader.LoadPowerControlProfileForDevice(
+                systemId,
+                cpuName,
+                gpuNames,
+                out string matchedFileName);
+            return matchedFileName;
         }
         catch
         {
             _roareeProfile = null;
+            return OmenDataLoader.RoareeProfileFileName;
         }
+    }
+
+    private void RebuildCurveCachesLocked()
+    {
+        FanCurveTableDto norm = OmenDataLoader.NormalizeFanCurveTable(_settings.CustomFanCurve ?? GetDefaultCurve());
+        _cachedCpuTemps = norm.CpuPoints.Select(p => p.TemperatureC).ToList();
+        _cachedCpuSpeeds = norm.CpuPoints.Select(p => p.SpeedKrpm).ToList();
+        _cachedGpuTemps = norm.GpuPoints.Select(p => p.TemperatureC).ToList();
+        _cachedGpuSpeeds = norm.GpuPoints.Select(p => p.SpeedKrpm).ToList();
+        _cachedIrTemps = norm.IrPoints.Select(p => p.TemperatureC).ToList();
+        _cachedIrSpeeds = norm.IrPoints.Select(p => p.SpeedKrpm).ToList();
+    }
+
+    private double ApplyHysteresis(double actualTemp, int hysteresisC)
+    {
+        if (hysteresisC <= 0 || !_hysteresisRefTempC.HasValue)
+        {
+            _hysteresisRefTempC = actualTemp;
+            return actualTemp;
+        }
+
+        if (actualTemp >= _hysteresisRefTempC.Value)
+        {
+            _hysteresisRefTempC = actualTemp;
+        }
+        else if (actualTemp <= _hysteresisRefTempC.Value - hysteresisC)
+        {
+            _hysteresisRefTempC = actualTemp;
+        }
+
+        return _hysteresisRefTempC.Value;
+    }
+
+    private int GetRemainingPurgeSecondsLocked()
+    {
+        if (!_fanPurgeEndUtc.HasValue)
+        {
+            return 0;
+        }
+
+        double rem = (_fanPurgeEndUtc.Value - DateTime.UtcNow).TotalSeconds;
+        return rem > 0 ? (int)Math.Ceiling(rem) : 0;
+    }
+
+    private bool StopFanPurgeLocked(bool restorePreviousMode) =>
+        StopFanPurgeLocked(restorePreviousMode, out _);
+
+    private bool StopFanPurgeLocked(bool restorePreviousMode, out string? error)
+    {
+        error = null;
+        _fanPurgeEndUtc = null;
+        OmenThermalMode? restoreMode = _modeBeforePurge;
+        bool restoreCurve = _fanCurveEnabledBeforePurge;
+        _modeBeforePurge = null;
+
+        if (restorePreviousMode)
+        {
+            _settings.ThermalMode = restoreMode ?? OmenThermalMode.Auto;
+            _settings.DynamicFanCurveEnabled = restoreCurve;
+            return ApplyThermalControlInternal(out error, enteredManual: _settings.ThermalMode == OmenThermalMode.Manual);
+        }
+
+        return true;
+    }
+
+    private CpuThrottleFlags ComputeThrottleFlagsLocked(double? cpuTemp, int effectivePl1)
+    {
+        CpuThrottleFlags flags = CpuThrottleFlags.None;
+        double? dist = _cpuTempReader.LatestDistanceToTjMaxC;
+        int tccOffset = Math.Clamp(_settings.TccOffsetC, 0, 35);
+
+        if ((dist.HasValue && dist.Value <= 2.5) || (tccOffset == 0 && cpuTemp.HasValue && cpuTemp.Value >= 96.5))
+        {
+            flags |= CpuThrottleFlags.Thermal;
+        }
+
+        if (tccOffset > 0 && cpuTemp.HasValue && cpuTemp.Value >= (100.0 - tccOffset) - 0.5)
+        {
+            flags |= CpuThrottleFlags.TccCeiling;
+        }
+
+        double? pkgW = _cpuTempReader.LatestCpuPackagePowerW;
+        if (pkgW.HasValue && effectivePl1 > 0 && pkgW.Value >= effectivePl1 * 0.94 && _latestCpuUsagePercent >= 45.0)
+        {
+            flags |= CpuThrottleFlags.PowerLimit;
+        }
+
+        return flags;
+    }
+
+    private void ReapplyHardwareStateAfterResume()
+    {
+        lock (_stateLock)
+        {
+            _bios.WarmUpConnection();
+            _lastAppliedPl1Watts = 0;
+            _lastAppliedPl2Watts = 0;
+            _lastAppliedCurveKrpm = 0;
+            _curveNeedsSeed = true;
+            _hysteresisRefTempC = null;
+
+            ApplyPowerModeInternal(_settings.PowerMode, out _);
+            ApplyThermalControlInternal(out _, enteredManual: _settings.ThermalMode == OmenThermalMode.Manual);
+            if (_settings.CpuBoostMode != CpuBoostMode.SystemDefault || _settings.MaxCpuStateOnBatteryPercent < 100)
+            {
+                _winPower.TryApplyCpuPowerTuning(_settings.CpuBoostMode, _settings.MaxCpuStateOnBatteryPercent, out _);
+            }
+            if (_settings.CustomPowerLimitsEnabled || _settings.TccOffsetC > 0)
+            {
+                EvaluateCpuPowerLimitsAndTcc(_latestCpuTempC, forceApply: true);
+            }
+            if (_settings.GpuCoreOffsetMhz != 0 || _settings.GpuMemOffsetMhz != 0 || _settings.GpuPowerLimitWatts.HasValue)
+            {
+                _ = _nvidiaGpuControl.ApplyTuning(new SetGpuTuningRequest
+                {
+                    CoreOffsetMhz = _settings.GpuCoreOffsetMhz,
+                    MemOffsetMhz = _settings.GpuMemOffsetMhz,
+                    PowerLimitWatts = _settings.GpuPowerLimitWatts
+                }, _capabilities.SystemId);
+            }
+            ApplyInitialLightingLocked();
+            SignalLightingLoop();
+        }
+    }
+
+    private void ApplyInitialLightingLocked()
+    {
+        if (!_capabilities.SupportsFourZoneWmi)
+        {
+            return;
+        }
+
+        _lightingLowBatteryPaused = ShouldPauseLightingForLowBatteryLocked();
+        int brightness = ResolveTargetLightingBrightnessLocked();
+        bool effectiveOn = _settings.FourZoneEnabled && !_lightingIdlePaused && !_lightingLowBatteryPaused;
+        _lastAppliedLightingBrightness = brightness;
+        _bios.SetFourZoneBrightness(effectiveOn, brightness);
+        if (effectiveOn && _settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
+        {
+            _bios.SetZoneColors(_settings.FourZoneColors);
+        }
+        SignalLightingLoop();
+    }
+
+    private bool ShouldPauseLightingForLowBatteryLocked()
+    {
+        if (!_settings.AutoOffLightingOnLowBattery)
+        {
+            return false;
+        }
+
+        if (!GetSystemPowerStatus(out SYSTEM_POWER_STATUS sps))
+        {
+            return false;
+        }
+
+        bool onBattery = sps.ACLineStatus == 0;
+        int pct = sps.BatteryLifePercent <= 100 ? sps.BatteryLifePercent : 100;
+        int threshold = Math.Clamp(_settings.LowBatteryLightingThresholdPercent, 5, 50);
+        return onBattery && pct > 0 && pct <= threshold;
+    }
+
+    private int ResolveTargetLightingBrightnessLocked()
+    {
+        if (!_settings.SeparateAcBatteryBrightness)
+        {
+            return Math.Clamp(_settings.FourZoneBrightness, 0, 100);
+        }
+
+        bool onAc = !GetSystemPowerStatus(out SYSTEM_POWER_STATUS sps) || sps.ACLineStatus != 0;
+        return onAc
+            ? Math.Clamp(_settings.AcBrightness, 0, 100)
+            : Math.Clamp(_settings.BatteryBrightness, 0, 100);
+    }
+
+    private void EvaluateLightingPowerPolicyLocked()
+    {
+        if (!_capabilities.SupportsFourZoneWmi || !_settings.FourZoneEnabled || _lightingIdlePaused)
+        {
+            return;
+        }
+
+        bool onAc = !GetSystemPowerStatus(out SYSTEM_POWER_STATUS sps) || sps.ACLineStatus != 0;
+        bool lowBatPause = ShouldPauseLightingForLowBatteryLocked();
+        int desiredBrightness = ResolveTargetLightingBrightnessLocked();
+
+        bool changed = lowBatPause != _lightingLowBatteryPaused ||
+                       (_lastLightingOnAc.HasValue && _lastLightingOnAc.Value != onAc && _settings.SeparateAcBatteryBrightness) ||
+                       desiredBrightness != _lastAppliedLightingBrightness;
+
+        _lastLightingOnAc = onAc;
+        _lightingLowBatteryPaused = lowBatPause;
+
+        if (changed)
+        {
+            _lastAppliedLightingBrightness = desiredBrightness;
+            _bios.SetFourZoneBrightness(!lowBatPause, desiredBrightness);
+            if (!lowBatPause && _settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
+            {
+                _bios.SetZoneColors(_settings.FourZoneColors);
+            }
+            SignalLightingLoop();
+        }
+    }
+
+    private void SignalLightingLoop()
+    {
+        try
+        {
+            if (_lightingSignal.CurrentCount == 0)
+            {
+                _lightingSignal.Release();
+            }
+        }
+        catch
+        {
+            // Ignore semaphore disposal races during shutdown.
+        }
+    }
+
+    private async Task ControlLightingEffectsAsync(CancellationToken ct)
+    {
+        uint[] nextColors = new uint[4];
+        while (!ct.IsCancellationRequested)
+        {
+            LightingEffectMode mode;
+            int speed;
+            bool active;
+            double tempC;
+            int batPct = 100;
+            bool onAc = true;
+            uint[] baseColors = [0xFFE5223E, 0xFFE5223E, 0xFFE5223E, 0xFFFFFFFF];
+
+            lock (_stateLock)
+            {
+                mode = _settings.LightingEffect;
+                speed = Math.Clamp(_settings.LightingEffectSpeed, 10, 100);
+                active = _capabilities.SupportsFourZoneWmi &&
+                         _settings.FourZoneEnabled &&
+                         !_lightingIdlePaused &&
+                         !_lightingLowBatteryPaused &&
+                         mode != LightingEffectMode.Static;
+                tempC = Math.Max(_latestCpuTempC ?? 45.0, _latestGpuTempC ?? 40.0);
+                for (int i = 0; i < 4 && i < _settings.FourZoneColors.Count; i++)
+                {
+                    baseColors[i] = _settings.FourZoneColors[i];
+                }
+            }
+
+            if (!active)
+            {
+                try
+                {
+                    await _lightingSignal.WaitAsync(ct);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                continue;
+            }
+
+            if (mode == LightingEffectMode.BatteryLevel && GetSystemPowerStatus(out SYSTEM_POWER_STATUS sps))
+            {
+                onAc = sps.ACLineStatus != 0;
+                batPct = sps.BatteryLifePercent <= 100 ? sps.BatteryLifePercent : 100;
+            }
+
+            int intervalMs = mode is LightingEffectMode.TemperatureReactive or LightingEffectMode.BatteryLevel ? 1200 : 320;
+            double speedFactor = 0.4 + (speed / 100.0) * 1.6;
+            _effectPhase = (_effectPhase + (intervalMs / 1000.0) * speedFactor) % (Math.PI * 200.0);
+
+            ComputeEffectZoneColors(mode, baseColors, tempC, batPct, onAc, _effectPhase, nextColors);
+
+            bool shouldWrite = (DateTime.UtcNow - _lastEffectWriteUtc).TotalSeconds >= 30 ||
+                               HasSignificantColorChange(_lastEffectZoneColors, nextColors, threshold: 4);
+
+            if (shouldWrite)
+            {
+                Buffer.BlockCopy(nextColors, 0, _lastEffectZoneColors, 0, 16);
+                _lastEffectWriteUtc = DateTime.UtcNow;
+                _bios.SetZoneColors(nextColors);
+            }
+
+            try
+            {
+                await Task.WhenAny(_lightingSignal.WaitAsync(intervalMs, ct), Task.Delay(intervalMs, ct));
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+        }
+    }
+
+    private static bool HasSignificantColorChange(uint[] prev, uint[] next, int threshold)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            if (prev[i] == 0)
+            {
+                return true;
+            }
+
+            int dr = Math.Abs((int)((prev[i] >> 16) & 0xFF) - (int)((next[i] >> 16) & 0xFF));
+            int dg = Math.Abs((int)((prev[i] >> 8) & 0xFF) - (int)((next[i] >> 8) & 0xFF));
+            int db = Math.Abs((int)(prev[i] & 0xFF) - (int)(next[i] & 0xFF));
+            if (dr >= threshold || dg >= threshold || db >= threshold)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void ComputeEffectZoneColors(
+        LightingEffectMode mode,
+        uint[] baseColors,
+        double maxTempC,
+        int batteryPct,
+        bool onAc,
+        double phase,
+        uint[] dest)
+    {
+        switch (mode)
+        {
+            case LightingEffectMode.TemperatureReactive:
+            {
+                uint c = MapTempToColor(maxTempC);
+                dest[0] = dest[1] = dest[2] = dest[3] = c;
+                break;
+            }
+
+            case LightingEffectMode.BatteryLevel:
+            {
+                uint fillColor = batteryPct <= 20
+                    ? 0xFFFF2828u
+                    : batteryPct <= 50
+                        ? 0xFFF5A623u
+                        : onAc
+                            ? 0xFF00D4FFu
+                            : 0xFF22C55Eu;
+                uint dimColor = 0xFF141820u;
+                for (int z = 0; z < 4; z++)
+                {
+                    int zoneMin = z * 25;
+                    dest[z] = batteryPct >= zoneMin + 12
+                        ? fillColor
+                        : batteryPct > zoneMin
+                            ? ScaleColor(fillColor, 0.35)
+                            : dimColor;
+                }
+                break;
+            }
+
+            case LightingEffectMode.Breathing:
+            {
+                double factor = 0.12 + 0.88 * (0.5 + 0.5 * Math.Sin(phase * 1.4));
+                for (int z = 0; z < 4; z++)
+                {
+                    dest[z] = ScaleColor(baseColors[z], factor);
+                }
+                break;
+            }
+
+            case LightingEffectMode.ColorCycle:
+            {
+                double baseHue = (phase * 48.0) % 360.0;
+                for (int z = 0; z < 4; z++)
+                {
+                    dest[z] = HsvToArgb((baseHue + z * 35.0) % 360.0, 1.0, 1.0);
+                }
+                break;
+            }
+
+            default:
+                Buffer.BlockCopy(baseColors, 0, dest, 0, 16);
+                break;
+        }
+    }
+
+    private static uint MapTempToColor(double tempC)
+    {
+        if (tempC <= 45.0) return 0xFF22C55Eu;
+        if (tempC <= 65.0) return LerpColor(0xFF22C55Eu, 0xFFF59E0Bu, (tempC - 45.0) / 20.0);
+        if (tempC <= 85.0) return LerpColor(0xFFF59E0Bu, 0xFFEF4444u, (tempC - 65.0) / 20.0);
+        return 0xFFFF1744u;
+    }
+
+    private static uint LerpColor(uint c1, uint c2, double t)
+    {
+        double f = Math.Clamp(t, 0.0, 1.0);
+        byte r = (byte)Math.Round(((c1 >> 16) & 0xFF) + (((int)((c2 >> 16) & 0xFF) - (int)((c1 >> 16) & 0xFF)) * f));
+        byte g = (byte)Math.Round(((c1 >> 8) & 0xFF) + (((int)((c2 >> 8) & 0xFF) - (int)((c1 >> 8) & 0xFF)) * f));
+        byte b = (byte)Math.Round((c1 & 0xFF) + (((int)(c2 & 0xFF) - (int)(c1 & 0xFF)) * f));
+        return 0xFF000000u | ((uint)r << 16) | ((uint)g << 8) | b;
+    }
+
+    private static uint ScaleColor(uint argb, double factor)
+    {
+        double f = Math.Clamp(factor, 0.0, 1.0);
+        byte r = (byte)Math.Round(((argb >> 16) & 0xFF) * f);
+        byte g = (byte)Math.Round(((argb >> 8) & 0xFF) * f);
+        byte b = (byte)Math.Round((argb & 0xFF) * f);
+        return 0xFF000000u | ((uint)r << 16) | ((uint)g << 8) | b;
+    }
+
+    private static uint HsvToArgb(double h, double s, double v)
+    {
+        double c = v * s;
+        double x = c * (1.0 - Math.Abs((h / 60.0) % 2.0 - 1.0));
+        double m = v - c;
+        (double r1, double g1, double b1) = h switch
+        {
+            < 60 => (c, x, 0.0),
+            < 120 => (x, c, 0.0),
+            < 180 => (0.0, c, x),
+            < 240 => (0.0, x, c),
+            < 300 => (x, 0.0, c),
+            _ => (c, 0.0, x)
+        };
+        byte r = (byte)Math.Round((r1 + m) * 255.0);
+        byte g = (byte)Math.Round((g1 + m) * 255.0);
+        byte b = (byte)Math.Round((b1 + m) * 255.0);
+        return 0xFF000000u | ((uint)r << 16) | ((uint)g << 8) | b;
     }
 
     private FanCurveTableDto GetDefaultCurve()
@@ -1506,45 +2308,6 @@ public sealed class ThermalAndPowerEngine : IDisposable
         return Math.Clamp(usage, 0.0, 100.0);
     }
 
-    private static bool IsForegroundFullscreen()
-    {
-        try
-        {
-            IntPtr hwnd = GetForegroundWindow();
-            if (hwnd == IntPtr.Zero || IsIconic(hwnd))
-            {
-                return false;
-            }
-
-            var sb = new StringBuilder(128);
-            if (GetClassNameW(hwnd, sb, sb.Capacity) > 0 && ShellWindowClasses.Contains(sb.ToString()))
-            {
-                return false;
-            }
-
-            if (!GetWindowRect(hwnd, out RECT winRect))
-            {
-                return false;
-            }
-
-            IntPtr hMon = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
-            var mi = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
-            if (!GetMonitorInfoW(hMon, ref mi))
-            {
-                return false;
-            }
-
-            return winRect.Left <= mi.rcMonitor.Left &&
-                   winRect.Top <= mi.rcMonitor.Top &&
-                   winRect.Right >= mi.rcMonitor.Right &&
-                   winRect.Bottom >= mi.rcMonitor.Bottom;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
     private static DateTime GetCurrentBootUtc() =>
         DateTime.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
 
@@ -1552,8 +2315,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
     {
         Stop(isSystemShutdown: false);
         _cts?.Dispose();
+        _lightingSignal.Dispose();
         _omenKeyWatcher.Dispose();
         _chargeManager.Dispose();
         _cpuTempReader.Dispose();
+        _nvidiaTempReader.Dispose();
+        _nvidiaGpuControl.Dispose();
     }
 }

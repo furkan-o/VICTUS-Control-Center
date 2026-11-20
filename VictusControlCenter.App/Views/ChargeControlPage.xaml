@@ -49,6 +49,8 @@
                         <ProgressBar x:Name="ChargeProgressBar" Minimum="0" Maximum="100" Value="0" Height="8" CornerRadius="4" Foreground="{ThemeResource OmenAccentSolidBrush}" />
 
                         <TextBlock x:Name="BypassStatusText" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+
+                        <TextBlock x:Name="BatteryEtaText" Text="" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Visibility="Collapsed" />
                     </StackPanel>
 
                     <!-- Right: Smart Bypass Quick Actions -->
@@ -155,6 +157,27 @@
                         </StackPanel>
                     </StackPanel>
                 </Grid>
+            </Border>
+
+            <!-- Battery Health & Wear Trend Card -->
+            <Border Style="{StaticResource OmenCardStyle}">
+                <StackPanel Spacing="10">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock x:Name="BatteryHistoryHeaderText" Text="BATTERY HEALTH &amp; WEAR TREND" Style="{StaticResource OmenCardTitleStyle}" />
+                            <TextBlock x:Name="BatteryHistoryDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock x:Name="BatteryHistorySummaryText" Grid.Column="1" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    </Grid>
+
+                    <TextBlock x:Name="BatteryHistoryEmptyText" FontSize="12" Foreground="{ThemeResource OmenMutedTextBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
+
+                    <Canvas x:Name="BatteryHistoryCanvas" Height="110" SizeChanged="BatteryHistoryCanvas_SizeChanged" />
+                </StackPanel>
             </Border>
 
             <!-- Battery Calibration Card -->
@@ -270,8 +293,8 @@
                             <TextBlock x:Name="RunModeDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <ComboBox Grid.Row="0" Grid.Column="1" x:Name="RunModeCombo" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                            <ComboBoxItem Content="Inhibit (0x0500 - SBIS)" Tag="Inhibit" />
-                            <ComboBoxItem Content="Hold (0x0300 - SBTC)" Tag="Hold" />
+                            <ComboBoxItem x:Name="RunModeInhibitItem" Content="Inhibit (0x0500 - SBIS)" Tag="Inhibit" />
+                            <ComboBoxItem x:Name="RunModeHoldItem" Content="Hold (0x0300 - SBTC)" Tag="Hold" />
                         </ComboBox>
 
                         <!-- Off Mode -->
@@ -280,10 +303,10 @@
                             <TextBlock x:Name="OffModeDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <ComboBox Grid.Row="1" Grid.Column="1" x:Name="OffModeCombo" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                            <ComboBoxItem Content="Hold (SBTC)" Tag="Hold" />
-                            <ComboBoxItem Content="Auto (Normal Charge)" Tag="Auto" />
-                            <ComboBoxItem Content="Inhibit (SBIS)" Tag="Inhibit" />
-                            <ComboBoxItem Content="Keep (Leave Unchanged)" Tag="Keep" />
+                            <ComboBoxItem x:Name="OffModeHoldItem" Content="Hold (SBTC)" Tag="Hold" />
+                            <ComboBoxItem x:Name="OffModeAutoItem" Content="Auto (Normal Charge)" Tag="Auto" />
+                            <ComboBoxItem x:Name="OffModeInhibitItem" Content="Inhibit (SBIS)" Tag="Inhibit" />
+                            <ComboBoxItem x:Name="OffModeKeepItem" Content="Keep (Leave Unchanged)" Tag="Keep" />
                         </ComboBox>
 
                         <!-- Off Min % -->
@@ -303,10 +326,10 @@
                         <!-- Stop Mode -->
                         <TextBlock Grid.Row="3" Grid.Column="0" x:Name="StopModeTitleText" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                         <ComboBox Grid.Row="3" Grid.Column="1" x:Name="StopModeCombo" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                            <ComboBoxItem Content="Auto (Normal Charge)" Tag="Auto" />
-                            <ComboBoxItem Content="Hold (SBTC)" Tag="Hold" />
-                            <ComboBoxItem Content="Inhibit (SBIS)" Tag="Inhibit" />
-                            <ComboBoxItem Content="Keep (Leave Unchanged)" Tag="Keep" />
+                            <ComboBoxItem x:Name="StopModeAutoItem" Content="Auto (Normal Charge)" Tag="Auto" />
+                            <ComboBoxItem x:Name="StopModeHoldItem" Content="Hold (SBTC)" Tag="Hold" />
+                            <ComboBoxItem x:Name="StopModeInhibitItem" Content="Inhibit (SBIS)" Tag="Inhibit" />
+                            <ComboBoxItem x:Name="StopModeKeepItem" Content="Keep (Leave Unchanged)" Tag="Keep" />
                         </ComboBox>
 
                         <!-- Polling Interval -->
