@@ -80,7 +80,16 @@ public sealed partial class SettingsPage : Page
                 "System" => 2,
                 _ => 0
             };
-            LanguageCombo.SelectedIndex = string.Equals(p.LanguageCode, "tr-TR", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            LanguageCombo.SelectedIndex = p.LanguageCode.ToLowerInvariant() switch
+            {
+                "tr-tr" => 1,
+                "hi-in" => 2,
+                "fr-fr" => 3,
+                "de-de" => 4,
+                "es-es" => 5,
+                "ru-ru" => 6,
+                _ => 0
+            };
             FahrenheitToggle.IsOn = p.UseFahrenheit;
             ShowTrayIconToggle.IsOn = p.ShowTrayIcon;
             MinimizeToTrayToggle.IsOn = p.MinimizeToTrayOnExit;
@@ -114,6 +123,11 @@ public sealed partial class SettingsPage : Page
         LanguageCombo.Header = p.GetString("Settings_Language");
         LangEnItem.Content = p.GetString("Settings_LangEn");
         LangTrItem.Content = p.GetString("Settings_LangTr");
+        LangHiItem.Content = p.GetString("Settings_LangHi");
+        LangFrItem.Content = p.GetString("Settings_LangFr");
+        LangDeItem.Content = p.GetString("Settings_LangDe");
+        LangEsItem.Content = p.GetString("Settings_LangEs");
+        LangRuItem.Content = p.GetString("Settings_LangRu");
         FahrenheitToggle.Header = p.GetString("Settings_TempUnit");
 
         TrayHeaderText.Text = p.GetString("Settings_TraySection");

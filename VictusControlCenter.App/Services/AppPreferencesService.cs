@@ -7,9 +7,9 @@ using VictusControlCenter.Contracts;
 namespace VictusControlCenter.App.Services;
 
 /// <summary>
-/// Persists user preferences and provides instant runtime theme and EN/TR localization updates.
+/// Persists user preferences and provides instant runtime theme and multi-language localization updates.
 /// </summary>
-public sealed class AppPreferencesService
+public sealed partial class AppPreferencesService
 {
     public sealed class PreferencesData
     {
@@ -582,11 +582,28 @@ public sealed class AppPreferencesService
         };
     }
 
+    private static string NormalizeLanguageCode(string? cultureCode)
+    {
+        if (string.IsNullOrWhiteSpace(cultureCode))
+        {
+            return "en-US";
+        }
+
+        return cultureCode.Trim().ToLowerInvariant() switch
+        {
+            "tr" or "tr-tr" => "tr-TR",
+            "hi" or "hi-in" => "hi-IN",
+            "fr" or "fr-fr" => "fr-FR",
+            "de" or "de-de" => "de-DE",
+            "es" or "es-es" => "es-ES",
+            "ru" or "ru-ru" => "ru-RU",
+            _ => "en-US"
+        };
+    }
+
     public void SetLanguage(string cultureCode)
     {
-        string normalized = string.Equals(cultureCode, "tr-TR", StringComparison.OrdinalIgnoreCase)
-            ? "tr-TR"
-            : "en-US";
+        string normalized = NormalizeLanguageCode(cultureCode);
 
         bool changed = !string.Equals(_data.LanguageCode, normalized, StringComparison.OrdinalIgnoreCase);
         _data.LanguageCode = normalized;
@@ -601,9 +618,16 @@ public sealed class AppPreferencesService
 
     public string GetString(string key)
     {
-        var dict = string.Equals(_data.LanguageCode, "tr-TR", StringComparison.OrdinalIgnoreCase)
-            ? TurkishStrings
-            : EnglishStrings;
+        Dictionary<string, string> dict = NormalizeLanguageCode(_data.LanguageCode) switch
+        {
+            "tr-TR" => TurkishStrings,
+            "hi-IN" => HindiStrings,
+            "fr-FR" => FrenchStrings,
+            "de-DE" => GermanStrings,
+            "es-ES" => SpanishStrings,
+            "ru-RU" => RussianStrings,
+            _ => EnglishStrings
+        };
 
         if (dict.TryGetValue(key, out string? value))
         {
@@ -685,7 +709,7 @@ public sealed class AppPreferencesService
 
             PreferencesData p = backup.Preferences;
             _data.ThemeMode = p.ThemeMode is "Light" or "System" ? p.ThemeMode : "Dark";
-            _data.LanguageCode = string.Equals(p.LanguageCode, "tr-TR", StringComparison.OrdinalIgnoreCase) ? "tr-TR" : "en-US";
+            _data.LanguageCode = NormalizeLanguageCode(p.LanguageCode);
             _data.UseFahrenheit = p.UseFahrenheit;
             _data.ShowTrayIcon = p.ShowTrayIcon;
             _data.MinimizeToTrayOnExit = p.MinimizeToTrayOnExit;
@@ -1247,6 +1271,11 @@ public sealed class AppPreferencesService
         ["Settings_Language"] = "Language",
         ["Settings_LangEn"] = "English (en-US)",
         ["Settings_LangTr"] = "Türkçe (tr-TR)",
+        ["Settings_LangHi"] = "हिन्दी (hi-IN)",
+        ["Settings_LangFr"] = "Français (fr-FR)",
+        ["Settings_LangDe"] = "Deutsch (de-DE)",
+        ["Settings_LangEs"] = "Español (es-ES)",
+        ["Settings_LangRu"] = "Русский (ru-RU)",
         ["Settings_TempUnit"] = "Temperature Unit (°F)",
         ["Settings_TraySection"] = "System Tray & Window Behavior",
         ["Settings_ShowTrayIcon"] = "Show system tray icon",
@@ -1869,6 +1898,11 @@ public sealed class AppPreferencesService
         ["Settings_Language"] = "Dil",
         ["Settings_LangEn"] = "English (en-US)",
         ["Settings_LangTr"] = "Türkçe (tr-TR)",
+        ["Settings_LangHi"] = "हिन्दी (hi-IN)",
+        ["Settings_LangFr"] = "Français (fr-FR)",
+        ["Settings_LangDe"] = "Deutsch (de-DE)",
+        ["Settings_LangEs"] = "Español (es-ES)",
+        ["Settings_LangRu"] = "Русский (ru-RU)",
         ["Settings_TempUnit"] = "Sıcaklık Birimi (°F)",
         ["Settings_TraySection"] = "Sistem Tepsisi ve Pencere Davranışı",
         ["Settings_ShowTrayIcon"] = "Sistem tepsisi simgesini göster",

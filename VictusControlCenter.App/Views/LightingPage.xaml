@@ -7,41 +7,37 @@
     Background="Transparent"
     mc:Ignorable="d">
 
-    <ScrollViewer Padding="28,20,28,28" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="18" MaxWidth="1120">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="28,24,28,28" Spacing="20">
             <!-- Header -->
-            <Grid>
+            <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Spacing="4">
-                    <TextBlock x:Name="TitleText" FontSize="26" FontWeight="SemiBold" />
-                    <TextBlock x:Name="SubtitleText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock x:Name="TitleText" Style="{StaticResource OmenSectionTitleStyle}" />
+                    <TextBlock x:Name="SubtitleText" FontSize="13" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button x:Name="RefreshButton" Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource OmenSegmentButtonStyle}" Click="RefreshButton_Click" />
+                <Button x:Name="RefreshButton" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource OmenSegmentButtonStyle}" Click="RefreshButton_Click" />
             </Grid>
 
             <InfoBar x:Name="StatusInfoBar" IsOpen="False" IsClosable="True" />
 
             <!-- Windows Dynamic Lighting Card -->
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+            <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="16">
-                    <Grid>
+                    <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="WdlTitleText" FontSize="18" FontWeight="SemiBold" />
-                            <TextBlock x:Name="WdlDetailText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="WdlTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            <TextBlock x:Name="WdlDetailText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <Border x:Name="WdlBadge" Grid.Column="1" CornerRadius="14" Padding="12,6" VerticalAlignment="Center"
-                                Background="{ThemeResource LayerFillColorDefaultBrush}">
+                                Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1">
                             <TextBlock x:Name="WdlBadgeText" FontWeight="SemiBold" FontSize="12" />
                         </Border>
                     </Grid>
@@ -54,24 +50,24 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="14,10">
+                        <Border Grid.Column="0" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <StackPanel Spacing="4">
-                                <TextBlock x:Name="VhfDriverLabel" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="VhfDriverValue" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock x:Name="VhfDriverLabel" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                                <TextBlock x:Name="VhfDriverValue" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="14,10">
+                        <Border Grid.Column="1" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <StackPanel Spacing="4">
-                                <TextBlock x:Name="LampCountLabel" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="LampCountValue" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock x:Name="LampCountLabel" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                                <TextBlock x:Name="LampCountValue" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Column="2" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="14,10">
+                        <Border Grid.Column="2" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <StackPanel Spacing="4">
-                                <TextBlock x:Name="KeyboardTypeLabel" Text="HID / Keyboard Layout" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="KeyboardTypeValue" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock x:Name="KeyboardTypeLabel" Text="HID / Keyboard Layout" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                                <TextBlock x:Name="KeyboardTypeValue" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -86,20 +82,16 @@
             </Border>
 
             <!-- Direct BIOS WMI 4-Zone Fallback Card -->
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+            <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="16">
-                    <Grid>
+                    <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="FallbackTitleText" FontSize="18" FontWeight="SemiBold" />
-                            <TextBlock x:Name="FallbackNoteText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="FallbackTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            <TextBlock x:Name="FallbackNoteText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <ToggleSwitch x:Name="KeyboardBacklightToggle" Grid.Column="1" Toggled="KeyboardBacklightToggle_Toggled" />
                     </Grid>
@@ -113,7 +105,7 @@
                         <StackPanel Grid.Column="0" Spacing="6">
                             <Grid>
                                 <TextBlock x:Name="BrightnessLabel" FontWeight="SemiBold" />
-                                <TextBlock x:Name="BrightnessValueText" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="BrightnessValueText" HorizontalAlignment="Right" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
                             </Grid>
                             <Slider x:Name="BrightnessSlider" Minimum="0" Maximum="100" Value="100" StepFrequency="5"
                                     ValueChanged="BrightnessSlider_ValueChanged" />
@@ -150,7 +142,7 @@
                         <StackPanel Grid.Column="1" Spacing="6">
                             <Grid>
                                 <TextBlock x:Name="EffectSpeedLabel" FontWeight="SemiBold" Text="Animation Speed" />
-                                <TextBlock x:Name="EffectSpeedValueText" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="50%" />
+                                <TextBlock x:Name="EffectSpeedValueText" HorizontalAlignment="Right" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="50%" />
                             </Grid>
                             <Slider x:Name="EffectSpeedSlider" Minimum="10" Maximum="100" Value="50" StepFrequency="5"
                                     ValueChanged="EffectSpeedSlider_ValueChanged"
@@ -176,7 +168,7 @@
                                     <StackPanel Grid.Column="0" Spacing="4">
                                         <Grid>
                                             <TextBlock x:Name="AcBrightnessLabel" FontSize="12" FontWeight="SemiBold" Text="AC Brightness" />
-                                            <TextBlock x:Name="AcBrightnessValueText" HorizontalAlignment="Right" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="100%" />
+                                            <TextBlock x:Name="AcBrightnessValueText" HorizontalAlignment="Right" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="100%" />
                                         </Grid>
                                         <Slider x:Name="AcBrightnessSlider" Minimum="0" Maximum="100" Value="100" StepFrequency="5"
                                                 ValueChanged="AcBattBrightnessSlider_ValueChanged"
@@ -185,7 +177,7 @@
                                     <StackPanel Grid.Column="1" Spacing="4">
                                         <Grid>
                                             <TextBlock x:Name="BattBrightnessLabel" FontSize="12" FontWeight="SemiBold" Text="Battery Brightness" />
-                                            <TextBlock x:Name="BattBrightnessValueText" HorizontalAlignment="Right" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="50%" />
+                                            <TextBlock x:Name="BattBrightnessValueText" HorizontalAlignment="Right" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="50%" />
                                         </Grid>
                                         <Slider x:Name="BatteryBrightnessSlider" Minimum="0" Maximum="100" Value="50" StepFrequency="5"
                                                 ValueChanged="AcBattBrightnessSlider_ValueChanged"
@@ -200,7 +192,7 @@
                             <StackPanel x:Name="LowBattThresholdPanel" Spacing="4" Visibility="Collapsed">
                                 <Grid>
                                     <TextBlock x:Name="LowBattThresholdLabel" FontSize="12" FontWeight="SemiBold" Text="Low Battery Off Threshold" />
-                                    <TextBlock x:Name="LowBattThresholdValueText" HorizontalAlignment="Right" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="20%" />
+                                    <TextBlock x:Name="LowBattThresholdValueText" HorizontalAlignment="Right" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="20%" />
                                 </Grid>
                                 <Slider x:Name="LowBattThresholdSlider" Minimum="10" Maximum="40" Value="20" StepFrequency="5"
                                         ValueChanged="LowBattThresholdSlider_ValueChanged"
@@ -217,7 +209,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
                             <TextBlock x:Name="BacklightTimeoutTitleText" FontWeight="SemiBold" Text="Keyboard Backlight Auto-Timeout" />
-                            <TextBlock x:Name="BacklightTimeoutDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            <TextBlock x:Name="BacklightTimeoutDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}"
                                        Text="Automatically turns off keyboard lighting after inactivity and restores it on input." TextWrapping="Wrap" />
                         </StackPanel>
                         <ComboBox x:Name="BacklightTimeoutCombo" Grid.Column="1" MinWidth="170" VerticalAlignment="Center"
@@ -241,7 +233,7 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Zone 1 -->
-                        <Border Grid.Column="0" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="10" Padding="12">
+                        <Border Grid.Column="0" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                             <StackPanel Spacing="10">
                                 <TextBlock x:Name="Zone1Label" FontSize="13" FontWeight="SemiBold" />
                                 <Button HorizontalAlignment="Stretch" Height="42" Padding="4" Tag="0">
@@ -252,12 +244,12 @@
                                         </Flyout>
                                     </Button.Flyout>
                                 </Button>
-                                <TextBlock x:Name="Zone1HexText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="Zone1HexText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
                             </StackPanel>
                         </Border>
 
                         <!-- Zone 2 -->
-                        <Border Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="10" Padding="12">
+                        <Border Grid.Column="1" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                             <StackPanel Spacing="10">
                                 <TextBlock x:Name="Zone2Label" FontSize="13" FontWeight="SemiBold" />
                                 <Button HorizontalAlignment="Stretch" Height="42" Padding="4" Tag="1">
@@ -268,12 +260,12 @@
                                         </Flyout>
                                     </Button.Flyout>
                                 </Button>
-                                <TextBlock x:Name="Zone2HexText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="Zone2HexText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
                             </StackPanel>
                         </Border>
 
                         <!-- Zone 3 -->
-                        <Border Grid.Column="2" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="10" Padding="12">
+                        <Border Grid.Column="2" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                             <StackPanel Spacing="10">
                                 <TextBlock x:Name="Zone3Label" FontSize="13" FontWeight="SemiBold" />
                                 <Button HorizontalAlignment="Stretch" Height="42" Padding="4" Tag="2">
@@ -284,12 +276,12 @@
                                         </Flyout>
                                     </Button.Flyout>
                                 </Button>
-                                <TextBlock x:Name="Zone3HexText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="Zone3HexText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
                             </StackPanel>
                         </Border>
 
                         <!-- Zone 4 -->
-                        <Border Grid.Column="3" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="10" Padding="12">
+                        <Border Grid.Column="3" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                             <StackPanel Spacing="10">
                                 <TextBlock x:Name="Zone4Label" FontSize="13" FontWeight="SemiBold" />
                                 <Button HorizontalAlignment="Stretch" Height="42" Padding="4" Tag="3">
@@ -300,7 +292,7 @@
                                         </Flyout>
                                     </Button.Flyout>
                                 </Button>
-                                <TextBlock x:Name="Zone4HexText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="Zone4HexText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
                             </StackPanel>
                         </Border>
                     </Grid>

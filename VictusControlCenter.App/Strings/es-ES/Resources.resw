@@ -1,0 +1,1855 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve">
+    <value>VICTUS Control Center</value>
+  </data>
+  <data name="App_BrandPrimary" xml:space="preserve">
+    <value>VICTUS</value>
+  </data>
+  <data name="App_BrandSubtitle" xml:space="preserve">
+    <value>Centro de control</value>
+  </data>
+  <data name="Nav_SystemVitals" xml:space="preserve">
+    <value>Estado del sistema</value>
+  </data>
+  <data name="Nav_PerformanceControl" xml:space="preserve">
+    <value>Control de rendimiento</value>
+  </data>
+  <data name="Nav_GraphicsSwitcher" xml:space="preserve">
+    <value>Selector de gráficos</value>
+  </data>
+  <data name="Nav_Lighting" xml:space="preserve">
+    <value>Iluminación</value>
+  </data>
+  <data name="Nav_ChargeControl" xml:space="preserve">
+    <value>Control de carga</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Configuración</value>
+  </data>
+  <data name="Service_Connected" xml:space="preserve">
+    <value>Servicio conectado</value>
+  </data>
+  <data name="Service_Disconnected" xml:space="preserve">
+    <value>Servicio sin conexión</value>
+  </data>
+  <data name="Service_Offline" xml:space="preserve">
+    <value>Servicio sin conexión</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>Oscuro</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="Tooltip_ThemeToggle" xml:space="preserve">
+    <value>Cambiar tema oscuro / claro</value>
+  </data>
+  <data name="Tooltip_LanguageToggle" xml:space="preserve">
+    <value>Cambiar idioma (EN / TR)</value>
+  </data>
+  <data name="Tooltip_Settings" xml:space="preserve">
+    <value>Configuración</value>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>Abrir VICTUS Control Center</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Salir</value>
+  </data>
+  <data name="Common_ActiveUpper" xml:space="preserve">
+    <value>ACTIVO</value>
+  </data>
+  <data name="Common_ResetDefault" xml:space="preserve">
+    <value>Restablecer valores predeterminados</value>
+  </data>
+  <data name="Common_ResetDefaultUpper" xml:space="preserve">
+    <value>RESTABLECER VALORES PREDETERMINADOS</value>
+  </data>
+  <data name="Common_Low" xml:space="preserve">
+    <value>BAJO</value>
+  </data>
+  <data name="Common_High" xml:space="preserve">
+    <value>ALTO</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="Common_Unknown" xml:space="preserve">
+    <value>Desconocido</value>
+  </data>
+  <data name="Common_UnknownError" xml:space="preserve">
+    <value>Error de IPC desconocido.</value>
+  </data>
+  <data name="Common_ServiceOfflineTitle" xml:space="preserve">
+    <value>Servicio de hardware sin conexión</value>
+  </data>
+  <data name="Mode_Eco" xml:space="preserve">
+    <value>Eco</value>
+  </data>
+  <data name="Mode_Balanced" xml:space="preserve">
+    <value>Equilibrado</value>
+  </data>
+  <data name="Mode_Performance" xml:space="preserve">
+    <value>Rendimiento</value>
+  </data>
+  <data name="Mode_Cool" xml:space="preserve">
+    <value>Frío</value>
+  </data>
+  <data name="Mode_Quiet" xml:space="preserve">
+    <value>Silencioso</value>
+  </data>
+  <data name="Mode_Extreme" xml:space="preserve">
+    <value>Extremo</value>
+  </data>
+  <data name="Mode_Eco_Upper" xml:space="preserve">
+    <value>ECO</value>
+  </data>
+  <data name="Mode_Balanced_Upper" xml:space="preserve">
+    <value>EQUILIBRADO</value>
+  </data>
+  <data name="Mode_Performance_Upper" xml:space="preserve">
+    <value>RENDIMIENTO</value>
+  </data>
+  <data name="Thermal_Auto" xml:space="preserve">
+    <value>Automático</value>
+  </data>
+  <data name="Thermal_Max" xml:space="preserve">
+    <value>Máximo</value>
+  </data>
+  <data name="Thermal_Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Thermal_Max_Upper" xml:space="preserve">
+    <value>MÁX.</value>
+  </data>
+  <data name="Thermal_Auto_Upper" xml:space="preserve">
+    <value>AUTO</value>
+  </data>
+  <data name="Thermal_Manual_Upper" xml:space="preserve">
+    <value>MANUAL</value>
+  </data>
+  <data name="Vitals_ModeLabel" xml:space="preserve">
+    <value>Modo</value>
+  </data>
+  <data name="Vitals_DeviceSubtitle" xml:space="preserve">
+    <value>Portátil gaming VICTUS by HP</value>
+  </data>
+  <data name="Vitals_Eco" xml:space="preserve">
+    <value>ECO</value>
+  </data>
+  <data name="Vitals_Balanced" xml:space="preserve">
+    <value>Equilibrado</value>
+  </data>
+  <data name="Vitals_Performance" xml:space="preserve">
+    <value>Rendimiento</value>
+  </data>
+  <data name="Vitals_Temperature" xml:space="preserve">
+    <value>Temperatura</value>
+  </data>
+  <data name="Vitals_Gpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="Vitals_Temp" xml:space="preserve">
+    <value>TEMP.</value>
+  </data>
+  <data name="Vitals_Utilization" xml:space="preserve">
+    <value>USO</value>
+  </data>
+  <data name="Vitals_Cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Vitals_Ram" xml:space="preserve">
+    <value>MEMORIA (RAM)</value>
+  </data>
+  <data name="Vitals_SystemMemory" xml:space="preserve">
+    <value>Memoria del sistema</value>
+  </data>
+  <data name="Vitals_Storage" xml:space="preserve">
+    <value>ALMACENAMIENTO</value>
+  </data>
+  <data name="Vitals_DriveFreeFormat" xml:space="preserve">
+    <value>{0} libres</value>
+  </data>
+  <data name="Vitals_DriveTotalFormat" xml:space="preserve">
+    <value>Total: {0}</value>
+  </data>
+  <data name="Vitals_YourSettings" xml:space="preserve">
+    <value>TU CONFIGURACIÓN</value>
+  </data>
+  <data name="Vitals_Fans" xml:space="preserve">
+    <value>Ventiladores</value>
+  </data>
+  <data name="Vitals_ClickConfigurePerf" xml:space="preserve">
+    <value>Haz clic para configurar el control de rendimiento →</value>
+  </data>
+  <data name="Vitals_ServiceChecking" xml:space="preserve">
+    <value>Servicio de hardware: comprobando...</value>
+  </data>
+  <data name="Vitals_ServiceConnected" xml:space="preserve">
+    <value>Servicio de hardware: conectado</value>
+  </data>
+  <data name="Vitals_ServiceWarning" xml:space="preserve">
+    <value>Aviso de hardware:</value>
+  </data>
+  <data name="Vitals_ServiceOffline" xml:space="preserve">
+    <value>Servicio de hardware sin conexión (inicia VICTUS Control Service para controlar los ventiladores y la energía).</value>
+  </data>
+  <data name="Vitals_PerfControlTitle" xml:space="preserve">
+    <value>Control de rendimiento</value>
+  </data>
+  <data name="Vitals_Network" xml:space="preserve">
+    <value>RED</value>
+  </data>
+  <data name="Vitals_Download" xml:space="preserve">
+    <value>DESCARGA</value>
+  </data>
+  <data name="Vitals_Upload" xml:space="preserve">
+    <value>SUBIDA</value>
+  </data>
+  <data name="Vitals_UploadSpeed" xml:space="preserve">
+    <value>Velocidad de subida</value>
+  </data>
+  <data name="Vitals_DownloadSpeed" xml:space="preserve">
+    <value>Velocidad de descarga</value>
+  </data>
+  <data name="Vitals_TopProcesses" xml:space="preserve">
+    <value>PROCESOS PRINCIPALES</value>
+  </data>
+  <data name="Vitals_OpenTaskManager" xml:space="preserve">
+    <value>Abrir Administrador de tareas</value>
+  </data>
+  <data name="Vitals_ColName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Vitals_ColProcess" xml:space="preserve">
+    <value>PROCESO</value>
+  </data>
+  <data name="Vitals_ColCpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Vitals_ColGpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="Vitals_ColRam" xml:space="preserve">
+    <value>RAM</value>
+  </data>
+  <data name="Vitals_ColAction" xml:space="preserve">
+    <value>ACCIÓN</value>
+  </data>
+  <data name="Vitals_EndProcess" xml:space="preserve">
+    <value>Finalizar</value>
+  </data>
+  <data name="Vitals_Kill" xml:space="preserve">
+    <value>Terminar</value>
+  </data>
+  <data name="Vitals_KillFailed" xml:space="preserve">
+    <value>No se pudo finalizar el proceso.</value>
+  </data>
+  <data name="Vitals_Active" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="Vitals_Inactive" xml:space="preserve">
+    <value>Inactivo</value>
+  </data>
+  <data name="Vitals_GpuActive" xml:space="preserve">
+    <value>ACTIVA</value>
+  </data>
+  <data name="Vitals_GpuIdle" xml:space="preserve">
+    <value>EN REPOSO</value>
+  </data>
+  <data name="Vitals_FreeOf" xml:space="preserve">
+    <value>libres de</value>
+  </data>
+  <data name="Perf_Subtitle" xml:space="preserve">
+    <value>Modos de energía, energía dinámica y curvas térmicas personalizadas</value>
+  </data>
+  <data name="Perf_PowerMode" xml:space="preserve">
+    <value>Modo de energía</value>
+  </data>
+  <data name="Perf_PowerModeUpper" xml:space="preserve">
+    <value>MODO DE ENERGÍA</value>
+  </data>
+  <data name="Perf_AutoPowerSettings" xml:space="preserve">
+    <value>Ajustes automáticos de modo de energía</value>
+  </data>
+  <data name="Perf_AutoEcoBattery" xml:space="preserve">
+    <value>ECO automático con batería</value>
+  </data>
+  <data name="Perf_AutoPerfGame" xml:space="preserve">
+    <value>Rendimiento automático al iniciar un juego</value>
+  </data>
+  <data name="Perf_Win11Sync" xml:space="preserve">
+    <value>Sincronizar modo de energía de Windows 11</value>
+  </data>
+  <data name="Perf_DynamicPower" xml:space="preserve">
+    <value>VICTUS Dynamic Power</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoTooltip" xml:space="preserve">
+    <value>Acerca de VICTUS Dynamic Power</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoTitle" xml:space="preserve">
+    <value>VICTUS Dynamic Power</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoDesc" xml:space="preserve">
+    <value>Cuando el control de ventiladores está en Automático, Dynamic Power supervisa las temperaturas de la CPU y de la superficie del chasis (IR). Con calor elevado (chasis &gt;= 57°C o CPU &gt;= 93°C), aplica temporalmente la política térmica Frío para reducir el calor superficial y el estrangulamiento térmico, y luego restaura tu modo de energía seleccionado al enfriarse (chasis &lt;= 47°C y CPU &lt;= 85°C).</value>
+  </data>
+  <data name="Perf_IrBypass" xml:space="preserve">
+    <value>Omitir sensor IR (cable de efecto Hall desconectado)</value>
+  </data>
+  <data name="Perf_IrBypassInfoTooltip" xml:space="preserve">
+    <value>Acerca de la omisión del sensor IR</value>
+  </data>
+  <data name="Perf_IrBypassInfoTitle" xml:space="preserve">
+    <value>Omisión del sensor IR (corrección de efecto Hall)</value>
+  </data>
+  <data name="Perf_IrBypassInfoDesc" xml:space="preserve">
+    <value>En modelos HP Victus/OMEN en los que se ha desconectado el cable de la placa del sensor de efecto Hall para evitar pantallas en negro o fallos del teclado, el sensor IR de superficie del chasis también queda desconectado y devuelve lecturas inválidas. Activar esta omisión ignora el sensor IR en la telemetría de respaldo de la CPU, los umbrales de VICTUS Dynamic Power y las curvas personalizadas, y bloquea la temperatura de referencia de la curva en CPU/GPU.</value>
+  </data>
+  <data name="Perf_RefIrBypassedTooltip" xml:space="preserve">
+    <value>Deshabilitado mientras la omisión del sensor IR está activa.</value>
+  </data>
+  <data name="Perf_EcoDesc" xml:space="preserve">
+    <value>Prioriza la duración de la batería, un funcionamiento silencioso y un bajo consumo.</value>
+  </data>
+  <data name="Perf_BalancedDesc" xml:space="preserve">
+    <value>Equilibra el margen térmico (hasta 55W / 90°C) con un nivel de ruido reducido.</value>
+  </data>
+  <data name="Perf_PerfDesc" xml:space="preserve">
+    <value>Desbloquea el impulso máximo de CPU/GPU (hasta 90W / 95°C) para jugar.</value>
+  </data>
+  <data name="Perf_PerformanceDesc" xml:space="preserve">
+    <value>Desbloquea el impulso máximo de CPU/GPU (hasta 90W / 95°C) para jugar.</value>
+  </data>
+  <data name="Perf_ThermalControl" xml:space="preserve">
+    <value>Control térmico</value>
+  </data>
+  <data name="Perf_ThermalControlUpper" xml:space="preserve">
+    <value>CONTROL TÉRMICO</value>
+  </data>
+  <data name="Perf_FanMax" xml:space="preserve">
+    <value>MÁX.</value>
+  </data>
+  <data name="Perf_FanAuto" xml:space="preserve">
+    <value>AUTO</value>
+  </data>
+  <data name="Perf_FanManual" xml:space="preserve">
+    <value>MANUAL</value>
+  </data>
+  <data name="Perf_SystemFan" xml:space="preserve">
+    <value>Ventilador del sistema (RPM)</value>
+  </data>
+  <data name="Perf_SystemFanRpm" xml:space="preserve">
+    <value>Ventilador del sistema (RPM)</value>
+  </data>
+  <data name="Perf_IndependentFans" xml:space="preserve">
+    <value>Separar Ventilador 1 / Ventilador 2</value>
+  </data>
+  <data name="Perf_Fan1CpuRpm" xml:space="preserve">
+    <value>Ventilador 1 — CPU (RPM)</value>
+  </data>
+  <data name="Perf_Fan2GpuRpm" xml:space="preserve">
+    <value>Ventilador 2 — GPU (RPM)</value>
+  </data>
+  <data name="Perf_DynamicFanCurve" xml:space="preserve">
+    <value>Curva dinámica de ventiladores</value>
+  </data>
+  <data name="Perf_ReferenceTemp" xml:space="preserve">
+    <value>Temp. de referencia</value>
+  </data>
+  <data name="Perf_CurveHint" xml:space="preserve">
+    <value>Haz clic o arrastra los nodos de la curva para personalizar la velocidad del ventilador según la temperatura.</value>
+  </data>
+  <data name="Perf_ResetDefault" xml:space="preserve">
+    <value>Restablecer valores predeterminados</value>
+  </data>
+  <data name="Perf_FanCurveTitle" xml:space="preserve">
+    <value>Curva de velocidad de ventiladores</value>
+  </data>
+  <data name="Perf_SystemTemps" xml:space="preserve">
+    <value>Temperatura del sistema</value>
+  </data>
+  <data name="Perf_CpuTemp" xml:space="preserve">
+    <value>Temperatura de la CPU</value>
+  </data>
+  <data name="Perf_GpuTemp" xml:space="preserve">
+    <value>Temperatura de la GPU</value>
+  </data>
+  <data name="Perf_CpuUtil" xml:space="preserve">
+    <value>Uso de la CPU</value>
+  </data>
+  <data name="Perf_FooterCpuTemp" xml:space="preserve">
+    <value>Temp. CPU:</value>
+  </data>
+  <data name="Perf_FooterGpuTemp" xml:space="preserve">
+    <value>Temp. GPU:</value>
+  </data>
+  <data name="Perf_FooterCpuUtil" xml:space="preserve">
+    <value>Uso de CPU:</value>
+  </data>
+  <data name="Perf_PowerTuningTitle" xml:space="preserve">
+    <value>AJUSTE DE ENERGÍA DE CPU Y PANTALLA</value>
+  </data>
+  <data name="Perf_CpuBoostMode" xml:space="preserve">
+    <value>Modo turbo de CPU</value>
+  </data>
+  <data name="Perf_BoostDefault" xml:space="preserve">
+    <value>Predeterminado del sistema</value>
+  </data>
+  <data name="Perf_BoostDisabled" xml:space="preserve">
+    <value>Deshabilitado</value>
+  </data>
+  <data name="Perf_BoostEnabled" xml:space="preserve">
+    <value>Habilitado</value>
+  </data>
+  <data name="Perf_BoostEfficient" xml:space="preserve">
+    <value>Eficiente habilitado</value>
+  </data>
+  <data name="Perf_BoostAggressive" xml:space="preserve">
+    <value>Agresivo</value>
+  </data>
+  <data name="Perf_BoostEffAggressive" xml:space="preserve">
+    <value>Eficiente agresivo</value>
+  </data>
+  <data name="Perf_MaxCpuBattery" xml:space="preserve">
+    <value>Estado máximo de CPU con batería</value>
+  </data>
+  <data name="Thermal_Quiet" xml:space="preserve">
+    <value>Silencioso</value>
+  </data>
+  <data name="Thermal_Quiet_Upper" xml:space="preserve">
+    <value>SILENCIOSO</value>
+  </data>
+  <data name="Perf_CustomPowerLimits" xml:space="preserve">
+    <value>Límites de potencia de CPU personalizados (PL1 / PL2)</value>
+  </data>
+  <data name="Perf_Pl1Label" xml:space="preserve">
+    <value>PL1 (Sostenido)</value>
+  </data>
+  <data name="Perf_Pl2Label" xml:space="preserve">
+    <value>PL2 (Impulso corto)</value>
+  </data>
+  <data name="Perf_TccOffsetLabel" xml:space="preserve">
+    <value>Desfase TCC</value>
+  </data>
+  <data name="Perf_TccMaxTempFormat" xml:space="preserve">
+    <value>-{0}°C ({1} máx.)</value>
+  </data>
+  <data name="Perf_TccZeroFormat" xml:space="preserve">
+    <value>0°C ({0} máx.)</value>
+  </data>
+  <data name="Perf_EffectiveLimitsFormat" xml:space="preserve">
+    <value>Activo: {0}W PL1 / {1}W PL2</value>
+  </data>
+  <data name="Perf_AutoRefreshRate" xml:space="preserve">
+    <value>Frecuencia de actualización automática (CA frente a batería)</value>
+  </data>
+  <data name="Perf_RefreshAcHeader" xml:space="preserve">
+    <value>CA</value>
+  </data>
+  <data name="Perf_RefreshBatteryHeader" xml:space="preserve">
+    <value>Batería</value>
+  </data>
+  <data name="Perf_CurrentHzFormat" xml:space="preserve">
+    <value>Pantalla: {0} Hz</value>
+  </data>
+  <data name="Perf_RefreshAutoMax" xml:space="preserve">
+    <value>Automático (Máx.)</value>
+  </data>
+  <data name="Perf_RefreshAutoMin" xml:space="preserve">
+    <value>Automático (Mín.)</value>
+  </data>
+  <data name="Perf_WinKeyLock" xml:space="preserve">
+    <value>Bloqueo de tecla Windows (Modo juego)</value>
+  </data>
+  <data name="Perf_MaxFanCooldown" xml:space="preserve">
+    <value>Enfriamiento máx. de 60 s</value>
+  </data>
+  <data name="Perf_StopCooldownFormat" xml:space="preserve">
+    <value>Detener enfriamiento ({0}s)</value>
+  </data>
+  <data name="Vitals_PowerBattery" xml:space="preserve">
+    <value>ENERGÍA Y BATERÍA</value>
+  </data>
+  <data name="Vitals_PowerSource" xml:space="preserve">
+    <value>FUENTE DE ENERGÍA</value>
+  </data>
+  <data name="Vitals_PowerRate" xml:space="preserve">
+    <value>POTENCIA</value>
+  </data>
+  <data name="Vitals_AcAdapter" xml:space="preserve">
+    <value>Adaptador de CA</value>
+  </data>
+  <data name="Vitals_OnBattery" xml:space="preserve">
+    <value>Con batería</value>
+  </data>
+  <data name="Vitals_Charging" xml:space="preserve">
+    <value>Cargando</value>
+  </data>
+  <data name="Vitals_Discharging" xml:space="preserve">
+    <value>Descargando</value>
+  </data>
+  <data name="Vitals_Idle" xml:space="preserve">
+    <value>Inactivo</value>
+  </data>
+  <data name="Perf_LiveFans" xml:space="preserve">
+    <value>Ventiladores en vivo:</value>
+  </data>
+  <data name="Perf_LiveFansUnknown" xml:space="preserve">
+    <value>Ventiladores en vivo: -- RPM</value>
+  </data>
+  <data name="Perf_ServiceOffline" xml:space="preserve">
+    <value>Servicio sin conexión</value>
+  </data>
+  <data name="Gpu_Title" xml:space="preserve">
+    <value>Selecciona un modo de GPU</value>
+  </data>
+  <data name="Gpu_Hybrid" xml:space="preserve">
+    <value>Híbrido</value>
+  </data>
+  <data name="Gpu_HybridDesc" xml:space="preserve">
+    <value>Enruta la pantalla a través de la GPU integrada para ahorrar batería mientras mantiene la GPU NVIDIA lista para cargas exigentes.</value>
+  </data>
+  <data name="Gpu_Discrete" xml:space="preserve">
+    <value>Dedicado</value>
+  </data>
+  <data name="Gpu_DiscreteDesc" xml:space="preserve">
+    <value>Conecta la pantalla directamente a la GPU dedicada NVIDIA para obtener el máximo rendimiento en juegos y compatibilidad con G-SYNC.</value>
+  </data>
+  <data name="Gpu_Optimus" xml:space="preserve">
+    <value>Optimus</value>
+  </data>
+  <data name="Gpu_OptimusDesc" xml:space="preserve">
+    <value>Cambia dinámicamente y de forma automática el canal de pantalla activo sin necesidad de reiniciar.</value>
+  </data>
+  <data name="Gpu_ResetDefault" xml:space="preserve">
+    <value>RESTABLECER VALORES PREDETERMINADOS</value>
+  </data>
+  <data name="Gpu_RebootPrompt" xml:space="preserve">
+    <value>Es necesario reiniciar el sistema para que el cambio de modo de GPU surta efecto.</value>
+  </data>
+  <data name="Gpu_RebootNow" xml:space="preserve">
+    <value>Reiniciar ahora</value>
+  </data>
+  <data name="Graphics_Subtitle" xml:space="preserve">
+    <value>Alterna entre enrutamiento híbrido iGPU+dGPU y omisión MUX dedicada</value>
+  </data>
+  <data name="Graphics_RestartNow" xml:space="preserve">
+    <value>Reiniciar ahora</value>
+  </data>
+  <data name="Graphics_RestartLater" xml:space="preserve">
+    <value>Reiniciar más tarde</value>
+  </data>
+  <data name="Graphics_HybridUpper" xml:space="preserve">
+    <value>HÍBRIDO</value>
+  </data>
+  <data name="Graphics_HybridDesc" xml:space="preserve">
+    <value>Alterna automáticamente entre los gráficos integrados Intel Iris Xe para eficiencia en escritorio/batería y la GPU dedicada NVIDIA RTX 4060 para cargas 3D y juegos.</value>
+  </data>
+  <data name="Graphics_HybridBullet" xml:space="preserve">
+    <value>• Recomendado para uso diario mixto y duración de la batería</value>
+  </data>
+  <data name="Graphics_DiscreteUpper" xml:space="preserve">
+    <value>DEDICADO</value>
+  </data>
+  <data name="Graphics_DiscreteDesc" xml:space="preserve">
+    <value>Conecta la pantalla interna directamente a la GPU dedicada NVIDIA mediante el conmutador MUX, eliminando la sobrecarga de copia de Optimus para lograr máximos FPS, mínima latencia y todas las funciones de pantalla de G-SYNC / Panel de control de NVIDIA.</value>
+  </data>
+  <data name="Graphics_DiscreteBullet" xml:space="preserve">
+    <value>• Máximo rendimiento en juegos; mayor consumo en reposo</value>
+  </data>
+  <data name="Graphics_OptimusUpper" xml:space="preserve">
+    <value>OPTIMUS</value>
+  </data>
+  <data name="Graphics_OptimusDesc" xml:space="preserve">
+    <value>Habilita el cambio dinámico de pantalla de Advanced Optimus sin necesidad de reiniciar el sistema cuando el panel lo admite.</value>
+  </data>
+  <data name="Graphics_AdaptersUpper" xml:space="preserve">
+    <value>ADAPTADORES DE PANTALLA DETECTADOS</value>
+  </data>
+  <data name="Graphics_LoadingCapabilities" xml:space="preserve">
+    <value>Cargando capacidades del hardware...</value>
+  </data>
+  <data name="Graphics_RebootNote" xml:space="preserve">
+    <value>Nota: Cambiar el estado del MUX en Victus 16-r0xxx requiere reiniciar Windows para volver a vincular el controlador de pantalla.</value>
+  </data>
+  <data name="Graphics_NoAdapters" xml:space="preserve">
+    <value>El servicio de hardware no ha informado de ningún nombre de GPU.</value>
+  </data>
+  <data name="Graphics_ServiceNoticeTitle" xml:space="preserve">
+    <value>Aviso del servicio de hardware</value>
+  </data>
+  <data name="Graphics_ServiceOfflineDesc" xml:space="preserve">
+    <value>Inicia VictusControlCenterService (con privilegios elevados) para leer y cambiar el modo gráfico MUX en la BIOS.</value>
+  </data>
+  <data name="Graphics_ResetFailed" xml:space="preserve">
+    <value>Error al restablecer</value>
+  </data>
+  <data name="Graphics_SwitchFailed" xml:space="preserve">
+    <value>Error al cambiar de gráficos</value>
+  </data>
+  <data name="Graphics_AppliedTitle" xml:space="preserve">
+    <value>Modo de gráficos aplicado</value>
+  </data>
+  <data name="Graphics_AppliedNoReboot" xml:space="preserve">
+    <value>Modo de pantalla actualizado dinámicamente.</value>
+  </data>
+  <data name="Graphics_RestartDialogTitle" xml:space="preserve">
+    <value>Reinicio necesario</value>
+  </data>
+  <data name="Graphics_RestartDialogBody" xml:space="preserve">
+    <value>El modo gráfico MUX se ha programado en la BIOS. El PC debe reiniciarse para que el cambio surta efecto. ¿Reiniciar ahora?</value>
+  </data>
+  <data name="Graphics_RestartFailed" xml:space="preserve">
+    <value>Error al reiniciar</value>
+  </data>
+  <data name="Graphics_RestartPendingTitle" xml:space="preserve">
+    <value>Reinicio pendiente</value>
+  </data>
+  <data name="Graphics_RestartPendingMsg" xml:space="preserve">
+    <value>Es necesario reiniciar el sistema para aplicar el modo gráfico MUX seleccionado.</value>
+  </data>
+  <data name="Graphics_IrBypassLockedTitle" xml:space="preserve">
+    <value>Gráficos dedicados forzados</value>
+  </data>
+  <data name="Graphics_IrBypassLockedMsg" xml:space="preserve">
+    <value>La omisión del sensor IR está activa, por lo que el modo gráfico queda bloqueado en Dedicado para evitar errores del MUX híbrido en el controlador integrado.</value>
+  </data>
+  <data name="Perf_IrBypassDiscreteRebootBody" xml:space="preserve">
+    <value>La omisión del sensor IR fuerza los gráficos dedicados para evitar problemas del MUX híbrido en el controlador integrado. El PC debe reiniciarse para que el cambio surta efecto. ¿Reiniciar ahora?</value>
+  </data>
+  <data name="Lighting_Title" xml:space="preserve">
+    <value>Iluminación del teclado</value>
+  </data>
+  <data name="Lighting_Subtitle" xml:space="preserve">
+    <value>Usa la iluminación dinámica de Windows de forma nativa con el controlador de iluminación o controla directamente tu teclado de 4 zonas.</value>
+  </data>
+  <data name="Lighting_WdlStatusTitle" xml:space="preserve">
+    <value>Iluminación dinámica de Windows</value>
+  </data>
+  <data name="Lighting_WdlEnabled" xml:space="preserve">
+    <value>Iluminación dinámica activa</value>
+  </data>
+  <data name="Lighting_WdlDisabled" xml:space="preserve">
+    <value>Iluminación dinámica deshabilitada</value>
+  </data>
+  <data name="Lighting_DeviceCount" xml:space="preserve">
+    <value>Dispositivos de iluminación detectados</value>
+  </data>
+  <data name="Lighting_VhfDriver" xml:space="preserve">
+    <value>Controlador de iluminación del teclado</value>
+  </data>
+  <data name="Lighting_KeyboardLayout" xml:space="preserve">
+    <value>Distribución del teclado</value>
+  </data>
+  <data name="Lighting_Installed" xml:space="preserve">
+    <value>Instalado</value>
+  </data>
+  <data name="Lighting_NotInstalled" xml:space="preserve">
+    <value>No instalado</value>
+  </data>
+  <data name="Lighting_LampsUnit" xml:space="preserve">
+    <value>zonas</value>
+  </data>
+  <data name="Lighting_NoLampArrayDetail" xml:space="preserve">
+    <value>Todavía no hay ningún dispositivo de iluminación dinámica de Windows activo. Haz clic en &apos;Instalar / habilitar controlador de iluminación&apos; si tu teclado de 4 zonas no aparece.</value>
+  </data>
+  <data name="Lighting_InstallDriverBtn" xml:space="preserve">
+    <value>Instalar / habilitar controlador de iluminación</value>
+  </data>
+  <data name="Lighting_OpenWinSettingsBtn" xml:space="preserve">
+    <value>Abrir configuración de iluminación dinámica de Windows</value>
+  </data>
+  <data name="Lighting_WdlApplyTitle" xml:space="preserve">
+    <value>Color rápido de iluminación dinámica</value>
+  </data>
+  <data name="Lighting_ApplyLampArrayBtn" xml:space="preserve">
+    <value>Aplicar a la iluminación de Windows</value>
+  </data>
+  <data name="Lighting_FallbackTitle" xml:space="preserve">
+    <value>Control directo del teclado de 4 zonas</value>
+  </data>
+  <data name="Lighting_FallbackNote" xml:space="preserve">
+    <value>Se utiliza cuando la iluminación dinámica de Windows está deshabilitada. Controla las zonas del teclado directamente mediante el servicio en segundo plano.</value>
+  </data>
+  <data name="Lighting_KeyboardEnable" xml:space="preserve">
+    <value>Retroiluminación del teclado</value>
+  </data>
+  <data name="Lighting_Brightness" xml:space="preserve">
+    <value>Brillo</value>
+  </data>
+  <data name="Lighting_Zone1" xml:space="preserve">
+    <value>Zona 1 (Izquierda)</value>
+  </data>
+  <data name="Lighting_Zone2" xml:space="preserve">
+    <value>Zona 2 (Centro-izquierda)</value>
+  </data>
+  <data name="Lighting_Zone3" xml:space="preserve">
+    <value>Zona 3 (Centro-derecha)</value>
+  </data>
+  <data name="Lighting_Zone4" xml:space="preserve">
+    <value>Zona 4 (WASD / Derecha)</value>
+  </data>
+  <data name="Lighting_TimeoutTitle" xml:space="preserve">
+    <value>Apagado automático de la retroiluminación</value>
+  </data>
+  <data name="Lighting_TimeoutDesc" xml:space="preserve">
+    <value>Apaga automáticamente la iluminación del teclado tras un periodo de inactividad y la restaura al escribir.</value>
+  </data>
+  <data name="Lighting_TimeoutNever" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="Lighting_Timeout15s" xml:space="preserve">
+    <value>15 segundos</value>
+  </data>
+  <data name="Lighting_Timeout30s" xml:space="preserve">
+    <value>30 segundos</value>
+  </data>
+  <data name="Lighting_Timeout60s" xml:space="preserve">
+    <value>60 segundos</value>
+  </data>
+  <data name="Lighting_Timeout120s" xml:space="preserve">
+    <value>2 minutos</value>
+  </data>
+  <data name="Lighting_Timeout300s" xml:space="preserve">
+    <value>5 minutos</value>
+  </data>
+  <data name="Lighting_ApplyWmiBtn" xml:space="preserve">
+    <value>Aplicar iluminación de 4 zonas</value>
+  </data>
+  <data name="Lighting_RefreshBtn" xml:space="preserve">
+    <value>Actualizar</value>
+  </data>
+  <data name="Lighting_Presets" xml:space="preserve">
+    <value>Preajustes rápidos</value>
+  </data>
+  <data name="Lighting_PresetRed" xml:space="preserve">
+    <value>Rojo OMEN</value>
+  </data>
+  <data name="Lighting_PresetCyan" xml:space="preserve">
+    <value>Cian cibernético</value>
+  </data>
+  <data name="Lighting_PresetSunset" xml:space="preserve">
+    <value>Atardecer</value>
+  </data>
+  <data name="Lighting_PresetWhite" xml:space="preserve">
+    <value>Blanco</value>
+  </data>
+  <data name="Lighting_DriverInstallSuccess" xml:space="preserve">
+    <value>Controlador de iluminación del teclado instalado y habilitado.</value>
+  </data>
+  <data name="Lighting_DriverInstallFail" xml:space="preserve">
+    <value>Error al instalar el controlador de iluminación del teclado.</value>
+  </data>
+  <data name="Lighting_LampArraySuccess" xml:space="preserve">
+    <value>Colores aplicados mediante la iluminación dinámica de Windows.</value>
+  </data>
+  <data name="Lighting_LampArrayFail" xml:space="preserve">
+    <value>Error al actualizar la iluminación dinámica de Windows.</value>
+  </data>
+  <data name="Lighting_WmiSuccess" xml:space="preserve">
+    <value>Iluminación de teclado de 4 zonas aplicada.</value>
+  </data>
+  <data name="Lighting_WmiFail" xml:space="preserve">
+    <value>Error al aplicar la iluminación de teclado de 4 zonas.</value>
+  </data>
+  <data name="Charge_Title" xml:space="preserve">
+    <value>Control de carga</value>
+  </data>
+  <data name="Charge_Subtitle" xml:space="preserve">
+    <value>Gestiona los umbrales de carga de batería en la BIOS de HP, la omisión temporal, la protección térmica y la telemetría en vivo.</value>
+  </data>
+  <data name="Charge_SmartBypassTitle" xml:space="preserve">
+    <value>CARGA INTELIGENTE Y OMISIÓN</value>
+  </data>
+  <data name="Charge_SmartBypassDesc" xml:space="preserve">
+    <value>Carga temporalmente hasta el 100% o durante 1 hora antes de viajar sin modificar los umbrales guardados.</value>
+  </data>
+  <data name="Charge_BypassFullBtn" xml:space="preserve">
+    <value>Hasta el 100%</value>
+  </data>
+  <data name="Charge_Bypass1HourBtn" xml:space="preserve">
+    <value>Cargar 1 hora</value>
+  </data>
+  <data name="Charge_BypassOffBtn" xml:space="preserve">
+    <value>Deshabilitar omisión</value>
+  </data>
+  <data name="Charge_TempLabel" xml:space="preserve">
+    <value>TEMPERATURA</value>
+  </data>
+  <data name="Charge_HealthLabel" xml:space="preserve">
+    <value>SALUD DE LA BATERÍA</value>
+  </data>
+  <data name="Charge_CyclesLabel" xml:space="preserve">
+    <value>CICLOS DE CARGA</value>
+  </data>
+  <data name="Charge_PowerFlowLabel" xml:space="preserve">
+    <value>FLUJO DE ENERGÍA</value>
+  </data>
+  <data name="Charge_VoltageLabel" xml:space="preserve">
+    <value>VOLTAJE</value>
+  </data>
+  <data name="Charge_EnergyLabel" xml:space="preserve">
+    <value>ENERGÍA RESTANTE</value>
+  </data>
+  <data name="Charge_CapacityCompareLabel" xml:space="preserve">
+    <value>CAPACIDAD COMPLETA / DE DISEÑO</value>
+  </data>
+  <data name="Charge_FirmwareModeLabel" xml:space="preserve">
+    <value>MODO BIOS / LIMITADOR</value>
+  </data>
+  <data name="Charge_AboTitle" xml:space="preserve">
+    <value>HP Adaptive Battery Optimizer</value>
+  </data>
+  <data name="Charge_AboDesc" xml:space="preserve">
+    <value>Estado del algoritmo integrado en la BIOS de HP para optimizar la vida útil de la batería y proteger las celdas.</value>
+  </data>
+  <data name="Charge_LimitsTitle" xml:space="preserve">
+    <value>Umbrales de carga (limitación dinámica)</value>
+  </data>
+  <data name="Charge_LimitsDesc" xml:space="preserve">
+    <value>Configura el umbral superior en el que se detiene la carga y el umbral inferior en el que se reanuda.</value>
+  </data>
+  <data name="Charge_Preset60" xml:space="preserve">
+    <value>60% Vida útil máxima</value>
+  </data>
+  <data name="Charge_Preset80" xml:space="preserve">
+    <value>80% Equilibrado</value>
+  </data>
+  <data name="Charge_Preset90" xml:space="preserve">
+    <value>90% Viaje</value>
+  </data>
+  <data name="Charge_StopLabel" xml:space="preserve">
+    <value>Umbral de parada (superior)</value>
+  </data>
+  <data name="Charge_StartLabel" xml:space="preserve">
+    <value>Umbral de inicio (inferior)</value>
+  </data>
+  <data name="Charge_ApplyLimitsBtn" xml:space="preserve">
+    <value>Aplicar umbrales</value>
+  </data>
+  <data name="Charge_AdvTitle" xml:space="preserve">
+    <value>Ajustes avanzados de BIOS / firmware de HP</value>
+  </data>
+  <data name="Charge_AdvDesc" xml:space="preserve">
+    <value>Configura el comportamiento de carga de la batería en el firmware durante el uso, en suspensión/apagado y al detener el servicio.</value>
+  </data>
+  <data name="Charge_RunModeLabel" xml:space="preserve">
+    <value>Modo de limitación activo (Run Mode)</value>
+  </data>
+  <data name="Charge_RunModeDesc" xml:space="preserve">
+    <value>Inhibir (SBIS): detiene la carga de inmediato | Mantener (SBTC): conserva el bloqueo</value>
+  </data>
+  <data name="Charge_OffModeLabel" xml:space="preserve">
+    <value>Modo de apagado y suspensión (Off Mode)</value>
+  </data>
+  <data name="Charge_OffModeDesc" xml:space="preserve">
+    <value>Modo de firmware aplicado antes de apagar, suspender o hibernar con Inicio rápido.</value>
+  </data>
+  <data name="Charge_OffMinLabel" xml:space="preserve">
+    <value>Mínimo de carga automática al apagar (Off Min %)</value>
+  </data>
+  <data name="Charge_OffMinDesc" xml:space="preserve">
+    <value>Permite la carga automática al apagar si la batería está igual o por debajo de este nivel.</value>
+  </data>
+  <data name="Charge_StopModeLabel" xml:space="preserve">
+    <value>Modo al detener el servicio</value>
+  </data>
+  <data name="Charge_PollIntervalLabel" xml:space="preserve">
+    <value>Intervalo de sondeo (segundos)</value>
+  </data>
+  <data name="Charge_ThermalGuardLabel" xml:space="preserve">
+    <value>Protección térmica (pausar carga por encima del umbral)</value>
+  </data>
+  <data name="Charge_ManualFwLabel" xml:space="preserve">
+    <value>Escritura directa:</value>
+  </data>
+  <data name="Charge_SaveAdvBtn" xml:space="preserve">
+    <value>Guardar ajustes avanzados</value>
+  </data>
+  <data name="Charge_ServiceUpgradeNeeded" xml:space="preserve">
+    <value>El IPC de control de carga no está disponible. Reinstala o actualiza VictusControlCenterService como administrador.</value>
+  </data>
+  <data name="Charge_BypassStatusLabel" xml:space="preserve">
+    <value>Estado de omisión</value>
+  </data>
+  <data name="Charge_BypassOff" xml:space="preserve">
+    <value>Deshabilitada</value>
+  </data>
+  <data name="Charge_BypassUntilFull" xml:space="preserve">
+    <value>Activa (hasta el 100%)</value>
+  </data>
+  <data name="Charge_BypassTimedFormat" xml:space="preserve">
+    <value>Activa ({0} min restantes)</value>
+  </data>
+  <data name="Charge_BypassManual" xml:space="preserve">
+    <value>Activa (manual)</value>
+  </data>
+  <data name="Charge_CyclesZero" xml:space="preserve">
+    <value>0 (BMS N/D)</value>
+  </data>
+  <data name="Charge_LimitsAppliedFormat" xml:space="preserve">
+    <value>Umbrales de carga aplicados: Parada {0}% / Inicio {1}%</value>
+  </data>
+  <data name="Charge_AdvSaved" xml:space="preserve">
+    <value>Ajustes avanzados de control de carga guardados y aplicados.</value>
+  </data>
+  <data name="Charge_BypassUpdated" xml:space="preserve">
+    <value>Estado de omisión inteligente actualizado.</value>
+  </data>
+  <data name="Charge_ManualModeAppliedFormat" xml:space="preserve">
+    <value>Modo de firmware establecido en {0}.</value>
+  </data>
+  <data name="Charge_CommandFailed" xml:space="preserve">
+    <value>Error en el comando de control de carga.</value>
+  </data>
+  <data name="Charge_StateThermal" xml:space="preserve">
+    <value>Límite térmico activo</value>
+  </data>
+  <data name="Charge_StateBypass" xml:space="preserve">
+    <value>Omisión activa</value>
+  </data>
+  <data name="Charge_StateCharging" xml:space="preserve">
+    <value>Cargando</value>
+  </data>
+  <data name="Charge_StateFull" xml:space="preserve">
+    <value>Carga completa</value>
+  </data>
+  <data name="Charge_StateLimiting" xml:space="preserve">
+    <value>Límite activo (protegida)</value>
+  </data>
+  <data name="Charge_StateBattery" xml:space="preserve">
+    <value>Con batería</value>
+  </data>
+  <data name="Charge_AcCharging" xml:space="preserve">
+    <value>Conectado • Cargando</value>
+  </data>
+  <data name="Charge_AcFull" xml:space="preserve">
+    <value>Conectado • Carga completa</value>
+  </data>
+  <data name="Charge_AcStopped" xml:space="preserve">
+    <value>Conectado • Carga detenida (protección activa)</value>
+  </data>
+  <data name="Charge_AcBattery" xml:space="preserve">
+    <value>Funcionando con batería</value>
+  </data>
+  <data name="Charge_FlowCharging" xml:space="preserve">
+    <value>Cargando</value>
+  </data>
+  <data name="Charge_FlowDischarging" xml:space="preserve">
+    <value>Descargando</value>
+  </data>
+  <data name="Charge_FlowHeld" xml:space="preserve">
+    <value>Mantenida por CA</value>
+  </data>
+  <data name="Charge_FlowIdle" xml:space="preserve">
+    <value>Inactivo</value>
+  </data>
+  <data name="Charge_LimiterCharging" xml:space="preserve">
+    <value>Cargando</value>
+  </data>
+  <data name="Charge_LimiterLimiting" xml:space="preserve">
+    <value>Limitando</value>
+  </data>
+  <data name="Charge_LimiterThermal" xml:space="preserve">
+    <value>Protección térmica</value>
+  </data>
+  <data name="Charge_LimiterBattery" xml:space="preserve">
+    <value>Con batería</value>
+  </data>
+  <data name="Charge_LimiterBypass" xml:space="preserve">
+    <value>Omitiendo</value>
+  </data>
+  <data name="Charge_AboEnabledActivated" xml:space="preserve">
+    <value>Habilitado • Activado</value>
+  </data>
+  <data name="Charge_AboEnabledStandby" xml:space="preserve">
+    <value>Habilitado • En espera</value>
+  </data>
+  <data name="Charge_AboDisabled" xml:space="preserve">
+    <value>Deshabilitado</value>
+  </data>
+  <data name="Charge_AboActivated" xml:space="preserve">
+    <value>Activado</value>
+  </data>
+  <data name="Charge_SvcTitle" xml:space="preserve">
+    <value>Servicio de Windows en segundo plano e integración</value>
+  </data>
+  <data name="Charge_SvcDesc" xml:space="preserve">
+    <value>El control de carga de batería se ejecuta dentro del servicio de hardware en segundo plano. Gestiona aquí el estado del servicio y conflictos heredados.</value>
+  </data>
+  <data name="Charge_SvcCheckBtn" xml:space="preserve">
+    <value>Comprobar estado</value>
+  </data>
+  <data name="Charge_SvcMainLabel" xml:space="preserve">
+    <value>SERVICIO VICTUS</value>
+  </data>
+  <data name="Charge_SvcPipeLabel" xml:space="preserve">
+    <value>CANAL IPC</value>
+  </data>
+  <data name="Charge_SvcLegacyLabel" xml:space="preserve">
+    <value>SERVICIO DE CARGA HEREDADO</value>
+  </data>
+  <data name="Charge_SvcStartBtn" xml:space="preserve">
+    <value>Iniciar (UAC)</value>
+  </data>
+  <data name="Charge_SvcStopBtn" xml:space="preserve">
+    <value>Detener (UAC)</value>
+  </data>
+  <data name="Charge_SvcRestartBtn" xml:space="preserve">
+    <value>Reiniciar (UAC)</value>
+  </data>
+  <data name="Charge_SvcUpdateBtn" xml:space="preserve">
+    <value>Actualizar / reinstalar servicio (UAC)</value>
+  </data>
+  <data name="Charge_SvcDisableLegacyBtn" xml:space="preserve">
+    <value>Deshabilitar hp-charge-limit-rs (UAC)</value>
+  </data>
+  <data name="Charge_SvcLegacyConflict" xml:space="preserve">
+    <value>En ejecución (¡conflicto!)</value>
+  </data>
+  <data name="Charge_SvcNoConflict" xml:space="preserve">
+    <value>Sin conflictos</value>
+  </data>
+  <data name="Charge_SvcNotInstalled" xml:space="preserve">
+    <value>No instalado</value>
+  </data>
+  <data name="Charge_SvcStateRunning" xml:space="preserve">
+    <value>En ejecución</value>
+  </data>
+  <data name="Charge_SvcStateStopped" xml:space="preserve">
+    <value>Detenido</value>
+  </data>
+  <data name="Charge_SvcStateStarting" xml:space="preserve">
+    <value>Iniciando</value>
+  </data>
+  <data name="Charge_SvcStateStopping" xml:space="preserve">
+    <value>Deteniendo</value>
+  </data>
+  <data name="Charge_SvcActionOkFormat" xml:space="preserve">
+    <value>Acción del servicio completada: {0}</value>
+  </data>
+  <data name="Charge_SvcActionFailFormat" xml:space="preserve">
+    <value>Error en la acción del servicio ({0}): {1}</value>
+  </data>
+  <data name="Charge_TermTitle" xml:space="preserve">
+    <value>Terminal de depuración y diagnóstico WMI</value>
+  </data>
+  <data name="Charge_TermDesc" xml:space="preserve">
+    <value>Inspecciona en vivo GBCC (0x2B), GBTI (0x07), HP_BIOSSetting (ABO) de la BIOS, el estado del servicio y comandos de prueba.</value>
+  </data>
+  <data name="Charge_TermCopyBtn" xml:space="preserve">
+    <value>Copiar registro</value>
+  </data>
+  <data name="Charge_TermClearBtn" xml:space="preserve">
+    <value>Limpiar</value>
+  </data>
+  <data name="Charge_TermCheckBtn" xml:space="preserve">
+    <value>Ejecutar comprobación completa</value>
+  </data>
+  <data name="Charge_TermSvcBtn" xml:space="preserve">
+    <value>Comprobar servicio</value>
+  </data>
+  <data name="Charge_TermRunBtn" xml:space="preserve">
+    <value>Ejecutar</value>
+  </data>
+  <data name="Charge_TermPlaceholder" xml:space="preserve">
+    <value>check | status | gbcc | gbti | abo | service | set auto|inhibit|hold | clear | help</value>
+  </data>
+  <data name="Charge_TermReady" xml:space="preserve">
+    <value>Terminal de depuración listo. Escribe &apos;help&apos; o &apos;check&apos; y pulsa Intro.</value>
+  </data>
+  <data name="Charge_TermCopied" xml:space="preserve">
+    <value>Salida del terminal copiada al portapapeles.</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Configuración</value>
+  </data>
+  <data name="Settings_Appearance" xml:space="preserve">
+    <value>Apariencia e idioma</value>
+  </data>
+  <data name="Settings_ThemeMode" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>Oscuro</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="Settings_ThemeSystem" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="Settings_LangEn" xml:space="preserve">
+    <value>English (en-US)</value>
+  </data>
+  <data name="Settings_LangTr" xml:space="preserve">
+    <value>Türkçe (tr-TR)</value>
+  </data>
+  <data name="Settings_LangHi" xml:space="preserve">
+    <value>हिन्दी (hi-IN)</value>
+  </data>
+  <data name="Settings_LangFr" xml:space="preserve">
+    <value>Français (fr-FR)</value>
+  </data>
+  <data name="Settings_LangDe" xml:space="preserve">
+    <value>Deutsch (de-DE)</value>
+  </data>
+  <data name="Settings_LangEs" xml:space="preserve">
+    <value>Español (es-ES)</value>
+  </data>
+  <data name="Settings_LangRu" xml:space="preserve">
+    <value>Русский (ru-RU)</value>
+  </data>
+  <data name="Settings_TempUnit" xml:space="preserve">
+    <value>Unidad de temperatura (°F)</value>
+  </data>
+  <data name="Settings_TraySection" xml:space="preserve">
+    <value>Bandeja del sistema y comportamiento de la ventana</value>
+  </data>
+  <data name="Settings_ShowTrayIcon" xml:space="preserve">
+    <value>Mostrar icono en la bandeja del sistema</value>
+  </data>
+  <data name="Settings_ShowTrayIconDesc" xml:space="preserve">
+    <value>Mantiene un icono de VICTUS Control Center en el área de notificaciones de Windows para un acceso rápido.</value>
+  </data>
+  <data name="Settings_MinimizeToTray" xml:space="preserve">
+    <value>Minimizar a la bandeja al cerrar</value>
+  </data>
+  <data name="Settings_MinimizeToTrayDesc" xml:space="preserve">
+    <value>Al cerrar la ventana, oculta VICTUS Control Center en la bandeja del sistema en lugar de salir.</value>
+  </data>
+  <data name="Settings_StartOnStartup" xml:space="preserve">
+    <value>Iniciar con Windows (en la bandeja)</value>
+  </data>
+  <data name="Settings_StartOnStartupDesc" xml:space="preserve">
+    <value>Inicia automáticamente VICTUS Control Center minimizado en la bandeja del sistema al iniciar sesión en Windows.</value>
+  </data>
+  <data name="Settings_AlertsSection" xml:space="preserve">
+    <value>Alertas térmicas y de batería</value>
+  </data>
+  <data name="Settings_AlertsDesc" xml:space="preserve">
+    <value>Muestra notificaciones de Windows cuando las temperaturas de la CPU, la GPU o la batería superan los umbrales o la carga baja demasiado.</value>
+  </data>
+  <data name="Settings_HighCpuAlert" xml:space="preserve">
+    <value>Alerta de temperatura alta de CPU</value>
+  </data>
+  <data name="Settings_HighGpuAlert" xml:space="preserve">
+    <value>Alerta de temperatura alta de GPU</value>
+  </data>
+  <data name="Settings_HighBatteryTempAlert" xml:space="preserve">
+    <value>Alerta de temperatura alta de batería</value>
+  </data>
+  <data name="Settings_LowBatteryAlert" xml:space="preserve">
+    <value>Alerta de batería baja</value>
+  </data>
+  <data name="Settings_ThresholdC" xml:space="preserve">
+    <value>Umbral (°C)</value>
+  </data>
+  <data name="Settings_ThresholdPercent" xml:space="preserve">
+    <value>Umbral (%)</value>
+  </data>
+  <data name="Alert_HighCpuTitle" xml:space="preserve">
+    <value>Temperatura alta de la CPU</value>
+  </data>
+  <data name="Alert_HighCpuBody" xml:space="preserve">
+    <value>La temperatura de la CPU ha alcanzado {0}.</value>
+  </data>
+  <data name="Alert_HighGpuTitle" xml:space="preserve">
+    <value>Temperatura alta de la GPU</value>
+  </data>
+  <data name="Alert_HighGpuBody" xml:space="preserve">
+    <value>La temperatura de la GPU ha alcanzado {0}.</value>
+  </data>
+  <data name="Alert_HighBatteryTempTitle" xml:space="preserve">
+    <value>Temperatura alta de la batería</value>
+  </data>
+  <data name="Alert_HighBatteryTempBody" xml:space="preserve">
+    <value>La temperatura de la batería ha alcanzado {0}.</value>
+  </data>
+  <data name="Alert_LowBatteryTitle" xml:space="preserve">
+    <value>Batería baja</value>
+  </data>
+  <data name="Alert_LowBatteryBody" xml:space="preserve">
+    <value>La carga de la batería está al {0}%.</value>
+  </data>
+  <data name="Settings_StartupDisabledByUser" xml:space="preserve">
+    <value>El inicio automático está deshabilitado en Configuración de Windows. Habilita VICTUS Control Center en Configuración de Windows &gt; Aplicaciones &gt; Inicio.</value>
+  </data>
+  <data name="Settings_StartupDisabledByPolicy" xml:space="preserve">
+    <value>El inicio automático está bloqueado por una directiva del administrador del sistema.</value>
+  </data>
+  <data name="Settings_ServiceSection" xml:space="preserve">
+    <value>Servicio de administración en segundo plano</value>
+  </data>
+  <data name="Settings_ServiceDesc" xml:space="preserve">
+    <value>El control de hardware, las curvas de ventiladores, el cambio de gráficos y la instalación de controladores se ejecutan de forma segura en el servicio de Windows en segundo plano.</value>
+  </data>
+  <data name="Settings_InstallHint" xml:space="preserve">
+    <value>Ejecuta como administrador en PowerShell: .\Scripts\Install-All.ps1 -InstallLightingDriver</value>
+  </data>
+  <data name="Settings_CheckServiceBtn" xml:space="preserve">
+    <value>Comprobar conexión</value>
+  </data>
+  <data name="Settings_PipeFormat" xml:space="preserve">
+    <value>Canal: {0} | SystemId: {1} | Modelo: {2} | Ventiladores: {3} | ThermalVer: {4} | Error WMI: {5}</value>
+  </data>
+  <data name="Settings_PipeNotResponding" xml:space="preserve">
+    <value>Canal: {0} (no responde)</value>
+  </data>
+  <data name="Settings_HardlinkSection" xml:space="preserve">
+    <value>Enlace duro opcional de OMEN Light Studio</value>
+  </data>
+  <data name="Settings_HardlinkDesc" xml:space="preserve">
+    <value>Crea un enlace duro NTFS a LightStudio-ui.exe si prefieres iniciar OMEN Light Studio directamente.</value>
+  </data>
+  <data name="Settings_TargetPath" xml:space="preserve">
+    <value>Ruta de destino de LightStudio-ui.exe</value>
+  </data>
+  <data name="Settings_HardlinkPath" xml:space="preserve">
+    <value>Ruta de salida del enlace duro</value>
+  </data>
+  <data name="Settings_CreateHardlinkBtn" xml:space="preserve">
+    <value>Crear enlace duro</value>
+  </data>
+  <data name="Settings_LaunchHardlinkBtn" xml:space="preserve">
+    <value>Iniciar Light Studio</value>
+  </data>
+  <data name="Settings_HardlinkReady" xml:space="preserve">
+    <value>El enlace duro existe y está listo.</value>
+  </data>
+  <data name="Settings_HardlinkMissing" xml:space="preserve">
+    <value>El enlace duro todavía no existe.</value>
+  </data>
+  <data name="Settings_HardlinkCreated" xml:space="preserve">
+    <value>Enlace duro NTFS creado correctamente.</value>
+  </data>
+  <data name="Settings_HardlinkFailed" xml:space="preserve">
+    <value>Error al crear el enlace duro.</value>
+  </data>
+  <data name="Settings_HardlinkLaunchFailed" xml:space="preserve">
+    <value>Error al iniciar Light Studio.</value>
+  </data>
+  <data name="Settings_DebugTermTitle" xml:space="preserve">
+    <value>Terminal de depuración</value>
+  </data>
+  <data name="Settings_DebugTermDesc" xml:space="preserve">
+    <value>Ejecuta sondas en vivo del servicio LocalSystem (WMI de BIOS, sensores térmicos, RPM de ventiladores) o diagnósticos locales de PowerShell.</value>
+  </data>
+  <data name="Settings_DebugTermPlaceholder" xml:space="preserve">
+    <value>Escribe un comando (temps, fan-status, state, wmi-log, test-max 1, ps &lt;cmd&gt;)...</value>
+  </data>
+  <data name="Settings_DebugTermReady" xml:space="preserve">
+    <value>Listo. Comandos del servicio: help, state, caps, temps, sensors, fan-status, wmi-log, test-max, test-sw, wmi. Cualquier otro comando se ejecuta mediante PowerShell.</value>
+  </data>
+  <data name="Settings_DebugTermRunBtn" xml:space="preserve">
+    <value>Ejecutar</value>
+  </data>
+  <data name="Settings_DebugTermClearBtn" xml:space="preserve">
+    <value>Limpiar</value>
+  </data>
+  <data name="Settings_DebugTermCopyBtn" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="Settings_DebugTermCopied" xml:space="preserve">
+    <value>Salida del terminal copiada al portapapeles.</value>
+  </data>
+  <data name="Settings_BackupSection" xml:space="preserve">
+    <value>Copia de seguridad y restauración de configuración</value>
+  </data>
+  <data name="Settings_BackupDesc" xml:space="preserve">
+    <value>Exporta o importa tus preferencias de la aplicación, curvas de ventiladores, ajuste de energía de la CPU, iluminación del teclado y umbrales de carga en un archivo JSON.</value>
+  </data>
+  <data name="Settings_ExportConfigBtn" xml:space="preserve">
+    <value>Exportar configuración</value>
+  </data>
+  <data name="Settings_ImportConfigBtn" xml:space="preserve">
+    <value>Importar configuración</value>
+  </data>
+  <data name="Settings_ExportSuccess" xml:space="preserve">
+    <value>Configuración exportada a {0}.</value>
+  </data>
+  <data name="Settings_ImportSuccess" xml:space="preserve">
+    <value>Configuración importada y aplicada.</value>
+  </data>
+  <data name="Settings_ImportFailed" xml:space="preserve">
+    <value>Error al importar la configuración.</value>
+  </data>
+  <data name="Vitals_GpuClickHint" xml:space="preserve">
+    <value>Haz clic para ver detalles de iGPU y dGPU ▾</value>
+  </data>
+  <data name="Vitals_CoresHint" xml:space="preserve">
+    <value>Núcleos ▾</value>
+  </data>
+  <data name="Vitals_GpuDetailsTitle" xml:space="preserve">
+    <value>TELEMETRÍA DE GPU E iGPU</value>
+  </data>
+  <data name="Vitals_DgpuSectionLabel" xml:space="preserve">
+    <value>GPU DEDICADA (NVIDIA / dGPU)</value>
+  </data>
+  <data name="Vitals_IgpuSectionLabel" xml:space="preserve">
+    <value>GPU INTEGRADA (iGPU)</value>
+  </data>
+  <data name="Vitals_DiscreteGpuFallback" xml:space="preserve">
+    <value>GPU dedicada</value>
+  </data>
+  <data name="Vitals_TempPrefixFormat" xml:space="preserve">
+    <value>Temp.: {0}</value>
+  </data>
+  <data name="Vitals_TempUnknown" xml:space="preserve">
+    <value>Temp.: --</value>
+  </data>
+  <data name="Vitals_LoadFormat" xml:space="preserve">
+    <value>Carga: {0}%</value>
+  </data>
+  <data name="Vitals_LoadIdle" xml:space="preserve">
+    <value>Carga: Inactiva</value>
+  </data>
+  <data name="Vitals_DgpuExtraFormat" xml:space="preserve">
+    <value>Potencia: {0} · VRAM: {1} · Núcleo: {2} · Mem.: {3}</value>
+  </data>
+  <data name="Vitals_LiveChartsTitle" xml:space="preserve">
+    <value>TELEMETRÍA EN VIVO (60s)</value>
+  </data>
+  <data name="Vitals_HideCharts" xml:space="preserve">
+    <value>Ocultar ▴</value>
+  </data>
+  <data name="Vitals_ShowCharts" xml:space="preserve">
+    <value>Mostrar ▾</value>
+  </data>
+  <data name="Vitals_ChartCpuLabel" xml:space="preserve">
+    <value>TEMP. Y CARGA DE CPU</value>
+  </data>
+  <data name="Vitals_ChartGpuLabel" xml:space="preserve">
+    <value>TEMP. Y POTENCIA DE GPU</value>
+  </data>
+  <data name="Vitals_ChartFanLabel" xml:space="preserve">
+    <value>VELOCIDAD DE VENTILADORES (RPM)</value>
+  </data>
+  <data name="Vitals_CpuCoresTitle" xml:space="preserve">
+    <value>TEMPERATURAS POR NÚCLEO DE CPU</value>
+  </data>
+  <data name="Vitals_SourceFormat" xml:space="preserve">
+    <value>Fuente: {0}</value>
+  </data>
+  <data name="Vitals_SourceUnknown" xml:space="preserve">
+    <value>Fuente: --</value>
+  </data>
+  <data name="Vitals_CpuCoresEmpty" xml:space="preserve">
+    <value>Las lecturas DTS por núcleo requieren el controlador PawnIO (o memoria compartida de HWiNFO64).</value>
+  </data>
+  <data name="Vitals_CorePrefix" xml:space="preserve">
+    <value>Núcleo #</value>
+  </data>
+  <data name="Charge_AboEnableBtn" xml:space="preserve">
+    <value>Habilitar</value>
+  </data>
+  <data name="Charge_AboDisableBtn" xml:space="preserve">
+    <value>Deshabilitar</value>
+  </data>
+  <data name="Charge_AboEnabledMsg" xml:space="preserve">
+    <value>HP Adaptive Battery Optimizer habilitado en la BIOS.</value>
+  </data>
+  <data name="Charge_AboDisabledMsg" xml:space="preserve">
+    <value>HP Adaptive Battery Optimizer deshabilitado en la BIOS.</value>
+  </data>
+  <data name="Charge_CalTitle" xml:space="preserve">
+    <value>CALIBRACIÓN DE BATERÍA</value>
+  </data>
+  <data name="Charge_CalDesc" xml:space="preserve">
+    <value>Recalibra el indicador de carga de la batería cargando al 100%, descargando con batería hasta un porcentaje objetivo y recargando al 100%. Los límites normales de carga se omiten temporalmente y se restauran de forma automática.</value>
+  </data>
+  <data name="Charge_CalTargetLabel" xml:space="preserve">
+    <value>Umbral objetivo de descarga (%)</value>
+  </data>
+  <data name="Charge_CalStartBtn" xml:space="preserve">
+    <value>Iniciar calibración</value>
+  </data>
+  <data name="Charge_CalCancelBtn" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Charge_CalPhase_Idle" xml:space="preserve">
+    <value>Inactivo</value>
+  </data>
+  <data name="Charge_CalPhase_Charging" xml:space="preserve">
+    <value>Cargando al 100%</value>
+  </data>
+  <data name="Charge_CalPhase_Unplug" xml:space="preserve">
+    <value>Desconectar CA</value>
+  </data>
+  <data name="Charge_CalPhase_Discharging" xml:space="preserve">
+    <value>Descargando</value>
+  </data>
+  <data name="Charge_CalPhase_PlugIn" xml:space="preserve">
+    <value>Conectar CA</value>
+  </data>
+  <data name="Charge_CalPhase_Recharging" xml:space="preserve">
+    <value>Recargando al 100%</value>
+  </data>
+  <data name="Charge_CalPhase_Completed" xml:space="preserve">
+    <value>Completada</value>
+  </data>
+  <data name="Charge_CalPhase_Cancelled" xml:space="preserve">
+    <value>Cancelada</value>
+  </data>
+  <data name="Charge_CalMsg_Idle" xml:space="preserve">
+    <value>Listo para calibrar. Mantén el adaptador de CA conectado para empezar.</value>
+  </data>
+  <data name="Charge_CalMsg_ChargingAc" xml:space="preserve">
+    <value>Cargando al 100% ({0}%). Límite de carga omitido temporalmente.</value>
+  </data>
+  <data name="Charge_CalMsg_ChargingNoAc" xml:space="preserve">
+    <value>Conecta el adaptador de CA para cargar al 100% ({0}%).</value>
+  </data>
+  <data name="Charge_CalMsg_Unplug" xml:space="preserve">
+    <value>La batería alcanzó el {0}%. Desconecta el adaptador de CA para descargar hasta el {1}%.</value>
+  </data>
+  <data name="Charge_CalMsg_Discharging" xml:space="preserve">
+    <value>Descargando hasta el {0}% (actualmente {1}%).</value>
+  </data>
+  <data name="Charge_CalMsg_DischargingAc" xml:space="preserve">
+    <value>Adaptador de CA detectado al {0}%. Desconecta la CA para seguir descargando hasta el {1}%.</value>
+  </data>
+  <data name="Charge_CalMsg_PlugIn" xml:space="preserve">
+    <value>Objetivo del {0}% alcanzado ({1}%). Conecta el adaptador de CA para recargar al 100%.</value>
+  </data>
+  <data name="Charge_CalMsg_RechargingAc" xml:space="preserve">
+    <value>Recargando al 100% ({0}%). Límite de carga omitido temporalmente.</value>
+  </data>
+  <data name="Charge_CalMsg_RechargingNoAc" xml:space="preserve">
+    <value>CA desconectada al {0}%. Conecta el adaptador de CA para terminar de recargar al 100%.</value>
+  </data>
+  <data name="Charge_CalMsg_Completed" xml:space="preserve">
+    <value>¡Calibración completada! Límites normales de carga restaurados.</value>
+  </data>
+  <data name="Charge_CalMsg_Cancelled" xml:space="preserve">
+    <value>Calibración cancelada. Límites normales de carga restaurados.</value>
+  </data>
+  <data name="Charge_CalResultFormat" xml:space="preserve">
+    <value>Capacidad de carga completa: {0:N0} mWh -&gt; {1:N0} mWh ({2}{3:N0} mWh)</value>
+  </data>
+  <data name="Charge_CalHealthPartFormat" xml:space="preserve">
+    <value> | Salud: {0:0.0}% -&gt; {1:0.0}%</value>
+  </data>
+  <data name="Charge_CalBaselineFormat" xml:space="preserve">
+    <value>Capacidad de carga completa inicial: {0:N0} mWh</value>
+  </data>
+  <data name="Charge_CalBaselineHealthFormat" xml:space="preserve">
+    <value> ({0:0.0}% de salud)</value>
+  </data>
+  <data name="Charge_CalStartedFormat" xml:space="preserve">
+    <value>Calibración de batería iniciada (descarga objetivo: {0}%).</value>
+  </data>
+  <data name="Charge_CalCancelledMsg" xml:space="preserve">
+    <value>Calibración de batería cancelada. Límites normales de carga restaurados.</value>
+  </data>
+  <data name="Tray_PowerMode" xml:space="preserve">
+    <value>Modo de energía</value>
+  </data>
+  <data name="Tray_ThermalMode" xml:space="preserve">
+    <value>Modo térmico</value>
+  </data>
+  <data name="Tray_ChargeBypass" xml:space="preserve">
+    <value>Omisión de carga</value>
+  </data>
+  <data name="Tray_FanPurgeStart" xml:space="preserve">
+    <value>Iniciar purga máx. de 60 s</value>
+  </data>
+  <data name="Tray_FanPurgeStopFormat" xml:space="preserve">
+    <value>Detener purga máx. ({0}s)</value>
+  </data>
+  <data name="Charge_Bypass2HoursBtn" xml:space="preserve">
+    <value>Cargar 2 horas</value>
+  </data>
+  <data name="Vitals_CpuPkgPowerFormat" xml:space="preserve">
+    <value>Paquete: {0:0.0} W</value>
+  </data>
+  <data name="Vitals_CpuClockFormat" xml:space="preserve">
+    <value>Reloj: {0:0.00} GHz</value>
+  </data>
+  <data name="Vitals_CpuTjMaxFormat" xml:space="preserve">
+    <value>TjMax Δ: {0:0}°C</value>
+  </data>
+  <data name="Vitals_ThrottleOk" xml:space="preserve">
+    <value>Nominal</value>
+  </data>
+  <data name="Vitals_ThrottleThermal" xml:space="preserve">
+    <value>ESTRANGULAMIENTO TÉRMICO</value>
+  </data>
+  <data name="Vitals_ThrottlePower" xml:space="preserve">
+    <value>LÍMITE DE POTENCIA</value>
+  </data>
+  <data name="Vitals_ThrottleCurrent" xml:space="preserve">
+    <value>LÍMITE DE CORRIENTE</value>
+  </data>
+  <data name="Vitals_SessionStatsTitle" xml:space="preserve">
+    <value>MÍN. / PROM. / MÁX. DE LA SESIÓN</value>
+  </data>
+  <data name="Vitals_SessionStatsFormat" xml:space="preserve">
+    <value>CPU: {0} | GPU: {1} | Paq.: {2} | Vent.: {3}</value>
+  </data>
+  <data name="Vitals_ResetStatsBtn" xml:space="preserve">
+    <value>Restablecer estadísticas</value>
+  </data>
+  <data name="Vitals_RecordCsvBtn" xml:space="preserve">
+    <value>Grabar CSV</value>
+  </data>
+  <data name="Vitals_StopCsvBtn" xml:space="preserve">
+    <value>Detener CSV</value>
+  </data>
+  <data name="Vitals_CsvRecordingFormat" xml:space="preserve">
+    <value>Grabando: {0}</value>
+  </data>
+  <data name="Vitals_CsvSavedFormat" xml:space="preserve">
+    <value>Registro de telemetría guardado: {0}</value>
+  </data>
+  <data name="Vitals_SmartHealthFormat" xml:space="preserve">
+    <value>{0} · {1} · Salud: {2} · TBW: {3}</value>
+  </data>
+  <data name="Vitals_BattEtaToLimitFormat" xml:space="preserve">
+    <value>Tiempo hasta límite: {0}</value>
+  </data>
+  <data name="Vitals_BattEtaRemainingFormat" xml:space="preserve">
+    <value>Restante: {0}</value>
+  </data>
+  <data name="Vitals_TopProcsTitle" xml:space="preserve">
+    <value>PROCESOS PRINCIPALES Y ACTIVIDAD DE dGPU</value>
+  </data>
+  <data name="Vitals_TopProcsEmpty" xml:space="preserve">
+    <value>Expande para muestrear en vivo la actividad de CPU, RAM y dGPU NVIDIA por proceso.</value>
+  </data>
+  <data name="Vitals_DgpuBadgeFormat" xml:space="preserve">
+    <value>dGPU · {0:0} MB</value>
+  </data>
+  <data name="Perf_QuickProfilesTitle" xml:space="preserve">
+    <value>PERFILES RÁPIDOS Y PREAJUSTES PERSONALIZADOS</value>
+  </data>
+  <data name="Perf_SavePresetBtn" xml:space="preserve">
+    <value>Guardar actual</value>
+  </data>
+  <data name="Perf_SavePresetDialogTitle" xml:space="preserve">
+    <value>Guardar preajuste de perfil personalizado</value>
+  </data>
+  <data name="Perf_SavePresetNamePlaceholder" xml:space="preserve">
+    <value>Introduce un nombre (p. ej., FPS competitivo)</value>
+  </data>
+  <data name="Perf_PresetAppliedFormat" xml:space="preserve">
+    <value>Preajuste aplicado: {0}</value>
+  </data>
+  <data name="Perf_PresetSavedFormat" xml:space="preserve">
+    <value>Preajuste personalizado guardado: {0}</value>
+  </data>
+  <data name="Perf_PresetDeletedFormat" xml:space="preserve">
+    <value>Preajuste personalizado eliminado: {0}</value>
+  </data>
+  <data name="Perf_AdvancedThermalExpander" xml:space="preserve">
+    <value>Histéresis avanzada de ventiladores y control Zero-RPM</value>
+  </data>
+  <data name="Perf_ZeroRpmLabel" xml:space="preserve">
+    <value>Temp. de parada Zero-RPM</value>
+  </data>
+  <data name="Perf_ZeroRpmOff" xml:space="preserve">
+    <value>Desactivado (siempre girando)</value>
+  </data>
+  <data name="Perf_HysteresisLabel" xml:space="preserve">
+    <value>Histéresis térmica (°C)</value>
+  </data>
+  <data name="Perf_RampUpLabel" xml:space="preserve">
+    <value>Ganancia de subida EWMA</value>
+  </data>
+  <data name="Perf_RampDownLabel" xml:space="preserve">
+    <value>Ganancia de bajada EWMA</value>
+  </data>
+  <data name="Perf_ApplyAdvancedThermalBtn" xml:space="preserve">
+    <value>Aplicar ajuste de curva</value>
+  </data>
+  <data name="Perf_LiveCpuTelemetryFormat" xml:space="preserve">
+    <value>Paq.: {0} W · Reloj máx.: {1} GHz · PL1 efectivo: {2} · Estado: {3}</value>
+  </data>
+  <data name="Perf_GpuTuningTitle" xml:space="preserve">
+    <value>AJUSTE DE RELOJ Y POTENCIA DE dGPU NVIDIA (NVML)</value>
+  </data>
+  <data name="Perf_GpuWakeBtn" xml:space="preserve">
+    <value>Activar y actualizar dGPU</value>
+  </data>
+  <data name="Perf_GpuSleepingMsg" xml:space="preserve">
+    <value>La dGPU NVIDIA está en reposo D3cold para ahorrar energía. Haz clic en &apos;Activar y actualizar dGPU&apos; para consultar los desfases.</value>
+  </data>
+  <data name="Perf_GpuCoreOffsetLabel" xml:space="preserve">
+    <value>Desfase de reloj del núcleo (MHz)</value>
+  </data>
+  <data name="Perf_GpuMemOffsetLabel" xml:space="preserve">
+    <value>Desfase de reloj de memoria (MHz)</value>
+  </data>
+  <data name="Perf_GpuPowerLimitLabel" xml:space="preserve">
+    <value>Límite de potencia de GPU (W)</value>
+  </data>
+  <data name="Perf_GpuApplyBtn" xml:space="preserve">
+    <value>Aplicar ajuste de GPU</value>
+  </data>
+  <data name="Perf_GpuResetBtn" xml:space="preserve">
+    <value>Restablecer desfases de GPU</value>
+  </data>
+  <data name="Perf_GpuAppliedMsg" xml:space="preserve">
+    <value>Ajuste de reloj/potencia de GPU actualizado.</value>
+  </data>
+  <data name="Perf_GpuPStateFormat" xml:space="preserve">
+    <value>{0} · {1} · Limitación: {2}</value>
+  </data>
+  <data name="Perf_BiosSwitchesTitle" xml:space="preserve">
+    <value>INTERRUPTORES DE HARDWARE DE LA BIOS DE HP</value>
+  </data>
+  <data name="Perf_BiosSwitchesEmpty" xml:space="preserve">
+    <value>No hay conmutadores InstrumentedBIOS modificables disponibles en este firmware.</value>
+  </data>
+  <data name="Perf_BiosReadOnlyTag" xml:space="preserve">
+    <value>Solo lectura en BIOS</value>
+  </data>
+  <data name="Perf_BiosToggleUpdated" xml:space="preserve">
+    <value>Interruptor de hardware de la BIOS actualizado.</value>
+  </data>
+  <data name="Charge_EtaToLimitFormat" xml:space="preserve">
+    <value>Tiempo hasta límite: ~{0}</value>
+  </data>
+  <data name="Charge_EtaRemainingFormat" xml:space="preserve">
+    <value>Batería restante: ~{0}</value>
+  </data>
+  <data name="Charge_HistoryTitle" xml:space="preserve">
+    <value>SALUD DE LA BATERÍA Y TENDENCIA DE DESGASTE</value>
+  </data>
+  <data name="Charge_HistoryDesc" xml:space="preserve">
+    <value>Registro diario de la capacidad de carga completa frente a la capacidad de diseño a lo largo del tiempo.</value>
+  </data>
+  <data name="Charge_HistoryEmpty" xml:space="preserve">
+    <value>Se necesitan al menos 2 capturas diarias para trazar la tendencia de salud de la batería a largo plazo.</value>
+  </data>
+  <data name="Charge_HistorySummaryFormat" xml:space="preserve">
+    <value>{0} días registrados · Último: {1:0.0}% ({2} ciclos)</value>
+  </data>
+  <data name="Lighting_EffectModeLabel" xml:space="preserve">
+    <value>Modo de efecto dinámico</value>
+  </data>
+  <data name="Lighting_EffectSpeedLabel" xml:space="preserve">
+    <value>Velocidad de animación</value>
+  </data>
+  <data name="Lighting_Effect_Static" xml:space="preserve">
+    <value>Color estático</value>
+  </data>
+  <data name="Lighting_Effect_Breathing" xml:space="preserve">
+    <value>Respiración</value>
+  </data>
+  <data name="Lighting_Effect_ColorCycle" xml:space="preserve">
+    <value>Ciclo de color</value>
+  </data>
+  <data name="Lighting_Effect_Temperature" xml:space="preserve">
+    <value>Reactivo a temperatura de CPU/GPU</value>
+  </data>
+  <data name="Lighting_Effect_Battery" xml:space="preserve">
+    <value>Indicador de nivel de batería</value>
+  </data>
+  <data name="Lighting_SeparateAcBatt" xml:space="preserve">
+    <value>Brillo separado para CA y batería</value>
+  </data>
+  <data name="Lighting_AcBrightness" xml:space="preserve">
+    <value>Brillo con CA</value>
+  </data>
+  <data name="Lighting_BattBrightness" xml:space="preserve">
+    <value>Brillo con batería</value>
+  </data>
+  <data name="Lighting_AutoOffLowBatt" xml:space="preserve">
+    <value>Apagar retroiluminación con batería baja</value>
+  </data>
+  <data name="Lighting_LowBattThreshold" xml:space="preserve">
+    <value>Umbral de apagado por batería baja</value>
+  </data>
+  <data name="Common_Failed" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Common_EtaHoursMinsFormat" xml:space="preserve">
+    <value>{0}h {1:D2}m</value>
+  </data>
+  <data name="Common_EtaMinsFormat" xml:space="preserve">
+    <value>{0}m</value>
+  </data>
+  <data name="Common_SecondsShortFormat" xml:space="preserve">
+    <value>{0}s</value>
+  </data>
+  <data name="Vitals_CpuPowerClockFallback" xml:space="preserve">
+    <value>Paquete: -- W · Reloj: -- GHz</value>
+  </data>
+  <data name="Vitals_ThrottleTcc" xml:space="preserve">
+    <value>LÍMITE TCC</value>
+  </data>
+  <data name="Perf_PresetName_SilentStudy" xml:space="preserve">
+    <value>Estudio silencioso</value>
+  </data>
+  <data name="Perf_PresetName_BalancedDaily" xml:space="preserve">
+    <value>Equilibrado diario</value>
+  </data>
+  <data name="Perf_PresetName_MaxGaming" xml:space="preserve">
+    <value>Gaming máximo</value>
+  </data>
+  <data name="Perf_PresetName_CoolQuietGaming" xml:space="preserve">
+    <value>Gaming frío y silencioso</value>
+  </data>
+  <data name="Perf_GpuD3ColdBadge" xml:space="preserve">
+    <value>D3cold</value>
+  </data>
+  <data name="Perf_GpuThrottle_None" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="Perf_GpuThrottle_Idle" xml:space="preserve">
+    <value>GPU inactiva</value>
+  </data>
+  <data name="Perf_GpuThrottle_PowerLimit" xml:space="preserve">
+    <value>Límite de potencia</value>
+  </data>
+  <data name="Perf_GpuThrottle_Thermal" xml:space="preserve">
+    <value>Térmica</value>
+  </data>
+  <data name="Perf_GpuThrottle_HwSlowdown" xml:space="preserve">
+    <value>Ralentización de HW</value>
+  </data>
+  <data name="Perf_GpuThrottle_PowerBrake" xml:space="preserve">
+    <value>Freno de potencia</value>
+  </data>
+  <data name="Perf_GpuThrottle_AppClock" xml:space="preserve">
+    <value>Reloj de aplicación</value>
+  </data>
+  <data name="Perf_GpuThrottle_Suspended" xml:space="preserve">
+    <value>Inactiva / Suspendida</value>
+  </data>
+  <data name="Perf_BiosKey_ActionKeys" xml:space="preserve">
+    <value>Modo de teclas de acción (Fn Lock)</value>
+  </data>
+  <data name="Perf_BiosKey_FanAlwaysOn" xml:space="preserve">
+    <value>Ventilador siempre encendido (CA)</value>
+  </data>
+  <data name="Perf_BiosKey_UsbCharging" xml:space="preserve">
+    <value>Carga USB con equipo apagado</value>
+  </data>
+  <data name="Perf_BiosVal_Enabled" xml:space="preserve">
+    <value>Habilitado</value>
+  </data>
+  <data name="Perf_BiosVal_Disabled" xml:space="preserve">
+    <value>Deshabilitado</value>
+  </data>
+  <data name="Charge_FwMode_InhibitRun" xml:space="preserve">
+    <value>Inhibir (0x0500 - SBIS)</value>
+  </data>
+  <data name="Charge_FwMode_HoldRun" xml:space="preserve">
+    <value>Mantener (0x0300 - SBTC)</value>
+  </data>
+  <data name="Charge_FwMode_Hold" xml:space="preserve">
+    <value>Mantener (SBTC)</value>
+  </data>
+  <data name="Charge_FwMode_Auto" xml:space="preserve">
+    <value>Automático (carga normal)</value>
+  </data>
+  <data name="Charge_FwMode_Inhibit" xml:space="preserve">
+    <value>Inhibir (SBIS)</value>
+  </data>
+  <data name="Charge_FwMode_Keep" xml:space="preserve">
+    <value>Conservar (sin cambios)</value>
+  </data>
+  <data name="Charge_FwBtn_Auto" xml:space="preserve">
+    <value>Auto (0x0000)</value>
+  </data>
+  <data name="Charge_FwBtn_Inhibit" xml:space="preserve">
+    <value>Inhibir (0x0500)</value>
+  </data>
+  <data name="Charge_FwBtn_Hold" xml:space="preserve">
+    <value>Mantener (0x0300)</value>
+  </data>
+  <data name="Charge_FwReported_Auto" xml:space="preserve">
+    <value>Automático</value>
+  </data>
+  <data name="Charge_FwReported_Inhibit" xml:space="preserve">
+    <value>Inhibir</value>
+  </data>
+  <data name="Charge_FwReported_Hold" xml:space="preserve">
+    <value>Mantener</value>
+  </data>
+  <data name="Lighting_KbType_Normal" xml:space="preserve">
+    <value>Retroiluminado de un solo color</value>
+  </data>
+  <data name="Lighting_KbType_FourZoneWithNumpad" xml:space="preserve">
+    <value>RGB de 4 zonas (con teclado numérico)</value>
+  </data>
+  <data name="Lighting_KbType_FourZoneWithoutNumpad" xml:space="preserve">
+    <value>RGB de 4 zonas (sin teclado numérico)</value>
+  </data>
+  <data name="Lighting_KbType_Rgb" xml:space="preserve">
+    <value>RGB por tecla</value>
+  </data>
+  <data name="Lighting_KbType_OneZoneWithNumpad" xml:space="preserve">
+    <value>RGB de 1 zona (con teclado numérico)</value>
+  </data>
+  <data name="Lighting_KbType_OneZoneWithoutNumpad" xml:space="preserve">
+    <value>RGB de 1 zona (sin teclado numérico)</value>
+  </data>
+  <data name="Error_ServiceUnreachable" xml:space="preserve">
+    <value>El servicio de control en segundo plano no está en ejecución o no es accesible.</value>
+  </data>
+</root>

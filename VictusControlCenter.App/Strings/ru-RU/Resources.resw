@@ -1,0 +1,1855 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve">
+    <value>VICTUS Control Center</value>
+  </data>
+  <data name="App_BrandPrimary" xml:space="preserve">
+    <value>VICTUS</value>
+  </data>
+  <data name="App_BrandSubtitle" xml:space="preserve">
+    <value>Control Center</value>
+  </data>
+  <data name="Nav_SystemVitals" xml:space="preserve">
+    <value>Мониторинг системы</value>
+  </data>
+  <data name="Nav_PerformanceControl" xml:space="preserve">
+    <value>Производительность</value>
+  </data>
+  <data name="Nav_GraphicsSwitcher" xml:space="preserve">
+    <value>Переключатель графики</value>
+  </data>
+  <data name="Nav_Lighting" xml:space="preserve">
+    <value>Подсветка</value>
+  </data>
+  <data name="Nav_ChargeControl" xml:space="preserve">
+    <value>Управление зарядом</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Service_Connected" xml:space="preserve">
+    <value>Служба подключена</value>
+  </data>
+  <data name="Service_Disconnected" xml:space="preserve">
+    <value>Служба не в сети</value>
+  </data>
+  <data name="Service_Offline" xml:space="preserve">
+    <value>Служба не в сети</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>Тёмная</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="Tooltip_ThemeToggle" xml:space="preserve">
+    <value>Переключить тёмную / светлую тему</value>
+  </data>
+  <data name="Tooltip_LanguageToggle" xml:space="preserve">
+    <value>Переключить язык (EN / TR)</value>
+  </data>
+  <data name="Tooltip_Settings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>Открыть VICTUS Control Center</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Выход</value>
+  </data>
+  <data name="Common_ActiveUpper" xml:space="preserve">
+    <value>АКТИВНО</value>
+  </data>
+  <data name="Common_ResetDefault" xml:space="preserve">
+    <value>Сбросить по умолчанию</value>
+  </data>
+  <data name="Common_ResetDefaultUpper" xml:space="preserve">
+    <value>СБРОСИТЬ ПО УМОЛЧАНИЮ</value>
+  </data>
+  <data name="Common_Low" xml:space="preserve">
+    <value>НИЗК.</value>
+  </data>
+  <data name="Common_High" xml:space="preserve">
+    <value>ВЫС.</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="Common_Unknown" xml:space="preserve">
+    <value>Неизвестно</value>
+  </data>
+  <data name="Common_UnknownError" xml:space="preserve">
+    <value>Неизвестная ошибка IPC.</value>
+  </data>
+  <data name="Common_ServiceOfflineTitle" xml:space="preserve">
+    <value>Аппаратная служба не в сети</value>
+  </data>
+  <data name="Mode_Eco" xml:space="preserve">
+    <value>Эко</value>
+  </data>
+  <data name="Mode_Balanced" xml:space="preserve">
+    <value>Сбалансированный</value>
+  </data>
+  <data name="Mode_Performance" xml:space="preserve">
+    <value>Производительность</value>
+  </data>
+  <data name="Mode_Cool" xml:space="preserve">
+    <value>Охлаждение</value>
+  </data>
+  <data name="Mode_Quiet" xml:space="preserve">
+    <value>Тихий</value>
+  </data>
+  <data name="Mode_Extreme" xml:space="preserve">
+    <value>Экстремальный</value>
+  </data>
+  <data name="Mode_Eco_Upper" xml:space="preserve">
+    <value>ЭКО</value>
+  </data>
+  <data name="Mode_Balanced_Upper" xml:space="preserve">
+    <value>СБАЛАНСИРОВАННЫЙ</value>
+  </data>
+  <data name="Mode_Performance_Upper" xml:space="preserve">
+    <value>ПРОИЗВОДИТЕЛЬНОСТЬ</value>
+  </data>
+  <data name="Thermal_Auto" xml:space="preserve">
+    <value>Авто</value>
+  </data>
+  <data name="Thermal_Max" xml:space="preserve">
+    <value>Макс.</value>
+  </data>
+  <data name="Thermal_Manual" xml:space="preserve">
+    <value>Вручную</value>
+  </data>
+  <data name="Thermal_Max_Upper" xml:space="preserve">
+    <value>МАКС.</value>
+  </data>
+  <data name="Thermal_Auto_Upper" xml:space="preserve">
+    <value>АВТО</value>
+  </data>
+  <data name="Thermal_Manual_Upper" xml:space="preserve">
+    <value>ВРУЧНУЮ</value>
+  </data>
+  <data name="Vitals_ModeLabel" xml:space="preserve">
+    <value>Режим</value>
+  </data>
+  <data name="Vitals_DeviceSubtitle" xml:space="preserve">
+    <value>Игровой ноутбук VICTUS by HP</value>
+  </data>
+  <data name="Vitals_Eco" xml:space="preserve">
+    <value>ЭКО</value>
+  </data>
+  <data name="Vitals_Balanced" xml:space="preserve">
+    <value>Сбалансированный</value>
+  </data>
+  <data name="Vitals_Performance" xml:space="preserve">
+    <value>Производительность</value>
+  </data>
+  <data name="Vitals_Temperature" xml:space="preserve">
+    <value>Температура</value>
+  </data>
+  <data name="Vitals_Gpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="Vitals_Temp" xml:space="preserve">
+    <value>ТЕМП.</value>
+  </data>
+  <data name="Vitals_Utilization" xml:space="preserve">
+    <value>ЗАГРУЗКА</value>
+  </data>
+  <data name="Vitals_Cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Vitals_Ram" xml:space="preserve">
+    <value>ПАМЯТЬ (RAM)</value>
+  </data>
+  <data name="Vitals_SystemMemory" xml:space="preserve">
+    <value>Системная память</value>
+  </data>
+  <data name="Vitals_Storage" xml:space="preserve">
+    <value>НАКОПИТЕЛИ</value>
+  </data>
+  <data name="Vitals_DriveFreeFormat" xml:space="preserve">
+    <value>Свободно: {0}</value>
+  </data>
+  <data name="Vitals_DriveTotalFormat" xml:space="preserve">
+    <value>Всего: {0}</value>
+  </data>
+  <data name="Vitals_YourSettings" xml:space="preserve">
+    <value>ВАШИ НАСТРОЙКИ</value>
+  </data>
+  <data name="Vitals_Fans" xml:space="preserve">
+    <value>Вентиляторы</value>
+  </data>
+  <data name="Vitals_ClickConfigurePerf" xml:space="preserve">
+    <value>Нажмите для настройки производительности →</value>
+  </data>
+  <data name="Vitals_ServiceChecking" xml:space="preserve">
+    <value>Аппаратная служба: проверка...</value>
+  </data>
+  <data name="Vitals_ServiceConnected" xml:space="preserve">
+    <value>Аппаратная служба: подключена</value>
+  </data>
+  <data name="Vitals_ServiceWarning" xml:space="preserve">
+    <value>Аппаратное уведомление:</value>
+  </data>
+  <data name="Vitals_ServiceOffline" xml:space="preserve">
+    <value>Аппаратная служба не в сети (запустите VICTUS Control Service для управления вентиляторами и питанием).</value>
+  </data>
+  <data name="Vitals_PerfControlTitle" xml:space="preserve">
+    <value>Управление производительностью</value>
+  </data>
+  <data name="Vitals_Network" xml:space="preserve">
+    <value>СЕТЬ</value>
+  </data>
+  <data name="Vitals_Download" xml:space="preserve">
+    <value>ЗАГРУЗКА</value>
+  </data>
+  <data name="Vitals_Upload" xml:space="preserve">
+    <value>ОТДАЧА</value>
+  </data>
+  <data name="Vitals_UploadSpeed" xml:space="preserve">
+    <value>Скорость отдачи</value>
+  </data>
+  <data name="Vitals_DownloadSpeed" xml:space="preserve">
+    <value>Скорость загрузки</value>
+  </data>
+  <data name="Vitals_TopProcesses" xml:space="preserve">
+    <value>ТОП ПРОЦЕССОВ</value>
+  </data>
+  <data name="Vitals_OpenTaskManager" xml:space="preserve">
+    <value>Открыть диспетчер задач</value>
+  </data>
+  <data name="Vitals_ColName" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="Vitals_ColProcess" xml:space="preserve">
+    <value>ПРОЦЕСС</value>
+  </data>
+  <data name="Vitals_ColCpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Vitals_ColGpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="Vitals_ColRam" xml:space="preserve">
+    <value>RAM</value>
+  </data>
+  <data name="Vitals_ColAction" xml:space="preserve">
+    <value>ДЕЙСТВИЕ</value>
+  </data>
+  <data name="Vitals_EndProcess" xml:space="preserve">
+    <value>Завершить</value>
+  </data>
+  <data name="Vitals_Kill" xml:space="preserve">
+    <value>Снять</value>
+  </data>
+  <data name="Vitals_KillFailed" xml:space="preserve">
+    <value>Не удалось завершить процесс.</value>
+  </data>
+  <data name="Vitals_Active" xml:space="preserve">
+    <value>Активен</value>
+  </data>
+  <data name="Vitals_Inactive" xml:space="preserve">
+    <value>Неактивен</value>
+  </data>
+  <data name="Vitals_GpuActive" xml:space="preserve">
+    <value>АКТИВЕН</value>
+  </data>
+  <data name="Vitals_GpuIdle" xml:space="preserve">
+    <value>СОН</value>
+  </data>
+  <data name="Vitals_FreeOf" xml:space="preserve">
+    <value>свободно из</value>
+  </data>
+  <data name="Perf_Subtitle" xml:space="preserve">
+    <value>Режимы питания, динамическая мощность и кривые вентиляторов</value>
+  </data>
+  <data name="Perf_PowerMode" xml:space="preserve">
+    <value>Режим питания</value>
+  </data>
+  <data name="Perf_PowerModeUpper" xml:space="preserve">
+    <value>РЕЖИМ ПИТАНИЯ</value>
+  </data>
+  <data name="Perf_AutoPowerSettings" xml:space="preserve">
+    <value>Автоматические режимы питания</value>
+  </data>
+  <data name="Perf_AutoEcoBattery" xml:space="preserve">
+    <value>Авто-ЭКО от батареи</value>
+  </data>
+  <data name="Perf_AutoPerfGame" xml:space="preserve">
+    <value>Авто-производительность при запуске игр</value>
+  </data>
+  <data name="Perf_Win11Sync" xml:space="preserve">
+    <value>Синхронизировать режим питания Windows 11</value>
+  </data>
+  <data name="Perf_DynamicPower" xml:space="preserve">
+    <value>VICTUS Dynamic Power</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoTooltip" xml:space="preserve">
+    <value>О VICTUS Dynamic Power</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoTitle" xml:space="preserve">
+    <value>VICTUS Dynamic Power</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoDesc" xml:space="preserve">
+    <value>Когда управление вентиляторами установлено в режим «Авто», Dynamic Power отслеживает температуру CPU и поверхности корпуса (ИК-датчик). При сильном нагреве (корпус &gt;= 57°C или CPU &gt;= 93°C) временно применяется политика охлаждения «Охлаждение» для снижения нагрева и троттлинга, а после остывания (корпус &lt;= 47°C и CPU &lt;= 85°C) восстанавливается выбранный режим питания.</value>
+  </data>
+  <data name="Perf_IrBypass" xml:space="preserve">
+    <value>Обход ИК-датчика (отключён шлейф датчика Холла)</value>
+  </data>
+  <data name="Perf_IrBypassInfoTooltip" xml:space="preserve">
+    <value>Об обходе ИК-датчика</value>
+  </data>
+  <data name="Perf_IrBypassInfoTitle" xml:space="preserve">
+    <value>Обход ИК-датчика (исправление датчика Холла)</value>
+  </data>
+  <data name="Perf_IrBypassInfoDesc" xml:space="preserve">
+    <value>На моделях HP Victus/OMEN, где шлейф платы датчика Холла был отключён для устранения чёрного экрана или отключения клавиатуры, ИК-датчик температуры корпуса также отключается и передаёт некорректные значения. Включение обхода игнорирует ИК-датчик в резервной телеметрии CPU, порогах VICTUS Dynamic Power и пользовательских кривых вентиляторов, привязывая опорную температуру кривой к CPU/GPU.</value>
+  </data>
+  <data name="Perf_RefIrBypassedTooltip" xml:space="preserve">
+    <value>Отключено, пока активен обход ИК-датчика.</value>
+  </data>
+  <data name="Perf_EcoDesc" xml:space="preserve">
+    <value>Приоритет автономности, тихой работы и низкого энергопотребления.</value>
+  </data>
+  <data name="Perf_BalancedDesc" xml:space="preserve">
+    <value>Баланс теплового запаса (до 55W / 90°C) и тихой работы.</value>
+  </data>
+  <data name="Perf_PerfDesc" xml:space="preserve">
+    <value>Максимальный буст CPU/GPU (до 90W / 95°C) для игр.</value>
+  </data>
+  <data name="Perf_PerformanceDesc" xml:space="preserve">
+    <value>Максимальный буст CPU/GPU (до 90W / 95°C) для игр.</value>
+  </data>
+  <data name="Perf_ThermalControl" xml:space="preserve">
+    <value>Управление охлаждением</value>
+  </data>
+  <data name="Perf_ThermalControlUpper" xml:space="preserve">
+    <value>УПРАВЛЕНИЕ ОХЛАЖДЕНИЕМ</value>
+  </data>
+  <data name="Perf_FanMax" xml:space="preserve">
+    <value>МАКС.</value>
+  </data>
+  <data name="Perf_FanAuto" xml:space="preserve">
+    <value>АВТО</value>
+  </data>
+  <data name="Perf_FanManual" xml:space="preserve">
+    <value>ВРУЧНУЮ</value>
+  </data>
+  <data name="Perf_SystemFan" xml:space="preserve">
+    <value>Системный вентилятор (RPM)</value>
+  </data>
+  <data name="Perf_SystemFanRpm" xml:space="preserve">
+    <value>Системный вентилятор (RPM)</value>
+  </data>
+  <data name="Perf_IndependentFans" xml:space="preserve">
+    <value>Раздельно Вентилятор 1 / Вентилятор 2</value>
+  </data>
+  <data name="Perf_Fan1CpuRpm" xml:space="preserve">
+    <value>Вентилятор 1 — CPU (RPM)</value>
+  </data>
+  <data name="Perf_Fan2GpuRpm" xml:space="preserve">
+    <value>Вентилятор 2 — GPU (RPM)</value>
+  </data>
+  <data name="Perf_DynamicFanCurve" xml:space="preserve">
+    <value>Динамическая кривая вентиляторов</value>
+  </data>
+  <data name="Perf_ReferenceTemp" xml:space="preserve">
+    <value>Опорная темп.</value>
+  </data>
+  <data name="Perf_CurveHint" xml:space="preserve">
+    <value>Нажмите или перетащите точки на кривой, чтобы настроить скорость вентиляторов по температуре.</value>
+  </data>
+  <data name="Perf_ResetDefault" xml:space="preserve">
+    <value>Сбросить по умолчанию</value>
+  </data>
+  <data name="Perf_FanCurveTitle" xml:space="preserve">
+    <value>Кривая скорости вентиляторов</value>
+  </data>
+  <data name="Perf_SystemTemps" xml:space="preserve">
+    <value>Температура системы</value>
+  </data>
+  <data name="Perf_CpuTemp" xml:space="preserve">
+    <value>Температура CPU</value>
+  </data>
+  <data name="Perf_GpuTemp" xml:space="preserve">
+    <value>Температура GPU</value>
+  </data>
+  <data name="Perf_CpuUtil" xml:space="preserve">
+    <value>Загрузка CPU</value>
+  </data>
+  <data name="Perf_FooterCpuTemp" xml:space="preserve">
+    <value>Темп. CPU:</value>
+  </data>
+  <data name="Perf_FooterGpuTemp" xml:space="preserve">
+    <value>Темп. GPU:</value>
+  </data>
+  <data name="Perf_FooterCpuUtil" xml:space="preserve">
+    <value>Загрузка CPU:</value>
+  </data>
+  <data name="Perf_PowerTuningTitle" xml:space="preserve">
+    <value>НАСТРОЙКА ПИТАНИЯ CPU И ДИСПЛЕЯ</value>
+  </data>
+  <data name="Perf_CpuBoostMode" xml:space="preserve">
+    <value>Режим ускорения CPU</value>
+  </data>
+  <data name="Perf_BoostDefault" xml:space="preserve">
+    <value>По умолчанию системы</value>
+  </data>
+  <data name="Perf_BoostDisabled" xml:space="preserve">
+    <value>Отключено</value>
+  </data>
+  <data name="Perf_BoostEnabled" xml:space="preserve">
+    <value>Включено</value>
+  </data>
+  <data name="Perf_BoostEfficient" xml:space="preserve">
+    <value>Эффективное включение</value>
+  </data>
+  <data name="Perf_BoostAggressive" xml:space="preserve">
+    <value>Агрессивный</value>
+  </data>
+  <data name="Perf_BoostEffAggressive" xml:space="preserve">
+    <value>Эффективный агрессивный</value>
+  </data>
+  <data name="Perf_MaxCpuBattery" xml:space="preserve">
+    <value>Макс. состояние CPU от батареи</value>
+  </data>
+  <data name="Thermal_Quiet" xml:space="preserve">
+    <value>Тихий</value>
+  </data>
+  <data name="Thermal_Quiet_Upper" xml:space="preserve">
+    <value>ТИХИЙ</value>
+  </data>
+  <data name="Perf_CustomPowerLimits" xml:space="preserve">
+    <value>Лимиты мощности CPU (PL1 / PL2)</value>
+  </data>
+  <data name="Perf_Pl1Label" xml:space="preserve">
+    <value>PL1 (длительный)</value>
+  </data>
+  <data name="Perf_Pl2Label" xml:space="preserve">
+    <value>PL2 (кратковременный)</value>
+  </data>
+  <data name="Perf_TccOffsetLabel" xml:space="preserve">
+    <value>Смещение TCC</value>
+  </data>
+  <data name="Perf_TccMaxTempFormat" xml:space="preserve">
+    <value>-{0}°C (макс. {1})</value>
+  </data>
+  <data name="Perf_TccZeroFormat" xml:space="preserve">
+    <value>0°C (макс. {0})</value>
+  </data>
+  <data name="Perf_EffectiveLimitsFormat" xml:space="preserve">
+    <value>Активно: {0}W PL1 / {1}W PL2</value>
+  </data>
+  <data name="Perf_AutoRefreshRate" xml:space="preserve">
+    <value>Авточастота обновления (сеть / батарея)</value>
+  </data>
+  <data name="Perf_RefreshAcHeader" xml:space="preserve">
+    <value>Сеть</value>
+  </data>
+  <data name="Perf_RefreshBatteryHeader" xml:space="preserve">
+    <value>Батарея</value>
+  </data>
+  <data name="Perf_CurrentHzFormat" xml:space="preserve">
+    <value>Дисплей: {0} Hz</value>
+  </data>
+  <data name="Perf_RefreshAutoMax" xml:space="preserve">
+    <value>Авто (макс.)</value>
+  </data>
+  <data name="Perf_RefreshAutoMin" xml:space="preserve">
+    <value>Авто (мин.)</value>
+  </data>
+  <data name="Perf_WinKeyLock" xml:space="preserve">
+    <value>Блокировка клавиши Windows (Игровой режим)</value>
+  </data>
+  <data name="Perf_MaxFanCooldown" xml:space="preserve">
+    <value>Продувка на макс. оборотах (60с)</value>
+  </data>
+  <data name="Perf_StopCooldownFormat" xml:space="preserve">
+    <value>Остановить продувку ({0}с)</value>
+  </data>
+  <data name="Vitals_PowerBattery" xml:space="preserve">
+    <value>ПИТАНИЕ И БАТАРЕЯ</value>
+  </data>
+  <data name="Vitals_PowerSource" xml:space="preserve">
+    <value>ИСТОЧНИК ПИТАНИЯ</value>
+  </data>
+  <data name="Vitals_PowerRate" xml:space="preserve">
+    <value>МОЩНОСТЬ</value>
+  </data>
+  <data name="Vitals_AcAdapter" xml:space="preserve">
+    <value>От сети</value>
+  </data>
+  <data name="Vitals_OnBattery" xml:space="preserve">
+    <value>От батареи</value>
+  </data>
+  <data name="Vitals_Charging" xml:space="preserve">
+    <value>Зарядка</value>
+  </data>
+  <data name="Vitals_Discharging" xml:space="preserve">
+    <value>Разрядка</value>
+  </data>
+  <data name="Vitals_Idle" xml:space="preserve">
+    <value>Простой</value>
+  </data>
+  <data name="Perf_LiveFans" xml:space="preserve">
+    <value>Вентиляторы:</value>
+  </data>
+  <data name="Perf_LiveFansUnknown" xml:space="preserve">
+    <value>Вентиляторы: -- RPM</value>
+  </data>
+  <data name="Perf_ServiceOffline" xml:space="preserve">
+    <value>Служба не в сети</value>
+  </data>
+  <data name="Gpu_Title" xml:space="preserve">
+    <value>Выберите режим GPU</value>
+  </data>
+  <data name="Gpu_Hybrid" xml:space="preserve">
+    <value>Гибридный</value>
+  </data>
+  <data name="Gpu_HybridDesc" xml:space="preserve">
+    <value>Выводит изображение через встроенный GPU для экономии заряда, оставляя NVIDIA GPU готовым к тяжёлым задачам.</value>
+  </data>
+  <data name="Gpu_Discrete" xml:space="preserve">
+    <value>Дискретный</value>
+  </data>
+  <data name="Gpu_DiscreteDesc" xml:space="preserve">
+    <value>Подключает дисплей напрямую к дискретному NVIDIA GPU для максимальной игровой производительности и поддержки G-SYNC.</value>
+  </data>
+  <data name="Gpu_Optimus" xml:space="preserve">
+    <value>Optimus</value>
+  </data>
+  <data name="Gpu_OptimusDesc" xml:space="preserve">
+    <value>Автоматически динамически переключает активный видеовыход без перезагрузки.</value>
+  </data>
+  <data name="Gpu_ResetDefault" xml:space="preserve">
+    <value>СБРОСИТЬ ПО УМОЛЧАНИЮ</value>
+  </data>
+  <data name="Gpu_RebootPrompt" xml:space="preserve">
+    <value>Для применения нового режима GPU требуется перезагрузка системы.</value>
+  </data>
+  <data name="Gpu_RebootNow" xml:space="preserve">
+    <value>Перезагрузить сейчас</value>
+  </data>
+  <data name="Graphics_Subtitle" xml:space="preserve">
+    <value>Переключение между гибридным режимом iGPU+dGPU и прямым дискретным MUX</value>
+  </data>
+  <data name="Graphics_RestartNow" xml:space="preserve">
+    <value>Перезагрузить сейчас</value>
+  </data>
+  <data name="Graphics_RestartLater" xml:space="preserve">
+    <value>Перезагрузить позже</value>
+  </data>
+  <data name="Graphics_HybridUpper" xml:space="preserve">
+    <value>ГИБРИДНЫЙ</value>
+  </data>
+  <data name="Graphics_HybridDesc" xml:space="preserve">
+    <value>Автоматически переключается между встроенной графикой Intel Iris Xe для энергоэффективной работы и дискретным GPU NVIDIA RTX 4060 для 3D-нагрузок и игр.</value>
+  </data>
+  <data name="Graphics_HybridBullet" xml:space="preserve">
+    <value>• Рекомендуется для повседневных задач и работы от батареи</value>
+  </data>
+  <data name="Graphics_DiscreteUpper" xml:space="preserve">
+    <value>ДИСКРЕТНЫЙ</value>
+  </data>
+  <data name="Graphics_DiscreteDesc" xml:space="preserve">
+    <value>Подключает встроенный дисплей напрямую к дискретному GPU NVIDIA через MUX-переключатель, устраняя накладные расходы Optimus для максимального FPS, минимальной задержки и полного доступа к G-SYNC / Панели управления NVIDIA.</value>
+  </data>
+  <data name="Graphics_DiscreteBullet" xml:space="preserve">
+    <value>• Максимальная игровая производительность; повышенное энергопотребление в простое</value>
+  </data>
+  <data name="Graphics_OptimusUpper" xml:space="preserve">
+    <value>OPTIMUS</value>
+  </data>
+  <data name="Graphics_OptimusDesc" xml:space="preserve">
+    <value>Включает динамическое переключение дисплея Advanced Optimus без перезагрузки системы при поддержке панелью дисплея.</value>
+  </data>
+  <data name="Graphics_AdaptersUpper" xml:space="preserve">
+    <value>ОБНАРУЖЕННЫЕ ВИДЕОАДАПТЕРЫ</value>
+  </data>
+  <data name="Graphics_LoadingCapabilities" xml:space="preserve">
+    <value>Загрузка возможностей оборудования...</value>
+  </data>
+  <data name="Graphics_RebootNote" xml:space="preserve">
+    <value>Примечание: изменение состояния MUX на Victus 16-r0xxx требует перезагрузки Windows для переназначения контроллера дисплея.</value>
+  </data>
+  <data name="Graphics_NoAdapters" xml:space="preserve">
+    <value>Аппаратная служба не сообщила имена GPU.</value>
+  </data>
+  <data name="Graphics_ServiceNoticeTitle" xml:space="preserve">
+    <value>Уведомление аппаратной службы</value>
+  </data>
+  <data name="Graphics_ServiceOfflineDesc" xml:space="preserve">
+    <value>Запустите VictusControlCenterService (с правами администратора) для чтения и изменения режима графики BIOS MUX.</value>
+  </data>
+  <data name="Graphics_ResetFailed" xml:space="preserve">
+    <value>Ошибка сброса</value>
+  </data>
+  <data name="Graphics_SwitchFailed" xml:space="preserve">
+    <value>Ошибка переключения графики</value>
+  </data>
+  <data name="Graphics_AppliedTitle" xml:space="preserve">
+    <value>Режим графики применён</value>
+  </data>
+  <data name="Graphics_AppliedNoReboot" xml:space="preserve">
+    <value>Режим дисплея обновлён динамически.</value>
+  </data>
+  <data name="Graphics_RestartDialogTitle" xml:space="preserve">
+    <value>Требуется перезагрузка</value>
+  </data>
+  <data name="Graphics_RestartDialogBody" xml:space="preserve">
+    <value>Режим графики MUX запланирован в BIOS. Для применения изменений необходимо перезагрузить ПК. Перезагрузить сейчас?</value>
+  </data>
+  <data name="Graphics_RestartFailed" xml:space="preserve">
+    <value>Ошибка перезагрузки</value>
+  </data>
+  <data name="Graphics_RestartPendingTitle" xml:space="preserve">
+    <value>Ожидается перезагрузка</value>
+  </data>
+  <data name="Graphics_RestartPendingMsg" xml:space="preserve">
+    <value>Для применения выбранного режима графики MUX требуется перезагрузка системы.</value>
+  </data>
+  <data name="Graphics_IrBypassLockedTitle" xml:space="preserve">
+    <value>Принудительная дискретная графика</value>
+  </data>
+  <data name="Graphics_IrBypassLockedMsg" xml:space="preserve">
+    <value>Активен обход ИК-датчика, поэтому режим графики заблокирован на «Дискретный» во избежание сбоев гибридного MUX во встроенном контроллере.</value>
+  </data>
+  <data name="Perf_IrBypassDiscreteRebootBody" xml:space="preserve">
+    <value>Обход ИК-датчика принудительно включает дискретную графику во избежание проблем гибридного MUX во встроенном контроллере. Для применения переключения графики необходимо перезагрузить ПК. Перезагрузить сейчас?</value>
+  </data>
+  <data name="Lighting_Title" xml:space="preserve">
+    <value>Подсветка клавиатуры</value>
+  </data>
+  <data name="Lighting_Subtitle" xml:space="preserve">
+    <value>Используйте Windows Dynamic Lighting с драйвером подсветки или управляйте 4-зонной клавиатурой напрямую.</value>
+  </data>
+  <data name="Lighting_WdlStatusTitle" xml:space="preserve">
+    <value>Windows Dynamic Lighting</value>
+  </data>
+  <data name="Lighting_WdlEnabled" xml:space="preserve">
+    <value>Dynamic Lighting активно</value>
+  </data>
+  <data name="Lighting_WdlDisabled" xml:space="preserve">
+    <value>Dynamic Lighting отключено</value>
+  </data>
+  <data name="Lighting_DeviceCount" xml:space="preserve">
+    <value>Обнаруженные устройства подсветки</value>
+  </data>
+  <data name="Lighting_VhfDriver" xml:space="preserve">
+    <value>Драйвер подсветки клавиатуры</value>
+  </data>
+  <data name="Lighting_KeyboardLayout" xml:space="preserve">
+    <value>Тип клавиатуры</value>
+  </data>
+  <data name="Lighting_Installed" xml:space="preserve">
+    <value>Установлен</value>
+  </data>
+  <data name="Lighting_NotInstalled" xml:space="preserve">
+    <value>Не установлен</value>
+  </data>
+  <data name="Lighting_LampsUnit" xml:space="preserve">
+    <value>зон</value>
+  </data>
+  <data name="Lighting_NoLampArrayDetail" xml:space="preserve">
+    <value>Активные устройства Windows Dynamic Lighting ещё не найдены. Нажмите «Установить / включить драйвер подсветки», если ваша 4-зонная клавиатура не отображается.</value>
+  </data>
+  <data name="Lighting_InstallDriverBtn" xml:space="preserve">
+    <value>Установить / включить драйвер подсветки</value>
+  </data>
+  <data name="Lighting_OpenWinSettingsBtn" xml:space="preserve">
+    <value>Открыть параметры Windows Dynamic Lighting</value>
+  </data>
+  <data name="Lighting_WdlApplyTitle" xml:space="preserve">
+    <value>Быстрый цвет Dynamic Lighting</value>
+  </data>
+  <data name="Lighting_ApplyLampArrayBtn" xml:space="preserve">
+    <value>Применить в Windows Lighting</value>
+  </data>
+  <data name="Lighting_FallbackTitle" xml:space="preserve">
+    <value>Прямое управление 4-зонной клавиатурой</value>
+  </data>
+  <data name="Lighting_FallbackNote" xml:space="preserve">
+    <value>Используется при отключённом Windows Dynamic Lighting. Управляет зонами клавиатуры напрямую через фоновую службу.</value>
+  </data>
+  <data name="Lighting_KeyboardEnable" xml:space="preserve">
+    <value>Подсветка клавиатуры</value>
+  </data>
+  <data name="Lighting_Brightness" xml:space="preserve">
+    <value>Яркость</value>
+  </data>
+  <data name="Lighting_Zone1" xml:space="preserve">
+    <value>Зона 1 (Левая)</value>
+  </data>
+  <data name="Lighting_Zone2" xml:space="preserve">
+    <value>Зона 2 (Центр-лево)</value>
+  </data>
+  <data name="Lighting_Zone3" xml:space="preserve">
+    <value>Зона 3 (Центр-право)</value>
+  </data>
+  <data name="Lighting_Zone4" xml:space="preserve">
+    <value>Зона 4 (WASD / Правая)</value>
+  </data>
+  <data name="Lighting_TimeoutTitle" xml:space="preserve">
+    <value>Автоотключение подсветки клавиатуры</value>
+  </data>
+  <data name="Lighting_TimeoutDesc" xml:space="preserve">
+    <value>Автоматически выключает подсветку при бездействии и включает снова при вводе.</value>
+  </data>
+  <data name="Lighting_TimeoutNever" xml:space="preserve">
+    <value>Никогда</value>
+  </data>
+  <data name="Lighting_Timeout15s" xml:space="preserve">
+    <value>15 секунд</value>
+  </data>
+  <data name="Lighting_Timeout30s" xml:space="preserve">
+    <value>30 секунд</value>
+  </data>
+  <data name="Lighting_Timeout60s" xml:space="preserve">
+    <value>60 секунд</value>
+  </data>
+  <data name="Lighting_Timeout120s" xml:space="preserve">
+    <value>2 минуты</value>
+  </data>
+  <data name="Lighting_Timeout300s" xml:space="preserve">
+    <value>5 минут</value>
+  </data>
+  <data name="Lighting_ApplyWmiBtn" xml:space="preserve">
+    <value>Применить 4-зонную подсветку</value>
+  </data>
+  <data name="Lighting_RefreshBtn" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="Lighting_Presets" xml:space="preserve">
+    <value>Быстрые пресеты</value>
+  </data>
+  <data name="Lighting_PresetRed" xml:space="preserve">
+    <value>OMEN Красный</value>
+  </data>
+  <data name="Lighting_PresetCyan" xml:space="preserve">
+    <value>Кибер-бирюзовый</value>
+  </data>
+  <data name="Lighting_PresetSunset" xml:space="preserve">
+    <value>Закат</value>
+  </data>
+  <data name="Lighting_PresetWhite" xml:space="preserve">
+    <value>Белый</value>
+  </data>
+  <data name="Lighting_DriverInstallSuccess" xml:space="preserve">
+    <value>Драйвер подсветки клавиатуры установлен и включён.</value>
+  </data>
+  <data name="Lighting_DriverInstallFail" xml:space="preserve">
+    <value>Не удалось установить драйвер подсветки клавиатуры.</value>
+  </data>
+  <data name="Lighting_LampArraySuccess" xml:space="preserve">
+    <value>Цвета применены через Windows Dynamic Lighting.</value>
+  </data>
+  <data name="Lighting_LampArrayFail" xml:space="preserve">
+    <value>Ошибка обновления Windows Dynamic Lighting.</value>
+  </data>
+  <data name="Lighting_WmiSuccess" xml:space="preserve">
+    <value>4-зонная подсветка клавиатуры применена.</value>
+  </data>
+  <data name="Lighting_WmiFail" xml:space="preserve">
+    <value>Не удалось применить 4-зонную подсветку клавиатуры.</value>
+  </data>
+  <data name="Charge_Title" xml:space="preserve">
+    <value>Управление зарядом</value>
+  </data>
+  <data name="Charge_Subtitle" xml:space="preserve">
+    <value>Настройка порогов заряда батареи HP BIOS, временного обхода, термозащиты и живой телеметрии батареи.</value>
+  </data>
+  <data name="Charge_SmartBypassTitle" xml:space="preserve">
+    <value>УМНЫЙ ЗАРЯД И ОБХОД</value>
+  </data>
+  <data name="Charge_SmartBypassDesc" xml:space="preserve">
+    <value>Временно зарядите батарею до 100% или в течение 1 часа перед поездкой без изменения сохранённых порогов.</value>
+  </data>
+  <data name="Charge_BypassFullBtn" xml:space="preserve">
+    <value>До 100%</value>
+  </data>
+  <data name="Charge_Bypass1HourBtn" xml:space="preserve">
+    <value>Заряжать 1 час</value>
+  </data>
+  <data name="Charge_BypassOffBtn" xml:space="preserve">
+    <value>Отключить обход</value>
+  </data>
+  <data name="Charge_TempLabel" xml:space="preserve">
+    <value>ТЕМПЕРАТУРА</value>
+  </data>
+  <data name="Charge_HealthLabel" xml:space="preserve">
+    <value>СОСТОЯНИЕ БАТАРЕИ</value>
+  </data>
+  <data name="Charge_CyclesLabel" xml:space="preserve">
+    <value>ЦИКЛЫ ЗАРЯДА</value>
+  </data>
+  <data name="Charge_PowerFlowLabel" xml:space="preserve">
+    <value>ПОТОК МОЩНОСТИ</value>
+  </data>
+  <data name="Charge_VoltageLabel" xml:space="preserve">
+    <value>НАПРЯЖЕНИЕ</value>
+  </data>
+  <data name="Charge_EnergyLabel" xml:space="preserve">
+    <value>ОСТАТОК ЭНЕРГИИ</value>
+  </data>
+  <data name="Charge_CapacityCompareLabel" xml:space="preserve">
+    <value>ПОЛНАЯ / ПРОЕКТНАЯ ЁМКОСТЬ</value>
+  </data>
+  <data name="Charge_FirmwareModeLabel" xml:space="preserve">
+    <value>РЕЖИМ BIOS / ОГРАНИЧИТЕЛЯ</value>
+  </data>
+  <data name="Charge_AboTitle" xml:space="preserve">
+    <value>HP Adaptive Battery Optimizer</value>
+  </data>
+  <data name="Charge_AboDesc" xml:space="preserve">
+    <value>Состояние встроенного алгоритма HP BIOS для продления срока службы и защиты ячеек батареи.</value>
+  </data>
+  <data name="Charge_LimitsTitle" xml:space="preserve">
+    <value>Пороги заряда (динамическое ограничение)</value>
+  </data>
+  <data name="Charge_LimitsDesc" xml:space="preserve">
+    <value>Задайте верхний порог остановки зарядки и нижний порог её возобновления.</value>
+  </data>
+  <data name="Charge_Preset60" xml:space="preserve">
+    <value>60% Макс. ресурс</value>
+  </data>
+  <data name="Charge_Preset80" xml:space="preserve">
+    <value>80% Баланс</value>
+  </data>
+  <data name="Charge_Preset90" xml:space="preserve">
+    <value>90% Поездка</value>
+  </data>
+  <data name="Charge_StopLabel" xml:space="preserve">
+    <value>Порог остановки (верхний)</value>
+  </data>
+  <data name="Charge_StartLabel" xml:space="preserve">
+    <value>Порог запуска (нижний)</value>
+  </data>
+  <data name="Charge_ApplyLimitsBtn" xml:space="preserve">
+    <value>Применить пороги</value>
+  </data>
+  <data name="Charge_AdvTitle" xml:space="preserve">
+    <value>Расширенные настройки HP BIOS / прошивки</value>
+  </data>
+  <data name="Charge_AdvDesc" xml:space="preserve">
+    <value>Настройте поведение зарядки на уровне прошивки во время работы, во сне/при выключении и при остановке службы.</value>
+  </data>
+  <data name="Charge_RunModeLabel" xml:space="preserve">
+    <value>Режим активного ограничения (Run Mode)</value>
+  </data>
+  <data name="Charge_RunModeDesc" xml:space="preserve">
+    <value>Inhibit (SBIS): мгновенная остановка заряда | Hold (SBTC): удержание блокировки</value>
+  </data>
+  <data name="Charge_OffModeLabel" xml:space="preserve">
+    <value>Режим сна и выключения (Off Mode)</value>
+  </data>
+  <data name="Charge_OffModeDesc" xml:space="preserve">
+    <value>Режим прошивки, применяемый перед выключением, сном или гибернацией быстрого запуска.</value>
+  </data>
+  <data name="Charge_OffMinLabel" xml:space="preserve">
+    <value>Нижний порог автозаряда при выключении (Off Min %)</value>
+  </data>
+  <data name="Charge_OffMinDesc" xml:space="preserve">
+    <value>Разрешает автозарядку при выключении, если заряд батареи равен или ниже этого уровня.</value>
+  </data>
+  <data name="Charge_StopModeLabel" xml:space="preserve">
+    <value>Режим при остановке службы</value>
+  </data>
+  <data name="Charge_PollIntervalLabel" xml:space="preserve">
+    <value>Интервал опроса (сек.)</value>
+  </data>
+  <data name="Charge_ThermalGuardLabel" xml:space="preserve">
+    <value>Термозащита (пауза зарядки выше порога)</value>
+  </data>
+  <data name="Charge_ManualFwLabel" xml:space="preserve">
+    <value>Прямая запись:</value>
+  </data>
+  <data name="Charge_SaveAdvBtn" xml:space="preserve">
+    <value>Сохранить расширенные настройки</value>
+  </data>
+  <data name="Charge_ServiceUpgradeNeeded" xml:space="preserve">
+    <value>IPC управления зарядом недоступен. Переустановите или обновите VictusControlCenterService от имени администратора.</value>
+  </data>
+  <data name="Charge_BypassStatusLabel" xml:space="preserve">
+    <value>Статус обхода</value>
+  </data>
+  <data name="Charge_BypassOff" xml:space="preserve">
+    <value>Отключён</value>
+  </data>
+  <data name="Charge_BypassUntilFull" xml:space="preserve">
+    <value>Активен (до 100%)</value>
+  </data>
+  <data name="Charge_BypassTimedFormat" xml:space="preserve">
+    <value>Активен (осталось {0} мин)</value>
+  </data>
+  <data name="Charge_BypassManual" xml:space="preserve">
+    <value>Активен (вручную)</value>
+  </data>
+  <data name="Charge_CyclesZero" xml:space="preserve">
+    <value>0 (BMS н/д)</value>
+  </data>
+  <data name="Charge_LimitsAppliedFormat" xml:space="preserve">
+    <value>Пороги заряда применены: стоп {0}% / старт {1}%</value>
+  </data>
+  <data name="Charge_AdvSaved" xml:space="preserve">
+    <value>Расширенные настройки управления зарядом сохранены и применены.</value>
+  </data>
+  <data name="Charge_BypassUpdated" xml:space="preserve">
+    <value>Состояние умного обхода обновлено.</value>
+  </data>
+  <data name="Charge_ManualModeAppliedFormat" xml:space="preserve">
+    <value>Режим прошивки установлен: {0}.</value>
+  </data>
+  <data name="Charge_CommandFailed" xml:space="preserve">
+    <value>Ошибка команды управления зарядом.</value>
+  </data>
+  <data name="Charge_StateThermal" xml:space="preserve">
+    <value>Активен термолимит</value>
+  </data>
+  <data name="Charge_StateBypass" xml:space="preserve">
+    <value>Обход активен</value>
+  </data>
+  <data name="Charge_StateCharging" xml:space="preserve">
+    <value>Зарядка</value>
+  </data>
+  <data name="Charge_StateFull" xml:space="preserve">
+    <value>Полностью заряжена</value>
+  </data>
+  <data name="Charge_StateLimiting" xml:space="preserve">
+    <value>Лимит активен (защита)</value>
+  </data>
+  <data name="Charge_StateBattery" xml:space="preserve">
+    <value>От батареи</value>
+  </data>
+  <data name="Charge_AcCharging" xml:space="preserve">
+    <value>От сети • Зарядка</value>
+  </data>
+  <data name="Charge_AcFull" xml:space="preserve">
+    <value>От сети • Полностью заряжена</value>
+  </data>
+  <data name="Charge_AcStopped" xml:space="preserve">
+    <value>От сети • Зарядка остановлена (защита активна)</value>
+  </data>
+  <data name="Charge_AcBattery" xml:space="preserve">
+    <value>Работа от батареи</value>
+  </data>
+  <data name="Charge_FlowCharging" xml:space="preserve">
+    <value>Зарядка</value>
+  </data>
+  <data name="Charge_FlowDischarging" xml:space="preserve">
+    <value>Разрядка</value>
+  </data>
+  <data name="Charge_FlowHeld" xml:space="preserve">
+    <value>Удержание от сети</value>
+  </data>
+  <data name="Charge_FlowIdle" xml:space="preserve">
+    <value>Простой</value>
+  </data>
+  <data name="Charge_LimiterCharging" xml:space="preserve">
+    <value>Зарядка</value>
+  </data>
+  <data name="Charge_LimiterLimiting" xml:space="preserve">
+    <value>Ограничение</value>
+  </data>
+  <data name="Charge_LimiterThermal" xml:space="preserve">
+    <value>Термозащита</value>
+  </data>
+  <data name="Charge_LimiterBattery" xml:space="preserve">
+    <value>От батареи</value>
+  </data>
+  <data name="Charge_LimiterBypass" xml:space="preserve">
+    <value>Обход</value>
+  </data>
+  <data name="Charge_AboEnabledActivated" xml:space="preserve">
+    <value>Включён • Активирован</value>
+  </data>
+  <data name="Charge_AboEnabledStandby" xml:space="preserve">
+    <value>Включён • Ожидание</value>
+  </data>
+  <data name="Charge_AboDisabled" xml:space="preserve">
+    <value>Отключён</value>
+  </data>
+  <data name="Charge_AboActivated" xml:space="preserve">
+    <value>Активирован</value>
+  </data>
+  <data name="Charge_SvcTitle" xml:space="preserve">
+    <value>Фоновая служба Windows и интеграция</value>
+  </data>
+  <data name="Charge_SvcDesc" xml:space="preserve">
+    <value>Управление зарядом батареи работает внутри фоновой аппаратной службы. Здесь можно управлять службой и устранять конфликты.</value>
+  </data>
+  <data name="Charge_SvcCheckBtn" xml:space="preserve">
+    <value>Проверить статус</value>
+  </data>
+  <data name="Charge_SvcMainLabel" xml:space="preserve">
+    <value>СЛУЖБА VICTUS</value>
+  </data>
+  <data name="Charge_SvcPipeLabel" xml:space="preserve">
+    <value>КАНАЛ IPC</value>
+  </data>
+  <data name="Charge_SvcLegacyLabel" xml:space="preserve">
+    <value>УСТАРЕВШАЯ СЛУЖБА ЗАРЯДА</value>
+  </data>
+  <data name="Charge_SvcStartBtn" xml:space="preserve">
+    <value>Запустить (UAC)</value>
+  </data>
+  <data name="Charge_SvcStopBtn" xml:space="preserve">
+    <value>Остановить (UAC)</value>
+  </data>
+  <data name="Charge_SvcRestartBtn" xml:space="preserve">
+    <value>Перезапустить (UAC)</value>
+  </data>
+  <data name="Charge_SvcUpdateBtn" xml:space="preserve">
+    <value>Обновить / переустановить службу (UAC)</value>
+  </data>
+  <data name="Charge_SvcDisableLegacyBtn" xml:space="preserve">
+    <value>Отключить hp-charge-limit-rs (UAC)</value>
+  </data>
+  <data name="Charge_SvcLegacyConflict" xml:space="preserve">
+    <value>Работает (конфликт!)</value>
+  </data>
+  <data name="Charge_SvcNoConflict" xml:space="preserve">
+    <value>Нет конфликтов</value>
+  </data>
+  <data name="Charge_SvcNotInstalled" xml:space="preserve">
+    <value>Не установлена</value>
+  </data>
+  <data name="Charge_SvcStateRunning" xml:space="preserve">
+    <value>Работает</value>
+  </data>
+  <data name="Charge_SvcStateStopped" xml:space="preserve">
+    <value>Остановлена</value>
+  </data>
+  <data name="Charge_SvcStateStarting" xml:space="preserve">
+    <value>Запускается</value>
+  </data>
+  <data name="Charge_SvcStateStopping" xml:space="preserve">
+    <value>Останавливается</value>
+  </data>
+  <data name="Charge_SvcActionOkFormat" xml:space="preserve">
+    <value>Действие службы выполнено: {0}</value>
+  </data>
+  <data name="Charge_SvcActionFailFormat" xml:space="preserve">
+    <value>Ошибка действия службы ({0}): {1}</value>
+  </data>
+  <data name="Charge_TermTitle" xml:space="preserve">
+    <value>Терминал отладки и диагностики WMI</value>
+  </data>
+  <data name="Charge_TermDesc" xml:space="preserve">
+    <value>Проверка живых данных BIOS GBCC (0x2B), GBTI (0x07), HP_BIOSSetting (ABO), состояния службы и тестовых команд.</value>
+  </data>
+  <data name="Charge_TermCopyBtn" xml:space="preserve">
+    <value>Копировать лог</value>
+  </data>
+  <data name="Charge_TermClearBtn" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="Charge_TermCheckBtn" xml:space="preserve">
+    <value>Полная проверка</value>
+  </data>
+  <data name="Charge_TermSvcBtn" xml:space="preserve">
+    <value>Проверка службы</value>
+  </data>
+  <data name="Charge_TermRunBtn" xml:space="preserve">
+    <value>Выполнить</value>
+  </data>
+  <data name="Charge_TermPlaceholder" xml:space="preserve">
+    <value>check | status | gbcc | gbti | abo | service | set auto|inhibit|hold | clear | help</value>
+  </data>
+  <data name="Charge_TermReady" xml:space="preserve">
+    <value>Терминал отладки готов. Введите &apos;help&apos; или &apos;check&apos; и нажмите Enter.</value>
+  </data>
+  <data name="Charge_TermCopied" xml:space="preserve">
+    <value>Вывод терминала скопирован в буфер обмена.</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Settings_Appearance" xml:space="preserve">
+    <value>Оформление и язык</value>
+  </data>
+  <data name="Settings_ThemeMode" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>Тёмная</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="Settings_ThemeSystem" xml:space="preserve">
+    <value>Системная</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Язык</value>
+  </data>
+  <data name="Settings_LangEn" xml:space="preserve">
+    <value>English (en-US)</value>
+  </data>
+  <data name="Settings_LangTr" xml:space="preserve">
+    <value>Türkçe (tr-TR)</value>
+  </data>
+  <data name="Settings_LangHi" xml:space="preserve">
+    <value>हिन्दी (hi-IN)</value>
+  </data>
+  <data name="Settings_LangFr" xml:space="preserve">
+    <value>Français (fr-FR)</value>
+  </data>
+  <data name="Settings_LangDe" xml:space="preserve">
+    <value>Deutsch (de-DE)</value>
+  </data>
+  <data name="Settings_LangEs" xml:space="preserve">
+    <value>Español (es-ES)</value>
+  </data>
+  <data name="Settings_LangRu" xml:space="preserve">
+    <value>Русский (ru-RU)</value>
+  </data>
+  <data name="Settings_TempUnit" xml:space="preserve">
+    <value>Единицы температуры (°F)</value>
+  </data>
+  <data name="Settings_TraySection" xml:space="preserve">
+    <value>Системный трей и поведение окна</value>
+  </data>
+  <data name="Settings_ShowTrayIcon" xml:space="preserve">
+    <value>Показывать значок в системном трее</value>
+  </data>
+  <data name="Settings_ShowTrayIconDesc" xml:space="preserve">
+    <value>Оставлять значок VICTUS Control Center в области уведомлений Windows для быстрого доступа.</value>
+  </data>
+  <data name="Settings_MinimizeToTray" xml:space="preserve">
+    <value>Сворачивать в трей при закрытии</value>
+  </data>
+  <data name="Settings_MinimizeToTrayDesc" xml:space="preserve">
+    <value>При закрытии окна скрывать VICTUS Control Center в системный трей вместо выхода.</value>
+  </data>
+  <data name="Settings_StartOnStartup" xml:space="preserve">
+    <value>Запускать вместе с Windows (в трее)</value>
+  </data>
+  <data name="Settings_StartOnStartupDesc" xml:space="preserve">
+    <value>Автоматически запускать VICTUS Control Center свёрнутым в системный трей при входе в Windows.</value>
+  </data>
+  <data name="Settings_AlertsSection" xml:space="preserve">
+    <value>Уведомления о температуре и батарее</value>
+  </data>
+  <data name="Settings_AlertsDesc" xml:space="preserve">
+    <value>Показывать уведомления Windows при превышении порогов температуры CPU, GPU или батареи, либо при низком заряде.</value>
+  </data>
+  <data name="Settings_HighCpuAlert" xml:space="preserve">
+    <value>Высокая температура CPU</value>
+  </data>
+  <data name="Settings_HighGpuAlert" xml:space="preserve">
+    <value>Высокая температура GPU</value>
+  </data>
+  <data name="Settings_HighBatteryTempAlert" xml:space="preserve">
+    <value>Высокая температура батареи</value>
+  </data>
+  <data name="Settings_LowBatteryAlert" xml:space="preserve">
+    <value>Низкий заряд батареи</value>
+  </data>
+  <data name="Settings_ThresholdC" xml:space="preserve">
+    <value>Порог (°C)</value>
+  </data>
+  <data name="Settings_ThresholdPercent" xml:space="preserve">
+    <value>Порог (%)</value>
+  </data>
+  <data name="Alert_HighCpuTitle" xml:space="preserve">
+    <value>Высокая температура CPU</value>
+  </data>
+  <data name="Alert_HighCpuBody" xml:space="preserve">
+    <value>Температура CPU достигла {0}.</value>
+  </data>
+  <data name="Alert_HighGpuTitle" xml:space="preserve">
+    <value>Высокая температура GPU</value>
+  </data>
+  <data name="Alert_HighGpuBody" xml:space="preserve">
+    <value>Температура GPU достигла {0}.</value>
+  </data>
+  <data name="Alert_HighBatteryTempTitle" xml:space="preserve">
+    <value>Высокая температура батареи</value>
+  </data>
+  <data name="Alert_HighBatteryTempBody" xml:space="preserve">
+    <value>Температура батареи достигла {0}.</value>
+  </data>
+  <data name="Alert_LowBatteryTitle" xml:space="preserve">
+    <value>Низкий заряд батареи</value>
+  </data>
+  <data name="Alert_LowBatteryBody" xml:space="preserve">
+    <value>Заряд батареи составляет {0}%.</value>
+  </data>
+  <data name="Settings_StartupDisabledByUser" xml:space="preserve">
+    <value>Автозагрузка отключена в параметрах Windows. Включите VICTUS Control Center в разделе «Параметры Windows &gt; Приложения &gt; Автозагрузка».</value>
+  </data>
+  <data name="Settings_StartupDisabledByPolicy" xml:space="preserve">
+    <value>Автозагрузка заблокирована политикой системного администратора.</value>
+  </data>
+  <data name="Settings_ServiceSection" xml:space="preserve">
+    <value>Фоновая служба администратора</value>
+  </data>
+  <data name="Settings_ServiceDesc" xml:space="preserve">
+    <value>Управление оборудованием, кривыми вентиляторов, переключением графики и установкой драйверов безопасно выполняется в фоновой службе Windows.</value>
+  </data>
+  <data name="Settings_InstallHint" xml:space="preserve">
+    <value>Выполните от имени администратора в PowerShell: .\Scripts\Install-All.ps1 -InstallLightingDriver</value>
+  </data>
+  <data name="Settings_CheckServiceBtn" xml:space="preserve">
+    <value>Проверить подключение</value>
+  </data>
+  <data name="Settings_PipeFormat" xml:space="preserve">
+    <value>Канал: {0} | SystemId: {1} | Модель: {2} | Вентиляторы: {3} | ThermalVer: {4} | Ошибка WMI: {5}</value>
+  </data>
+  <data name="Settings_PipeNotResponding" xml:space="preserve">
+    <value>Канал: {0} (не отвечает)</value>
+  </data>
+  <data name="Settings_HardlinkSection" xml:space="preserve">
+    <value>Дополнительная жёсткая ссылка OMEN Light Studio</value>
+  </data>
+  <data name="Settings_HardlinkDesc" xml:space="preserve">
+    <value>Создайте жёсткую ссылку NTFS на LightStudio-ui.exe, если предпочитаете запускать OMEN Light Studio напрямую.</value>
+  </data>
+  <data name="Settings_TargetPath" xml:space="preserve">
+    <value>Путь к целевому LightStudio-ui.exe</value>
+  </data>
+  <data name="Settings_HardlinkPath" xml:space="preserve">
+    <value>Путь вывода жёсткой ссылки</value>
+  </data>
+  <data name="Settings_CreateHardlinkBtn" xml:space="preserve">
+    <value>Создать жёсткую ссылку</value>
+  </data>
+  <data name="Settings_LaunchHardlinkBtn" xml:space="preserve">
+    <value>Запустить Light Studio</value>
+  </data>
+  <data name="Settings_HardlinkReady" xml:space="preserve">
+    <value>Жёсткая ссылка существует и готова.</value>
+  </data>
+  <data name="Settings_HardlinkMissing" xml:space="preserve">
+    <value>Жёсткая ссылка ещё не создана.</value>
+  </data>
+  <data name="Settings_HardlinkCreated" xml:space="preserve">
+    <value>Жёсткая ссылка NTFS успешно создана.</value>
+  </data>
+  <data name="Settings_HardlinkFailed" xml:space="preserve">
+    <value>Не удалось создать жёсткую ссылку.</value>
+  </data>
+  <data name="Settings_HardlinkLaunchFailed" xml:space="preserve">
+    <value>Не удалось запустить Light Studio.</value>
+  </data>
+  <data name="Settings_DebugTermTitle" xml:space="preserve">
+    <value>Терминал отладки</value>
+  </data>
+  <data name="Settings_DebugTermDesc" xml:space="preserve">
+    <value>Выполнение живых проверок службы LocalSystem (BIOS WMI, термодатчики, RPM вентиляторов) или локальной диагностики PowerShell.</value>
+  </data>
+  <data name="Settings_DebugTermPlaceholder" xml:space="preserve">
+    <value>Введите команду (temps, fan-status, state, wmi-log, test-max 1, ps &lt;cmd&gt;)...</value>
+  </data>
+  <data name="Settings_DebugTermReady" xml:space="preserve">
+    <value>Готово. Команды службы: help, state, caps, temps, sensors, fan-status, wmi-log, test-max, test-sw, wmi. Любая другая команда выполняется через PowerShell.</value>
+  </data>
+  <data name="Settings_DebugTermRunBtn" xml:space="preserve">
+    <value>Выполнить</value>
+  </data>
+  <data name="Settings_DebugTermClearBtn" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="Settings_DebugTermCopyBtn" xml:space="preserve">
+    <value>Копировать</value>
+  </data>
+  <data name="Settings_DebugTermCopied" xml:space="preserve">
+    <value>Вывод терминала скопирован в буфер обмена.</value>
+  </data>
+  <data name="Settings_BackupSection" xml:space="preserve">
+    <value>Резервное копирование и восстановление</value>
+  </data>
+  <data name="Settings_BackupDesc" xml:space="preserve">
+    <value>Экспортируйте или импортируйте настройки приложения, кривые вентиляторов, питание CPU, подсветку клавиатуры и пороги заряда в файл JSON.</value>
+  </data>
+  <data name="Settings_ExportConfigBtn" xml:space="preserve">
+    <value>Экспорт конфигурации</value>
+  </data>
+  <data name="Settings_ImportConfigBtn" xml:space="preserve">
+    <value>Импорт конфигурации</value>
+  </data>
+  <data name="Settings_ExportSuccess" xml:space="preserve">
+    <value>Конфигурация экспортирована в {0}.</value>
+  </data>
+  <data name="Settings_ImportSuccess" xml:space="preserve">
+    <value>Конфигурация импортирована и применена.</value>
+  </data>
+  <data name="Settings_ImportFailed" xml:space="preserve">
+    <value>Не удалось импортировать конфигурацию.</value>
+  </data>
+  <data name="Vitals_GpuClickHint" xml:space="preserve">
+    <value>Нажмите для подробностей об iGPU и dGPU ▾</value>
+  </data>
+  <data name="Vitals_CoresHint" xml:space="preserve">
+    <value>Ядра ▾</value>
+  </data>
+  <data name="Vitals_GpuDetailsTitle" xml:space="preserve">
+    <value>ТЕЛЕМЕТРИЯ GPU И iGPU</value>
+  </data>
+  <data name="Vitals_DgpuSectionLabel" xml:space="preserve">
+    <value>ДИСКРЕТНЫЙ GPU (NVIDIA / dGPU)</value>
+  </data>
+  <data name="Vitals_IgpuSectionLabel" xml:space="preserve">
+    <value>ВСТРОЕННЫЙ GPU (iGPU)</value>
+  </data>
+  <data name="Vitals_DiscreteGpuFallback" xml:space="preserve">
+    <value>Дискретный GPU</value>
+  </data>
+  <data name="Vitals_TempPrefixFormat" xml:space="preserve">
+    <value>Темп.: {0}</value>
+  </data>
+  <data name="Vitals_TempUnknown" xml:space="preserve">
+    <value>Темп.: --</value>
+  </data>
+  <data name="Vitals_LoadFormat" xml:space="preserve">
+    <value>Загрузка: {0}%</value>
+  </data>
+  <data name="Vitals_LoadIdle" xml:space="preserve">
+    <value>Загрузка: простой</value>
+  </data>
+  <data name="Vitals_DgpuExtraFormat" xml:space="preserve">
+    <value>Мощность: {0} · VRAM: {1} · Ядро: {2} · Память: {3}</value>
+  </data>
+  <data name="Vitals_LiveChartsTitle" xml:space="preserve">
+    <value>ЖИВАЯ ТЕЛЕМЕТРИЯ (60с)</value>
+  </data>
+  <data name="Vitals_HideCharts" xml:space="preserve">
+    <value>Скрыть ▴</value>
+  </data>
+  <data name="Vitals_ShowCharts" xml:space="preserve">
+    <value>Показать ▾</value>
+  </data>
+  <data name="Vitals_ChartCpuLabel" xml:space="preserve">
+    <value>ТЕМП. И ЗАГРУЗКА CPU</value>
+  </data>
+  <data name="Vitals_ChartGpuLabel" xml:space="preserve">
+    <value>ТЕМП. И МОЩНОСТЬ GPU</value>
+  </data>
+  <data name="Vitals_ChartFanLabel" xml:space="preserve">
+    <value>СКОРОСТЬ ВЕНТИЛЯТОРОВ (RPM)</value>
+  </data>
+  <data name="Vitals_CpuCoresTitle" xml:space="preserve">
+    <value>ТЕМПЕРАТУРА ЯДЕР CPU</value>
+  </data>
+  <data name="Vitals_SourceFormat" xml:space="preserve">
+    <value>Источник: {0}</value>
+  </data>
+  <data name="Vitals_SourceUnknown" xml:space="preserve">
+    <value>Источник: --</value>
+  </data>
+  <data name="Vitals_CpuCoresEmpty" xml:space="preserve">
+    <value>Показания DTS по ядрам требуют драйвер PawnIO (или HWiNFO64 Shared Memory).</value>
+  </data>
+  <data name="Vitals_CorePrefix" xml:space="preserve">
+    <value>Ядро #</value>
+  </data>
+  <data name="Charge_AboEnableBtn" xml:space="preserve">
+    <value>Включить</value>
+  </data>
+  <data name="Charge_AboDisableBtn" xml:space="preserve">
+    <value>Отключить</value>
+  </data>
+  <data name="Charge_AboEnabledMsg" xml:space="preserve">
+    <value>HP Adaptive Battery Optimizer включён в BIOS.</value>
+  </data>
+  <data name="Charge_AboDisabledMsg" xml:space="preserve">
+    <value>HP Adaptive Battery Optimizer отключён в BIOS.</value>
+  </data>
+  <data name="Charge_CalTitle" xml:space="preserve">
+    <value>КАЛИБРОВКА БАТАРЕИ</value>
+  </data>
+  <data name="Charge_CalDesc" xml:space="preserve">
+    <value>Откалибруйте контроллер заряда батареи: зарядка до 100%, разряд от батареи до целевого % и повторная зарядка до 100%. Обычные лимиты заряда временно обходятся и восстанавливаются автоматически.</value>
+  </data>
+  <data name="Charge_CalTargetLabel" xml:space="preserve">
+    <value>Целевой порог разряда (%)</value>
+  </data>
+  <data name="Charge_CalStartBtn" xml:space="preserve">
+    <value>Начать калибровку</value>
+  </data>
+  <data name="Charge_CalCancelBtn" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Charge_CalPhase_Idle" xml:space="preserve">
+    <value>Ожидание</value>
+  </data>
+  <data name="Charge_CalPhase_Charging" xml:space="preserve">
+    <value>Зарядка до 100%</value>
+  </data>
+  <data name="Charge_CalPhase_Unplug" xml:space="preserve">
+    <value>Отключите питание</value>
+  </data>
+  <data name="Charge_CalPhase_Discharging" xml:space="preserve">
+    <value>Разрядка</value>
+  </data>
+  <data name="Charge_CalPhase_PlugIn" xml:space="preserve">
+    <value>Подключите питание</value>
+  </data>
+  <data name="Charge_CalPhase_Recharging" xml:space="preserve">
+    <value>Повторная зарядка до 100%</value>
+  </data>
+  <data name="Charge_CalPhase_Completed" xml:space="preserve">
+    <value>Завершено</value>
+  </data>
+  <data name="Charge_CalPhase_Cancelled" xml:space="preserve">
+    <value>Отменено</value>
+  </data>
+  <data name="Charge_CalMsg_Idle" xml:space="preserve">
+    <value>Готово к калибровке. Для начала оставьте адаптер питания подключённым.</value>
+  </data>
+  <data name="Charge_CalMsg_ChargingAc" xml:space="preserve">
+    <value>Зарядка до 100% ({0}%). Лимит заряда временно отключён.</value>
+  </data>
+  <data name="Charge_CalMsg_ChargingNoAc" xml:space="preserve">
+    <value>Подключите адаптер питания для зарядки до 100% ({0}%).</value>
+  </data>
+  <data name="Charge_CalMsg_Unplug" xml:space="preserve">
+    <value>Батарея достигла {0}%. Отключите адаптер питания для разряда до {1}%.</value>
+  </data>
+  <data name="Charge_CalMsg_Discharging" xml:space="preserve">
+    <value>Разрядка до {0}% (сейчас {1}%).</value>
+  </data>
+  <data name="Charge_CalMsg_DischargingAc" xml:space="preserve">
+    <value>Обнаружен адаптер питания при {0}%. Отключите его, чтобы продолжить разряд до {1}%.</value>
+  </data>
+  <data name="Charge_CalMsg_PlugIn" xml:space="preserve">
+    <value>Достигнут целевой уровень {0}% ({1}%). Подключите адаптер питания для зарядки до 100%.</value>
+  </data>
+  <data name="Charge_CalMsg_RechargingAc" xml:space="preserve">
+    <value>Повторная зарядка до 100% ({0}%). Лимит заряда временно отключён.</value>
+  </data>
+  <data name="Charge_CalMsg_RechargingNoAc" xml:space="preserve">
+    <value>Питание отключено при {0}%. Подключите адаптер питания для завершения зарядки до 100%.</value>
+  </data>
+  <data name="Charge_CalMsg_Completed" xml:space="preserve">
+    <value>Калибровка завершена! Обычные лимиты заряда восстановлены.</value>
+  </data>
+  <data name="Charge_CalMsg_Cancelled" xml:space="preserve">
+    <value>Калибровка отменена. Обычные лимиты заряда восстановлены.</value>
+  </data>
+  <data name="Charge_CalResultFormat" xml:space="preserve">
+    <value>Полная ёмкость заряда: {0:N0} mWh -&gt; {1:N0} mWh ({2}{3:N0} mWh)</value>
+  </data>
+  <data name="Charge_CalHealthPartFormat" xml:space="preserve">
+    <value> | Состояние: {0:0.0}% -&gt; {1:0.0}%</value>
+  </data>
+  <data name="Charge_CalBaselineFormat" xml:space="preserve">
+    <value>Исходная полная ёмкость: {0:N0} mWh</value>
+  </data>
+  <data name="Charge_CalBaselineHealthFormat" xml:space="preserve">
+    <value> ({0:0.0}% состояния)</value>
+  </data>
+  <data name="Charge_CalStartedFormat" xml:space="preserve">
+    <value>Калибровка батареи запущена (целевой разряд: {0}%).</value>
+  </data>
+  <data name="Charge_CalCancelledMsg" xml:space="preserve">
+    <value>Калибровка батареи отменена. Обычные лимиты заряда восстановлены.</value>
+  </data>
+  <data name="Tray_PowerMode" xml:space="preserve">
+    <value>Режим питания</value>
+  </data>
+  <data name="Tray_ThermalMode" xml:space="preserve">
+    <value>Режим охлаждения</value>
+  </data>
+  <data name="Tray_ChargeBypass" xml:space="preserve">
+    <value>Обход лимита заряда</value>
+  </data>
+  <data name="Tray_FanPurgeStart" xml:space="preserve">
+    <value>Запустить продувку на макс. (60с)</value>
+  </data>
+  <data name="Tray_FanPurgeStopFormat" xml:space="preserve">
+    <value>Остановить продувку ({0}с)</value>
+  </data>
+  <data name="Charge_Bypass2HoursBtn" xml:space="preserve">
+    <value>Заряжать 2 часа</value>
+  </data>
+  <data name="Vitals_CpuPkgPowerFormat" xml:space="preserve">
+    <value>Пакет: {0:0.0} W</value>
+  </data>
+  <data name="Vitals_CpuClockFormat" xml:space="preserve">
+    <value>Частота: {0:0.00} GHz</value>
+  </data>
+  <data name="Vitals_CpuTjMaxFormat" xml:space="preserve">
+    <value>TjMax Δ: {0:0}°C</value>
+  </data>
+  <data name="Vitals_ThrottleOk" xml:space="preserve">
+    <value>Норма</value>
+  </data>
+  <data name="Vitals_ThrottleThermal" xml:space="preserve">
+    <value>ТЕРМОТРОТТЛИНГ</value>
+  </data>
+  <data name="Vitals_ThrottlePower" xml:space="preserve">
+    <value>ЛИМИТ МОЩНОСТИ</value>
+  </data>
+  <data name="Vitals_ThrottleCurrent" xml:space="preserve">
+    <value>ЛИМИТ ТОКА</value>
+  </data>
+  <data name="Vitals_SessionStatsTitle" xml:space="preserve">
+    <value>СЕССИЯ: МИН / СРЕД / МАКС</value>
+  </data>
+  <data name="Vitals_SessionStatsFormat" xml:space="preserve">
+    <value>CPU: {0} | GPU: {1} | Пакет: {2} | Вент.: {3}</value>
+  </data>
+  <data name="Vitals_ResetStatsBtn" xml:space="preserve">
+    <value>Сбросить статистику</value>
+  </data>
+  <data name="Vitals_RecordCsvBtn" xml:space="preserve">
+    <value>Запись CSV</value>
+  </data>
+  <data name="Vitals_StopCsvBtn" xml:space="preserve">
+    <value>Стоп CSV</value>
+  </data>
+  <data name="Vitals_CsvRecordingFormat" xml:space="preserve">
+    <value>Запись: {0}</value>
+  </data>
+  <data name="Vitals_CsvSavedFormat" xml:space="preserve">
+    <value>Лог телеметрии сохранён: {0}</value>
+  </data>
+  <data name="Vitals_SmartHealthFormat" xml:space="preserve">
+    <value>{0} · {1} · Ресурс: {2} · TBW: {3}</value>
+  </data>
+  <data name="Vitals_BattEtaToLimitFormat" xml:space="preserve">
+    <value>До лимита: {0}</value>
+  </data>
+  <data name="Vitals_BattEtaRemainingFormat" xml:space="preserve">
+    <value>Осталось: {0}</value>
+  </data>
+  <data name="Vitals_TopProcsTitle" xml:space="preserve">
+    <value>ТОП ПРОЦЕССОВ И АКТИВНОСТЬ dGPU</value>
+  </data>
+  <data name="Vitals_TopProcsEmpty" xml:space="preserve">
+    <value>Разверните для просмотра живой активности процессов CPU, RAM и NVIDIA dGPU.</value>
+  </data>
+  <data name="Vitals_DgpuBadgeFormat" xml:space="preserve">
+    <value>dGPU · {0:0} МБ</value>
+  </data>
+  <data name="Perf_QuickProfilesTitle" xml:space="preserve">
+    <value>БЫСТРЫЕ ПРОФИЛИ И ПРЕСЕТЫ</value>
+  </data>
+  <data name="Perf_SavePresetBtn" xml:space="preserve">
+    <value>Сохранить текущий</value>
+  </data>
+  <data name="Perf_SavePresetDialogTitle" xml:space="preserve">
+    <value>Сохранить пользовательский пресет</value>
+  </data>
+  <data name="Perf_SavePresetNamePlaceholder" xml:space="preserve">
+    <value>Введите имя пресета (например, Киберспорт FPS)</value>
+  </data>
+  <data name="Perf_PresetAppliedFormat" xml:space="preserve">
+    <value>Применён пресет: {0}</value>
+  </data>
+  <data name="Perf_PresetSavedFormat" xml:space="preserve">
+    <value>Сохранён пресет: {0}</value>
+  </data>
+  <data name="Perf_PresetDeletedFormat" xml:space="preserve">
+    <value>Удалён пресет: {0}</value>
+  </data>
+  <data name="Perf_AdvancedThermalExpander" xml:space="preserve">
+    <value>Расширенный гистерезис вентиляторов и Zero-RPM</value>
+  </data>
+  <data name="Perf_ZeroRpmLabel" xml:space="preserve">
+    <value>Температура остановки Zero-RPM</value>
+  </data>
+  <data name="Perf_ZeroRpmOff" xml:space="preserve">
+    <value>Выкл. (всегда вращаются)</value>
+  </data>
+  <data name="Perf_HysteresisLabel" xml:space="preserve">
+    <value>Тепловой гистерезис (°C)</value>
+  </data>
+  <data name="Perf_RampUpLabel" xml:space="preserve">
+    <value>Коэффициент разгона EWMA</value>
+  </data>
+  <data name="Perf_RampDownLabel" xml:space="preserve">
+    <value>Коэффициент замедления EWMA</value>
+  </data>
+  <data name="Perf_ApplyAdvancedThermalBtn" xml:space="preserve">
+    <value>Применить настройку кривой</value>
+  </data>
+  <data name="Perf_LiveCpuTelemetryFormat" xml:space="preserve">
+    <value>Пакет: {0} W · Пик. частота: {1} GHz · Активный PL1: {2} · Статус: {3}</value>
+  </data>
+  <data name="Perf_GpuTuningTitle" xml:space="preserve">
+    <value>НАСТРОЙКА ЧАСТОТ И ПИТАНИЯ NVIDIA dGPU (NVML)</value>
+  </data>
+  <data name="Perf_GpuWakeBtn" xml:space="preserve">
+    <value>Разбудить и обновить dGPU</value>
+  </data>
+  <data name="Perf_GpuSleepingMsg" xml:space="preserve">
+    <value>NVIDIA dGPU спит в режиме D3cold для экономии энергии. Нажмите «Разбудить и обновить dGPU», чтобы считать смещения.</value>
+  </data>
+  <data name="Perf_GpuCoreOffsetLabel" xml:space="preserve">
+    <value>Смещение частоты ядра (MHz)</value>
+  </data>
+  <data name="Perf_GpuMemOffsetLabel" xml:space="preserve">
+    <value>Смещение частоты памяти (MHz)</value>
+  </data>
+  <data name="Perf_GpuPowerLimitLabel" xml:space="preserve">
+    <value>Лимит мощности GPU (W)</value>
+  </data>
+  <data name="Perf_GpuApplyBtn" xml:space="preserve">
+    <value>Применить настройки GPU</value>
+  </data>
+  <data name="Perf_GpuResetBtn" xml:space="preserve">
+    <value>Сбросить смещения GPU</value>
+  </data>
+  <data name="Perf_GpuAppliedMsg" xml:space="preserve">
+    <value>Настройки частот и питания GPU обновлены.</value>
+  </data>
+  <data name="Perf_GpuPStateFormat" xml:space="preserve">
+    <value>{0} · {1} · Троттлинг: {2}</value>
+  </data>
+  <data name="Perf_BiosSwitchesTitle" xml:space="preserve">
+    <value>АППАРАТНЫЕ ПЕРЕКЛЮЧАТЕЛИ HP BIOS</value>
+  </data>
+  <data name="Perf_BiosSwitchesEmpty" xml:space="preserve">
+    <value>На этой прошивке нет доступных для записи переключателей InstrumentedBIOS.</value>
+  </data>
+  <data name="Perf_BiosReadOnlyTag" xml:space="preserve">
+    <value>Только чтение в BIOS</value>
+  </data>
+  <data name="Perf_BiosToggleUpdated" xml:space="preserve">
+    <value>Аппаратный переключатель BIOS обновлён.</value>
+  </data>
+  <data name="Charge_EtaToLimitFormat" xml:space="preserve">
+    <value>До лимита: ~{0}</value>
+  </data>
+  <data name="Charge_EtaRemainingFormat" xml:space="preserve">
+    <value>Осталось от батареи: ~{0}</value>
+  </data>
+  <data name="Charge_HistoryTitle" xml:space="preserve">
+    <value>СОСТОЯНИЕ И ИЗНОС БАТАРЕИ</value>
+  </data>
+  <data name="Charge_HistoryDesc" xml:space="preserve">
+    <value>Ежедневная запись полной ёмкости заряда относительно проектной ёмкости.</value>
+  </data>
+  <data name="Charge_HistoryEmpty" xml:space="preserve">
+    <value>Для построения графика состояния батареи требуется минимум 2 ежедневных снимка.</value>
+  </data>
+  <data name="Charge_HistorySummaryFormat" xml:space="preserve">
+    <value>Записано дней: {0} · Последний: {1:0.0}% ({2} циклов)</value>
+  </data>
+  <data name="Lighting_EffectModeLabel" xml:space="preserve">
+    <value>Режим динамического эффекта</value>
+  </data>
+  <data name="Lighting_EffectSpeedLabel" xml:space="preserve">
+    <value>Скорость анимации</value>
+  </data>
+  <data name="Lighting_Effect_Static" xml:space="preserve">
+    <value>Статический цвет</value>
+  </data>
+  <data name="Lighting_Effect_Breathing" xml:space="preserve">
+    <value>Дыхание</value>
+  </data>
+  <data name="Lighting_Effect_ColorCycle" xml:space="preserve">
+    <value>Смена цветов</value>
+  </data>
+  <data name="Lighting_Effect_Temperature" xml:space="preserve">
+    <value>По температуре CPU/GPU</value>
+  </data>
+  <data name="Lighting_Effect_Battery" xml:space="preserve">
+    <value>Индикатор уровня батареи</value>
+  </data>
+  <data name="Lighting_SeparateAcBatt" xml:space="preserve">
+    <value>Раздельная яркость для сети и батареи</value>
+  </data>
+  <data name="Lighting_AcBrightness" xml:space="preserve">
+    <value>Яркость от сети</value>
+  </data>
+  <data name="Lighting_BattBrightness" xml:space="preserve">
+    <value>Яркость от батареи</value>
+  </data>
+  <data name="Lighting_AutoOffLowBatt" xml:space="preserve">
+    <value>Автоотключение подсветки при низком заряде</value>
+  </data>
+  <data name="Lighting_LowBattThreshold" xml:space="preserve">
+    <value>Порог отключения при низком заряде</value>
+  </data>
+  <data name="Common_Failed" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="Common_EtaHoursMinsFormat" xml:space="preserve">
+    <value>{0}ч {1:D2}м</value>
+  </data>
+  <data name="Common_EtaMinsFormat" xml:space="preserve">
+    <value>{0}м</value>
+  </data>
+  <data name="Common_SecondsShortFormat" xml:space="preserve">
+    <value>{0}с</value>
+  </data>
+  <data name="Vitals_CpuPowerClockFallback" xml:space="preserve">
+    <value>Пакет: -- W · Частота: -- GHz</value>
+  </data>
+  <data name="Vitals_ThrottleTcc" xml:space="preserve">
+    <value>ПОРОГ TCC</value>
+  </data>
+  <data name="Perf_PresetName_SilentStudy" xml:space="preserve">
+    <value>Тихая учёба</value>
+  </data>
+  <data name="Perf_PresetName_BalancedDaily" xml:space="preserve">
+    <value>Сбалансированный</value>
+  </data>
+  <data name="Perf_PresetName_MaxGaming" xml:space="preserve">
+    <value>Максимум в играх</value>
+  </data>
+  <data name="Perf_PresetName_CoolQuietGaming" xml:space="preserve">
+    <value>Прохладный и тихий гейминг</value>
+  </data>
+  <data name="Perf_GpuD3ColdBadge" xml:space="preserve">
+    <value>D3cold</value>
+  </data>
+  <data name="Perf_GpuThrottle_None" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="Perf_GpuThrottle_Idle" xml:space="preserve">
+    <value>Простой GPU</value>
+  </data>
+  <data name="Perf_GpuThrottle_PowerLimit" xml:space="preserve">
+    <value>Лимит мощности</value>
+  </data>
+  <data name="Perf_GpuThrottle_Thermal" xml:space="preserve">
+    <value>Перегрев</value>
+  </data>
+  <data name="Perf_GpuThrottle_HwSlowdown" xml:space="preserve">
+    <value>Аппаратное замедление</value>
+  </data>
+  <data name="Perf_GpuThrottle_PowerBrake" xml:space="preserve">
+    <value>Ограничение питания</value>
+  </data>
+  <data name="Perf_GpuThrottle_AppClock" xml:space="preserve">
+    <value>Частота приложения</value>
+  </data>
+  <data name="Perf_GpuThrottle_Suspended" xml:space="preserve">
+    <value>Простой / приостановлен</value>
+  </data>
+  <data name="Perf_BiosKey_ActionKeys" xml:space="preserve">
+    <value>Режим функциональных клавиш (Fn Lock)</value>
+  </data>
+  <data name="Perf_BiosKey_FanAlwaysOn" xml:space="preserve">
+    <value>Вентилятор всегда включён (от сети)</value>
+  </data>
+  <data name="Perf_BiosKey_UsbCharging" xml:space="preserve">
+    <value>Зарядка по USB при выключенном ПК</value>
+  </data>
+  <data name="Perf_BiosVal_Enabled" xml:space="preserve">
+    <value>Включено</value>
+  </data>
+  <data name="Perf_BiosVal_Disabled" xml:space="preserve">
+    <value>Отключено</value>
+  </data>
+  <data name="Charge_FwMode_InhibitRun" xml:space="preserve">
+    <value>Inhibit (0x0500 - SBIS)</value>
+  </data>
+  <data name="Charge_FwMode_HoldRun" xml:space="preserve">
+    <value>Hold (0x0300 - SBTC)</value>
+  </data>
+  <data name="Charge_FwMode_Hold" xml:space="preserve">
+    <value>Hold (SBTC)</value>
+  </data>
+  <data name="Charge_FwMode_Auto" xml:space="preserve">
+    <value>Авто (обычная зарядка)</value>
+  </data>
+  <data name="Charge_FwMode_Inhibit" xml:space="preserve">
+    <value>Inhibit (SBIS)</value>
+  </data>
+  <data name="Charge_FwMode_Keep" xml:space="preserve">
+    <value>Сохранить (без изменений)</value>
+  </data>
+  <data name="Charge_FwBtn_Auto" xml:space="preserve">
+    <value>Авто (0x0000)</value>
+  </data>
+  <data name="Charge_FwBtn_Inhibit" xml:space="preserve">
+    <value>Inhibit (0x0500)</value>
+  </data>
+  <data name="Charge_FwBtn_Hold" xml:space="preserve">
+    <value>Hold (0x0300)</value>
+  </data>
+  <data name="Charge_FwReported_Auto" xml:space="preserve">
+    <value>Авто</value>
+  </data>
+  <data name="Charge_FwReported_Inhibit" xml:space="preserve">
+    <value>Inhibit</value>
+  </data>
+  <data name="Charge_FwReported_Hold" xml:space="preserve">
+    <value>Hold</value>
+  </data>
+  <data name="Lighting_KbType_Normal" xml:space="preserve">
+    <value>Одноцветная подсветка</value>
+  </data>
+  <data name="Lighting_KbType_FourZoneWithNumpad" xml:space="preserve">
+    <value>4-зонная RGB (с цифровым блоком)</value>
+  </data>
+  <data name="Lighting_KbType_FourZoneWithoutNumpad" xml:space="preserve">
+    <value>4-зонная RGB (без цифрового блока)</value>
+  </data>
+  <data name="Lighting_KbType_Rgb" xml:space="preserve">
+    <value>Поклавишная RGB</value>
+  </data>
+  <data name="Lighting_KbType_OneZoneWithNumpad" xml:space="preserve">
+    <value>1-зонная RGB (с цифровым блоком)</value>
+  </data>
+  <data name="Lighting_KbType_OneZoneWithoutNumpad" xml:space="preserve">
+    <value>1-зонная RGB (без цифрового блока)</value>
+  </data>
+  <data name="Error_ServiceUnreachable" xml:space="preserve">
+    <value>Фоновая служба управления не запущена или недоступна.</value>
+  </data>
+</root>

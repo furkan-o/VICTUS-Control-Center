@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -710,7 +710,7 @@
     <value>zones</value>
   </data>
   <data name="Lighting_NoLampArrayDetail" xml:space="preserve">
-    <value>No Windows Dynamic Lighting device active yet. Click 'Install / Enable Lighting Driver' if your 4-zone keyboard is not listed.</value>
+    <value>No Windows Dynamic Lighting device active yet. Click &apos;Install / Enable Lighting Driver&apos; if your 4-zone keyboard is not listed.</value>
   </data>
   <data name="Lighting_InstallDriverBtn" xml:space="preserve">
     <value>Install / Enable Lighting Driver</value>
@@ -1115,7 +1115,7 @@
     <value>check | status | gbcc | gbti | abo | service | set auto|inhibit|hold | clear | help</value>
   </data>
   <data name="Charge_TermReady" xml:space="preserve">
-    <value>Debug terminal ready. Type 'help' or 'check' and press Enter.</value>
+    <value>Debug terminal ready. Type &apos;help&apos; or &apos;check&apos; and press Enter.</value>
   </data>
   <data name="Charge_TermCopied" xml:space="preserve">
     <value>Terminal output copied to clipboard.</value>
@@ -1146,6 +1146,21 @@
   </data>
   <data name="Settings_LangTr" xml:space="preserve">
     <value>Türkçe (tr-TR)</value>
+  </data>
+  <data name="Settings_LangHi" xml:space="preserve">
+    <value>हिन्दी (hi-IN)</value>
+  </data>
+  <data name="Settings_LangFr" xml:space="preserve">
+    <value>Français (fr-FR)</value>
+  </data>
+  <data name="Settings_LangDe" xml:space="preserve">
+    <value>Deutsch (de-DE)</value>
+  </data>
+  <data name="Settings_LangEs" xml:space="preserve">
+    <value>Español (es-ES)</value>
+  </data>
+  <data name="Settings_LangRu" xml:space="preserve">
+    <value>Русский (ru-RU)</value>
   </data>
   <data name="Settings_TempUnit" xml:space="preserve">
     <value>Temperature Unit (°F)</value>
@@ -1619,7 +1634,7 @@
     <value>Wake &amp; Refresh dGPU</value>
   </data>
   <data name="Perf_GpuSleepingMsg" xml:space="preserve">
-    <value>NVIDIA dGPU is sleeping in D3cold to save power. Click 'Wake &amp; Refresh dGPU' to query offsets.</value>
+    <value>NVIDIA dGPU is sleeping in D3cold to save power. Click &apos;Wake &amp; Refresh dGPU&apos; to query offsets.</value>
   </data>
   <data name="Perf_GpuCoreOffsetLabel" xml:space="preserve">
     <value>Core Clock Offset (MHz)</value>

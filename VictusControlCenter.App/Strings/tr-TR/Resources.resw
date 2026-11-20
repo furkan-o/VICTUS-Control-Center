@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -110,7 +110,7 @@
     <value>Ayarlar</value>
   </data>
   <data name="Tray_Open" xml:space="preserve">
-    <value>VICTUS Control Center'ı Aç</value>
+    <value>VICTUS Control Center&apos;ı Aç</value>
   </data>
   <data name="Tray_Exit" xml:space="preserve">
     <value>Çıkış</value>
@@ -371,13 +371,13 @@
     <value>Pil ömrüne, sessiz çalışmaya ve düşük güç tüketimine öncelik verir.</value>
   </data>
   <data name="Perf_BalancedDesc" xml:space="preserve">
-    <value>Sıcaklık dengesini (55W'a kadar / 90°C) sessiz çalışmayla dengeler.</value>
+    <value>Sıcaklık dengesini (55W&apos;a kadar / 90°C) sessiz çalışmayla dengeler.</value>
   </data>
   <data name="Perf_PerfDesc" xml:space="preserve">
-    <value>Oyunlar için maksimum CPU/GPU performansını (90W'a kadar / 95°C) açar.</value>
+    <value>Oyunlar için maksimum CPU/GPU performansını (90W&apos;a kadar / 95°C) açar.</value>
   </data>
   <data name="Perf_PerformanceDesc" xml:space="preserve">
-    <value>Oyunlar için maksimum CPU/GPU performansını (90W'a kadar / 95°C) açar.</value>
+    <value>Oyunlar için maksimum CPU/GPU performansını (90W&apos;a kadar / 95°C) açar.</value>
   </data>
   <data name="Perf_ThermalControl" xml:space="preserve">
     <value>Termal Kontrol</value>
@@ -566,13 +566,13 @@
     <value>Hibrit</value>
   </data>
   <data name="Gpu_HybridDesc" xml:space="preserve">
-    <value>Pil tasarrufu için görüntüyü dahili GPU üzerinden yönlendirir, ağır işlerde NVIDIA GPU'yu hazır tutar.</value>
+    <value>Pil tasarrufu için görüntüyü dahili GPU üzerinden yönlendirir, ağır işlerde NVIDIA GPU&apos;yu hazır tutar.</value>
   </data>
   <data name="Gpu_Discrete" xml:space="preserve">
     <value>Ayrık (Discrete)</value>
   </data>
   <data name="Gpu_DiscreteDesc" xml:space="preserve">
-    <value>Maksimum oyun performansı ve G-SYNC desteği için ekranı doğrudan NVIDIA GPU'ya bağlar.</value>
+    <value>Maksimum oyun performansı ve G-SYNC desteği için ekranı doğrudan NVIDIA GPU&apos;ya bağlar.</value>
   </data>
   <data name="Gpu_Optimus" xml:space="preserve">
     <value>Optimus</value>
@@ -611,7 +611,7 @@
     <value>AYRIK (DISCRETE)</value>
   </data>
   <data name="Graphics_DiscreteDesc" xml:space="preserve">
-    <value>Dahili ekranı MUX anahtarı üzerinden doğrudan NVIDIA ayrık GPU'ya yönlendirir; Optimus kopyalama yükünü ortadan kaldırarak maksimum FPS, en düşük gecikme ve tam G-SYNC / NVIDIA Denetim Masası desteği sağlar.</value>
+    <value>Dahili ekranı MUX anahtarı üzerinden doğrudan NVIDIA ayrık GPU&apos;ya yönlendirir; Optimus kopyalama yükünü ortadan kaldırarak maksimum FPS, en düşük gecikme ve tam G-SYNC / NVIDIA Denetim Masası desteği sağlar.</value>
   </data>
   <data name="Graphics_DiscreteBullet" xml:space="preserve">
     <value>• En yüksek oyun performansı; boşta daha yüksek güç tüketimi</value>
@@ -629,7 +629,7 @@
     <value>Donanım yetenekleri yükleniyor...</value>
   </data>
   <data name="Graphics_RebootNote" xml:space="preserve">
-    <value>Not: Victus 16-r0xxx modelinde MUX durumunu değiştirmek ekran denetleyicisini yeniden bağlamak için Windows'un yeniden başlatılmasını gerektirir.</value>
+    <value>Not: Victus 16-r0xxx modelinde MUX durumunu değiştirmek ekran denetleyicisini yeniden bağlamak için Windows&apos;un yeniden başlatılmasını gerektirir.</value>
   </data>
   <data name="Graphics_NoAdapters" xml:space="preserve">
     <value>Donanım servisi tarafından GPU adı bildirilmedi.</value>
@@ -656,7 +656,7 @@
     <value>Yeniden Başlatma Gerekli</value>
   </data>
   <data name="Graphics_RestartDialogBody" xml:space="preserve">
-    <value>Grafik MUX modu BIOS'ta planlandı. Değişikliğin geçerli olması için bilgisayarınızın yeniden başlatılması gerekiyor. Şimdi yeniden başlatılsın mı?</value>
+    <value>Grafik MUX modu BIOS&apos;ta planlandı. Değişikliğin geçerli olması için bilgisayarınızın yeniden başlatılması gerekiyor. Şimdi yeniden başlatılsın mı?</value>
   </data>
   <data name="Graphics_RestartFailed" xml:space="preserve">
     <value>Yeniden Başlatma Başarısız</value>
@@ -680,7 +680,7 @@
     <value>Klavye Aydınlatması</value>
   </data>
   <data name="Lighting_Subtitle" xml:space="preserve">
-    <value>Aydınlatma sürücüsü ile Windows Dinamik Aydınlatma'yı yerel olarak kullanın veya 4 bölgeli klavyenizi doğrudan kontrol edin.</value>
+    <value>Aydınlatma sürücüsü ile Windows Dinamik Aydınlatma&apos;yı yerel olarak kullanın veya 4 bölgeli klavyenizi doğrudan kontrol edin.</value>
   </data>
   <data name="Lighting_WdlStatusTitle" xml:space="preserve">
     <value>Windows Dinamik Aydınlatma</value>
@@ -710,7 +710,7 @@
     <value>bölge</value>
   </data>
   <data name="Lighting_NoLampArrayDetail" xml:space="preserve">
-    <value>Henüz etkin Windows Dinamik Aydınlatma cihazı yok. 4 bölgeli klavyeniz listelenmiyorsa 'Aydınlatma Sürücüsünü Kur / Etkinleştir' düğmesine tıklayın.</value>
+    <value>Henüz etkin Windows Dinamik Aydınlatma cihazı yok. 4 bölgeli klavyeniz listelenmiyorsa &apos;Aydınlatma Sürücüsünü Kur / Etkinleştir&apos; düğmesine tıklayın.</value>
   </data>
   <data name="Lighting_InstallDriverBtn" xml:space="preserve">
     <value>Aydınlatma Sürücüsünü Kur / Etkinleştir</value>
@@ -815,7 +815,7 @@
     <value>Şarj Kontrol</value>
   </data>
   <data name="Charge_Subtitle" xml:space="preserve">
-    <value>HP BIOS batarya şarj eşiklerini, geçici bypass'ı, termal korumayı ve canlı batarya verilerini yönetin.</value>
+    <value>HP BIOS batarya şarj eşiklerini, geçici bypass&apos;ı, termal korumayı ve canlı batarya verilerini yönetin.</value>
   </data>
   <data name="Charge_SmartBypassTitle" xml:space="preserve">
     <value>AKILLI ŞARJ VE GEÇİCİ BYPASS</value>
@@ -830,7 +830,7 @@
     <value>1 Saat Şarj Et</value>
   </data>
   <data name="Charge_BypassOffBtn" xml:space="preserve">
-    <value>Bypass'ı Kapat</value>
+    <value>Bypass&apos;ı Kapat</value>
   </data>
   <data name="Charge_TempLabel" xml:space="preserve">
     <value>SICAKLIK</value>
@@ -935,7 +935,7 @@
     <value>Devre Dışı</value>
   </data>
   <data name="Charge_BypassUntilFull" xml:space="preserve">
-    <value>Etkin (%100'e Kadar)</value>
+    <value>Etkin (%100&apos;e Kadar)</value>
   </data>
   <data name="Charge_BypassTimedFormat" xml:space="preserve">
     <value>Etkin ({0} dk kaldı)</value>
@@ -1061,7 +1061,7 @@
     <value>Servisi Kur / Güncelle (UAC)</value>
   </data>
   <data name="Charge_SvcDisableLegacyBtn" xml:space="preserve">
-    <value>hp-charge-limit-rs'i Devre Dışı Bırak (UAC)</value>
+    <value>hp-charge-limit-rs&apos;i Devre Dışı Bırak (UAC)</value>
   </data>
   <data name="Charge_SvcLegacyConflict" xml:space="preserve">
     <value>Çalışıyor (Çakışma!)</value>
@@ -1115,7 +1115,7 @@
     <value>check | status | gbcc | gbti | abo | service | set auto|inhibit|hold | clear | help</value>
   </data>
   <data name="Charge_TermReady" xml:space="preserve">
-    <value>Debug terminali hazır. 'help' veya 'check' yazıp Enter'a basın.</value>
+    <value>Debug terminali hazır. &apos;help&apos; veya &apos;check&apos; yazıp Enter&apos;a basın.</value>
   </data>
   <data name="Charge_TermCopied" xml:space="preserve">
     <value>Terminal çıktısı panoya kopyalandı.</value>
@@ -1147,6 +1147,21 @@
   <data name="Settings_LangTr" xml:space="preserve">
     <value>Türkçe (tr-TR)</value>
   </data>
+  <data name="Settings_LangHi" xml:space="preserve">
+    <value>हिन्दी (hi-IN)</value>
+  </data>
+  <data name="Settings_LangFr" xml:space="preserve">
+    <value>Français (fr-FR)</value>
+  </data>
+  <data name="Settings_LangDe" xml:space="preserve">
+    <value>Deutsch (de-DE)</value>
+  </data>
+  <data name="Settings_LangEs" xml:space="preserve">
+    <value>Español (es-ES)</value>
+  </data>
+  <data name="Settings_LangRu" xml:space="preserve">
+    <value>Русский (ru-RU)</value>
+  </data>
   <data name="Settings_TempUnit" xml:space="preserve">
     <value>Sıcaklık Birimi (°F)</value>
   </data>
@@ -1169,7 +1184,7 @@
     <value>Windows başlangıcında başlat (sistem tepsisinde)</value>
   </data>
   <data name="Settings_StartOnStartupDesc" xml:space="preserve">
-    <value>Windows oturumu açıldığında VICTUS Control Center'ı otomatik olarak sistem tepsisinde simge durumunda başlatır.</value>
+    <value>Windows oturumu açıldığında VICTUS Control Center&apos;ı otomatik olarak sistem tepsisinde simge durumunda başlatır.</value>
   </data>
   <data name="Settings_AlertsSection" xml:space="preserve">
     <value>Termal ve Batarya Uyarıları</value>
@@ -1220,7 +1235,7 @@
     <value>Batarya şarjı %{0} seviyesinde.</value>
   </data>
   <data name="Settings_StartupDisabledByUser" xml:space="preserve">
-    <value>Başlangıçta çalıştırma Windows Ayarları'nda devre dışı bırakılmış. Lütfen Windows Ayarları &gt; Uygulamalar &gt; Başlangıç altından etkinleştirin.</value>
+    <value>Başlangıçta çalıştırma Windows Ayarları&apos;nda devre dışı bırakılmış. Lütfen Windows Ayarları &gt; Uygulamalar &gt; Başlangıç altından etkinleştirin.</value>
   </data>
   <data name="Settings_StartupDisabledByPolicy" xml:space="preserve">
     <value>Başlangıçta çalıştırma sistem yöneticisi ilkesi tarafından engellenmiş.</value>
@@ -1232,7 +1247,7 @@
     <value>Donanım kontrolü, fan eğrileri, grafik geçişi ve sürücü kurulumu arka plandaki Windows servisinde güvenli şekilde çalışır.</value>
   </data>
   <data name="Settings_InstallHint" xml:space="preserve">
-    <value>PowerShell'de Yönetici olarak çalıştırın: .\Scripts\Install-All.ps1 -InstallLightingDriver</value>
+    <value>PowerShell&apos;de Yönetici olarak çalıştırın: .\Scripts\Install-All.ps1 -InstallLightingDriver</value>
   </data>
   <data name="Settings_CheckServiceBtn" xml:space="preserve">
     <value>Bağlantıyı Kontrol Et</value>
@@ -1247,7 +1262,7 @@
     <value>İsteğe Bağlı OMEN Light Studio Hardlink</value>
   </data>
   <data name="Settings_HardlinkDesc" xml:space="preserve">
-    <value>OMEN Light Studio'yu doğrudan başlatmak isterseniz LightStudio-ui.exe için NTFS hardlink oluşturun.</value>
+    <value>OMEN Light Studio&apos;yu doğrudan başlatmak isterseniz LightStudio-ui.exe için NTFS hardlink oluşturun.</value>
   </data>
   <data name="Settings_TargetPath" xml:space="preserve">
     <value>Hedef LightStudio-ui.exe Yolu</value>
@@ -1259,7 +1274,7 @@
     <value>Hardlink Oluştur</value>
   </data>
   <data name="Settings_LaunchHardlinkBtn" xml:space="preserve">
-    <value>Light Studio'yu Başlat</value>
+    <value>Light Studio&apos;yu Başlat</value>
   </data>
   <data name="Settings_HardlinkReady" xml:space="preserve">
     <value>Hardlink mevcut ve hazır.</value>
@@ -1403,7 +1418,7 @@
     <value>BATARYA KALİBRASYONU</value>
   </data>
   <data name="Charge_CalDesc" xml:space="preserve">
-    <value>Bataryayı %100'e şarj ederek, bataryada hedef yüzdeye kadar deşarj edip tekrar %100'e şarj ederek batarya göstergesini kalibre edin. Normal şarj limitleri geçici olarak devre dışı bırakılır ve işlem sonunda otomatik geri yüklenir.</value>
+    <value>Bataryayı %100&apos;e şarj ederek, bataryada hedef yüzdeye kadar deşarj edip tekrar %100&apos;e şarj ederek batarya göstergesini kalibre edin. Normal şarj limitleri geçici olarak devre dışı bırakılır ve işlem sonunda otomatik geri yüklenir.</value>
   </data>
   <data name="Charge_CalTargetLabel" xml:space="preserve">
     <value>Hedef Deşarj Eşiği (%)</value>
@@ -1418,7 +1433,7 @@
     <value>Boşta</value>
   </data>
   <data name="Charge_CalPhase_Charging" xml:space="preserve">
-    <value>%100'e Şarj Ediliyor</value>
+    <value>%100&apos;e Şarj Ediliyor</value>
   </data>
   <data name="Charge_CalPhase_Unplug" xml:space="preserve">
     <value>Adaptörü Çıkarın</value>
@@ -1430,7 +1445,7 @@
     <value>Adaptörü Takın</value>
   </data>
   <data name="Charge_CalPhase_Recharging" xml:space="preserve">
-    <value>Yeniden %100'e Şarj</value>
+    <value>Yeniden %100&apos;e Şarj</value>
   </data>
   <data name="Charge_CalPhase_Completed" xml:space="preserve">
     <value>Tamamlandı</value>
@@ -1442,10 +1457,10 @@
     <value>Kalibrasyona hazır. Başlamak için AC adaptörünü takılı tutun.</value>
   </data>
   <data name="Charge_CalMsg_ChargingAc" xml:space="preserve">
-    <value>%100'e şarj ediliyor (%{0}). Şarj limiti geçici olarak devre dışı.</value>
+    <value>%100&apos;e şarj ediliyor (%{0}). Şarj limiti geçici olarak devre dışı.</value>
   </data>
   <data name="Charge_CalMsg_ChargingNoAc" xml:space="preserve">
-    <value>%100'e şarj etmek için AC adaptörünü takın (%{0}).</value>
+    <value>%100&apos;e şarj etmek için AC adaptörünü takın (%{0}).</value>
   </data>
   <data name="Charge_CalMsg_Unplug" xml:space="preserve">
     <value>Batarya %{0} seviyesine ulaştı. %{1} seviyesine deşarj etmek için AC adaptörünü çıkarın.</value>
@@ -1457,10 +1472,10 @@
     <value>%{0} seviyesinde AC adaptörü algılandı. %{1} seviyesine deşarja devam etmek için adaptörü çıkarın.</value>
   </data>
   <data name="Charge_CalMsg_PlugIn" xml:space="preserve">
-    <value>Hedef %{0} seviyesine ulaşıldı (%{1}). %100'e yeniden şarj etmek için AC adaptörünü takın.</value>
+    <value>Hedef %{0} seviyesine ulaşıldı (%{1}). %100&apos;e yeniden şarj etmek için AC adaptörünü takın.</value>
   </data>
   <data name="Charge_CalMsg_RechargingAc" xml:space="preserve">
-    <value>Yeniden %100'e şarj ediliyor (%{0}). Şarj limiti geçici olarak devre dışı.</value>
+    <value>Yeniden %100&apos;e şarj ediliyor (%{0}). Şarj limiti geçici olarak devre dışı.</value>
   </data>
   <data name="Charge_CalMsg_RechargingNoAc" xml:space="preserve">
     <value>%{0} seviyesinde adaptör çıkarıldı. %100 şarjı tamamlamak için AC adaptörünü takın.</value>
@@ -1616,10 +1631,10 @@
     <value>NVIDIA dGPU FREKANS VE GÜÇ AYARI (NVML)</value>
   </data>
   <data name="Perf_GpuWakeBtn" xml:space="preserve">
-    <value>dGPU'yu Uyandır ve Yenile</value>
+    <value>dGPU&apos;yu Uyandır ve Yenile</value>
   </data>
   <data name="Perf_GpuSleepingMsg" xml:space="preserve">
-    <value>NVIDIA dGPU güç tasarrufu için D3cold uykusunda. Ofsetleri okumak için 'dGPU'yu Uyandır ve Yenile'ye tıklayın.</value>
+    <value>NVIDIA dGPU güç tasarrufu için D3cold uykusunda. Ofsetleri okumak için &apos;dGPU&apos;yu Uyandır ve Yenile&apos;ye tıklayın.</value>
   </data>
   <data name="Perf_GpuCoreOffsetLabel" xml:space="preserve">
     <value>Çekirdek Saat Ofseti (MHz)</value>
@@ -1649,7 +1664,7 @@
     <value>Bu BIOS sürümünde yazılabilir InstrumentedBIOS anahtarı bulunamadı.</value>
   </data>
   <data name="Perf_BiosReadOnlyTag" xml:space="preserve">
-    <value>BIOS'ta Salt Okunur</value>
+    <value>BIOS&apos;ta Salt Okunur</value>
   </data>
   <data name="Perf_BiosToggleUpdated" xml:space="preserve">
     <value>BIOS donanım anahtarı güncellendi.</value>

@@ -7,20 +7,16 @@
     Background="Transparent"
     mc:Ignorable="d">
 
-    <ScrollViewer Padding="28,20,28,28" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="18" MaxWidth="980">
-            <TextBlock x:Name="TitleText" FontSize="26" FontWeight="SemiBold" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="28,24,28,28" Spacing="20">
+            <TextBlock x:Name="TitleText" Style="{StaticResource OmenSectionTitleStyle}" />
 
             <InfoBar x:Name="StatusInfoBar" IsOpen="False" IsClosable="True" />
 
             <!-- Appearance & Language -->
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+            <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="16">
-                    <TextBlock x:Name="AppearanceHeaderText" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock x:Name="AppearanceHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
 
                     <Grid ColumnSpacing="20">
                         <Grid.ColumnDefinitions>
@@ -40,6 +36,11 @@
                                   SelectionChanged="LanguageCombo_SelectionChanged">
                             <ComboBoxItem x:Name="LangEnItem" Tag="en-US" Content="English (en-US)" />
                             <ComboBoxItem x:Name="LangTrItem" Tag="tr-TR" Content="Türkçe (tr-TR)" />
+                            <ComboBoxItem x:Name="LangHiItem" Tag="hi-IN" Content="हिन्दी (hi-IN)" />
+                            <ComboBoxItem x:Name="LangFrItem" Tag="fr-FR" Content="Français (fr-FR)" />
+                            <ComboBoxItem x:Name="LangDeItem" Tag="de-DE" Content="Deutsch (de-DE)" />
+                            <ComboBoxItem x:Name="LangEsItem" Tag="es-ES" Content="Español (es-ES)" />
+                            <ComboBoxItem x:Name="LangRuItem" Tag="ru-RU" Content="Русский (ru-RU)" />
                         </ComboBox>
 
                         <ToggleSwitch x:Name="FahrenheitToggle" Grid.Column="2" VerticalAlignment="Bottom"
@@ -49,13 +50,9 @@
             </Border>
 
             <!-- System Tray & Window Behavior -->
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+            <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">
-                    <TextBlock x:Name="TrayHeaderText" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock x:Name="TrayHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
 
                     <Grid ColumnSpacing="20">
                         <Grid.ColumnDefinitions>
@@ -66,31 +63,27 @@
 
                         <StackPanel Grid.Column="0" Spacing="4">
                             <ToggleSwitch x:Name="ShowTrayIconToggle" Toggled="ShowTrayIconToggle_Toggled" />
-                            <TextBlock x:Name="ShowTrayIconDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="ShowTrayIconDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Spacing="4">
                             <ToggleSwitch x:Name="MinimizeToTrayToggle" Toggled="MinimizeToTrayToggle_Toggled" />
-                            <TextBlock x:Name="MinimizeToTrayDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="MinimizeToTrayDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Spacing="4">
                             <ToggleSwitch x:Name="StartOnStartupToggle" Toggled="StartOnStartupToggle_Toggled" />
-                            <TextBlock x:Name="StartOnStartupDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="StartOnStartupDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>
 
             <!-- Thermal & Battery Alerts -->
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+            <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">
-                    <TextBlock x:Name="AlertsHeaderText" FontSize="18" FontWeight="SemiBold" Text="Thermal &amp; Battery Alerts" />
-                    <TextBlock x:Name="AlertsDescText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                    <TextBlock x:Name="AlertsHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Thermal &amp; Battery Alerts" />
+                    <TextBlock x:Name="AlertsDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap"
                                Text="Show Windows notifications when CPU, GPU, or battery temperatures exceed thresholds or battery charge drops low." />
 
                     <Grid ColumnSpacing="20" RowSpacing="12">
@@ -131,26 +124,22 @@
             </Border>
 
             <!-- Background Admin Service -->
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+            <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="12">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="ServiceHeaderText" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock x:Name="ServiceHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                         <Border x:Name="ServiceBadge" Grid.Column="1" CornerRadius="12" Padding="12,5"
-                                Background="{ThemeResource LayerFillColorDefaultBrush}">
+                                Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1">
                             <TextBlock x:Name="ServiceBadgeText" FontSize="12" FontWeight="SemiBold" />
                         </Border>
                     </Grid>
 
-                    <TextBlock x:Name="ServiceDescText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                    <TextBlock x:Name="ServiceHardwareText" FontFamily="Consolas" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ServiceDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ServiceHardwareText" FontFamily="Consolas" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                     <TextBlock x:Name="InstallHintText" FontFamily="Consolas" FontSize="12" IsTextSelectionEnabled="True" />
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -160,18 +149,14 @@
             </Border>
 
             <!-- Optional OMEN Light Studio Hardlink -->
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+            <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">
-                    <TextBlock x:Name="HardlinkHeaderText" FontSize="18" FontWeight="SemiBold" />
-                    <TextBlock x:Name="HardlinkDescText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="HardlinkHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    <TextBlock x:Name="HardlinkDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
 
                     <TextBox x:Name="TargetPathBox" LostFocus="PathBox_LostFocus" />
                     <TextBox x:Name="HardlinkPathBox" LostFocus="PathBox_LostFocus" />
-                    <TextBlock x:Name="HardlinkStatusText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="HardlinkStatusText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <Button x:Name="CreateHardlinkButton" Style="{StaticResource OmenAccentButtonStyle}" Click="CreateHardlinkButton_Click" />
@@ -181,14 +166,10 @@
             </Border>
 
             <!-- Backup & Restore Configuration -->
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+            <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="12">
-                    <TextBlock x:Name="BackupHeaderText" FontSize="18" FontWeight="SemiBold" Text="Backup &amp; Restore Configuration" />
-                    <TextBlock x:Name="BackupDescText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                    <TextBlock x:Name="BackupHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Backup &amp; Restore Configuration" />
+                    <TextBlock x:Name="BackupDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap"
                                Text="Export or import your app preferences, fan curves, CPU power tuning, keyboard lighting, and charge thresholds to a JSON file." />
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -199,11 +180,7 @@
             </Border>
 
             <!-- Debug Terminal -->
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+            <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="12">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -211,8 +188,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="DebugTermHeaderText" FontSize="18" FontWeight="SemiBold" />
-                            <TextBlock x:Name="DebugTermDescText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="DebugTermHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            <TextBlock x:Name="DebugTermDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
                             <Button x:Name="DebugTermCopyButton" Style="{StaticResource OmenSegmentButtonStyle}" Click="DebugTermCopyButton_Click" />

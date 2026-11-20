@@ -1,0 +1,1855 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve">
+    <value>VICTUS नियंत्रण केंद्र</value>
+  </data>
+  <data name="App_BrandPrimary" xml:space="preserve">
+    <value>VICTUS</value>
+  </data>
+  <data name="App_BrandSubtitle" xml:space="preserve">
+    <value>नियंत्रण केंद्र</value>
+  </data>
+  <data name="Nav_SystemVitals" xml:space="preserve">
+    <value>सिस्टम स्थिति</value>
+  </data>
+  <data name="Nav_PerformanceControl" xml:space="preserve">
+    <value>प्रदर्शन नियंत्रण</value>
+  </data>
+  <data name="Nav_GraphicsSwitcher" xml:space="preserve">
+    <value>ग्राफिक्स स्विचर</value>
+  </data>
+  <data name="Nav_Lighting" xml:space="preserve">
+    <value>लाइटिंग</value>
+  </data>
+  <data name="Nav_ChargeControl" xml:space="preserve">
+    <value>चार्ज नियंत्रण</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>सेटिंग्स</value>
+  </data>
+  <data name="Service_Connected" xml:space="preserve">
+    <value>सेवा कनेक्ट है</value>
+  </data>
+  <data name="Service_Disconnected" xml:space="preserve">
+    <value>सेवा ऑफ़लाइन है</value>
+  </data>
+  <data name="Service_Offline" xml:space="preserve">
+    <value>सेवा ऑफ़लाइन है</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>डार्क</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>लाइट</value>
+  </data>
+  <data name="Tooltip_ThemeToggle" xml:space="preserve">
+    <value>डार्क / लाइट थीम बदलें</value>
+  </data>
+  <data name="Tooltip_LanguageToggle" xml:space="preserve">
+    <value>भाषा बदलें (EN / TR)</value>
+  </data>
+  <data name="Tooltip_Settings" xml:space="preserve">
+    <value>सेटिंग्स</value>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>VICTUS नियंत्रण केंद्र खोलें</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>बाहर निकलें</value>
+  </data>
+  <data name="Common_ActiveUpper" xml:space="preserve">
+    <value>सक्रिय</value>
+  </data>
+  <data name="Common_ResetDefault" xml:space="preserve">
+    <value>डिफ़ॉल्ट पर रीसेट करें</value>
+  </data>
+  <data name="Common_ResetDefaultUpper" xml:space="preserve">
+    <value>डिफ़ॉल्ट पर रीसेट करें</value>
+  </data>
+  <data name="Common_Low" xml:space="preserve">
+    <value>कम</value>
+  </data>
+  <data name="Common_High" xml:space="preserve">
+    <value>उच्च</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>कोई नहीं</value>
+  </data>
+  <data name="Common_Unknown" xml:space="preserve">
+    <value>अज्ञात</value>
+  </data>
+  <data name="Common_UnknownError" xml:space="preserve">
+    <value>अज्ञात IPC त्रुटि।</value>
+  </data>
+  <data name="Common_ServiceOfflineTitle" xml:space="preserve">
+    <value>हार्डवेयर सेवा ऑफ़लाइन है</value>
+  </data>
+  <data name="Mode_Eco" xml:space="preserve">
+    <value>इको</value>
+  </data>
+  <data name="Mode_Balanced" xml:space="preserve">
+    <value>संतुलित</value>
+  </data>
+  <data name="Mode_Performance" xml:space="preserve">
+    <value>प्रदर्शन</value>
+  </data>
+  <data name="Mode_Cool" xml:space="preserve">
+    <value>कूल</value>
+  </data>
+  <data name="Mode_Quiet" xml:space="preserve">
+    <value>शांत</value>
+  </data>
+  <data name="Mode_Extreme" xml:space="preserve">
+    <value>अत्यधिक</value>
+  </data>
+  <data name="Mode_Eco_Upper" xml:space="preserve">
+    <value>इको</value>
+  </data>
+  <data name="Mode_Balanced_Upper" xml:space="preserve">
+    <value>संतुलित</value>
+  </data>
+  <data name="Mode_Performance_Upper" xml:space="preserve">
+    <value>प्रदर्शन</value>
+  </data>
+  <data name="Thermal_Auto" xml:space="preserve">
+    <value>ऑटो</value>
+  </data>
+  <data name="Thermal_Max" xml:space="preserve">
+    <value>अधिकतम</value>
+  </data>
+  <data name="Thermal_Manual" xml:space="preserve">
+    <value>मैनुअल</value>
+  </data>
+  <data name="Thermal_Max_Upper" xml:space="preserve">
+    <value>अधिकतम</value>
+  </data>
+  <data name="Thermal_Auto_Upper" xml:space="preserve">
+    <value>ऑटो</value>
+  </data>
+  <data name="Thermal_Manual_Upper" xml:space="preserve">
+    <value>मैनुअल</value>
+  </data>
+  <data name="Vitals_ModeLabel" xml:space="preserve">
+    <value>मोड</value>
+  </data>
+  <data name="Vitals_DeviceSubtitle" xml:space="preserve">
+    <value>VICTUS by HP गेमिंग लैपटॉप</value>
+  </data>
+  <data name="Vitals_Eco" xml:space="preserve">
+    <value>इको</value>
+  </data>
+  <data name="Vitals_Balanced" xml:space="preserve">
+    <value>संतुलित</value>
+  </data>
+  <data name="Vitals_Performance" xml:space="preserve">
+    <value>प्रदर्शन</value>
+  </data>
+  <data name="Vitals_Temperature" xml:space="preserve">
+    <value>तापमान</value>
+  </data>
+  <data name="Vitals_Gpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="Vitals_Temp" xml:space="preserve">
+    <value>तापमान</value>
+  </data>
+  <data name="Vitals_Utilization" xml:space="preserve">
+    <value>उपयोग</value>
+  </data>
+  <data name="Vitals_Cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Vitals_Ram" xml:space="preserve">
+    <value>मेमोरी (RAM)</value>
+  </data>
+  <data name="Vitals_SystemMemory" xml:space="preserve">
+    <value>सिस्टम मेमोरी</value>
+  </data>
+  <data name="Vitals_Storage" xml:space="preserve">
+    <value>स्टोरेज</value>
+  </data>
+  <data name="Vitals_DriveFreeFormat" xml:space="preserve">
+    <value>{0} खाली</value>
+  </data>
+  <data name="Vitals_DriveTotalFormat" xml:space="preserve">
+    <value>कुल: {0}</value>
+  </data>
+  <data name="Vitals_YourSettings" xml:space="preserve">
+    <value>आपकी सेटिंग्स</value>
+  </data>
+  <data name="Vitals_Fans" xml:space="preserve">
+    <value>पंखे</value>
+  </data>
+  <data name="Vitals_ClickConfigurePerf" xml:space="preserve">
+    <value>प्रदर्शन नियंत्रण कॉन्फ़िगर करने के लिए क्लिक करें →</value>
+  </data>
+  <data name="Vitals_ServiceChecking" xml:space="preserve">
+    <value>हार्डवेयर सेवा: जाँच जारी है...</value>
+  </data>
+  <data name="Vitals_ServiceConnected" xml:space="preserve">
+    <value>हार्डवेयर सेवा: कनेक्ट है</value>
+  </data>
+  <data name="Vitals_ServiceWarning" xml:space="preserve">
+    <value>हार्डवेयर सूचना:</value>
+  </data>
+  <data name="Vitals_ServiceOffline" xml:space="preserve">
+    <value>हार्डवेयर सेवा ऑफ़लाइन है (पंखे और पावर नियंत्रण के लिए VICTUS Control Service शुरू करें)।</value>
+  </data>
+  <data name="Vitals_PerfControlTitle" xml:space="preserve">
+    <value>प्रदर्शन नियंत्रण</value>
+  </data>
+  <data name="Vitals_Network" xml:space="preserve">
+    <value>नेटवर्क</value>
+  </data>
+  <data name="Vitals_Download" xml:space="preserve">
+    <value>डाउनलोड</value>
+  </data>
+  <data name="Vitals_Upload" xml:space="preserve">
+    <value>अपलोड</value>
+  </data>
+  <data name="Vitals_UploadSpeed" xml:space="preserve">
+    <value>अपलोड गति</value>
+  </data>
+  <data name="Vitals_DownloadSpeed" xml:space="preserve">
+    <value>डाउनलोड गति</value>
+  </data>
+  <data name="Vitals_TopProcesses" xml:space="preserve">
+    <value>शीर्ष प्रक्रियाएँ</value>
+  </data>
+  <data name="Vitals_OpenTaskManager" xml:space="preserve">
+    <value>टास्क मैनेजर खोलें</value>
+  </data>
+  <data name="Vitals_ColName" xml:space="preserve">
+    <value>नाम</value>
+  </data>
+  <data name="Vitals_ColProcess" xml:space="preserve">
+    <value>प्रक्रिया</value>
+  </data>
+  <data name="Vitals_ColCpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Vitals_ColGpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="Vitals_ColRam" xml:space="preserve">
+    <value>RAM</value>
+  </data>
+  <data name="Vitals_ColAction" xml:space="preserve">
+    <value>क्रिया</value>
+  </data>
+  <data name="Vitals_EndProcess" xml:space="preserve">
+    <value>समाप्त करें</value>
+  </data>
+  <data name="Vitals_Kill" xml:space="preserve">
+    <value>बंद करें</value>
+  </data>
+  <data name="Vitals_KillFailed" xml:space="preserve">
+    <value>प्रक्रिया को समाप्त करने में असमर्थ।</value>
+  </data>
+  <data name="Vitals_Active" xml:space="preserve">
+    <value>सक्रिय</value>
+  </data>
+  <data name="Vitals_Inactive" xml:space="preserve">
+    <value>निष्क्रिय</value>
+  </data>
+  <data name="Vitals_GpuActive" xml:space="preserve">
+    <value>सक्रिय</value>
+  </data>
+  <data name="Vitals_GpuIdle" xml:space="preserve">
+    <value>स्लीपिंग</value>
+  </data>
+  <data name="Vitals_FreeOf" xml:space="preserve">
+    <value>खाली, कुल</value>
+  </data>
+  <data name="Perf_Subtitle" xml:space="preserve">
+    <value>पावर मोड, डायनेमिक पावर और कस्टम थर्मल फैन कर्व्स</value>
+  </data>
+  <data name="Perf_PowerMode" xml:space="preserve">
+    <value>पावर मोड</value>
+  </data>
+  <data name="Perf_PowerModeUpper" xml:space="preserve">
+    <value>पावर मोड</value>
+  </data>
+  <data name="Perf_AutoPowerSettings" xml:space="preserve">
+    <value>ऑटो पावर मोड सेटिंग्स</value>
+  </data>
+  <data name="Perf_AutoEcoBattery" xml:space="preserve">
+    <value>बैटरी पर ऑटो इको मोड</value>
+  </data>
+  <data name="Perf_AutoPerfGame" xml:space="preserve">
+    <value>गेम लॉन्च पर ऑटो प्रदर्शन मोड</value>
+  </data>
+  <data name="Perf_Win11Sync" xml:space="preserve">
+    <value>Windows 11 पावर मोड सिंक करें</value>
+  </data>
+  <data name="Perf_DynamicPower" xml:space="preserve">
+    <value>VICTUS डायनेमिक पावर</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoTooltip" xml:space="preserve">
+    <value>VICTUS डायनेमिक पावर के बारे में</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoTitle" xml:space="preserve">
+    <value>VICTUS डायनेमिक पावर</value>
+  </data>
+  <data name="Perf_DynamicPowerInfoDesc" xml:space="preserve">
+    <value>जब फैन नियंत्रण ऑटो पर सेट होता है, तो डायनेमिक पावर CPU और चेसिस (IR) सतह के तापमान की निगरानी करता है। अत्यधिक गर्मी (चेसिस &gt;= 57°C या CPU &gt;= 93°C) होने पर, यह सतह की गर्मी और थर्मल थ्रॉटलिंग को कम करने के लिए अस्थायी रूप से कूल थर्मल नीति लागू करता है, और ठंडा होने पर (चेसिस &lt;= 47°C और CPU &lt;= 85°C) आपके चयनित पावर मोड को पुनः स्थापित करता है।</value>
+  </data>
+  <data name="Perf_IrBypass" xml:space="preserve">
+    <value>IR सेंसर बाईपास (हॉल-इफ़ेक्ट केबल हटाया गया)</value>
+  </data>
+  <data name="Perf_IrBypassInfoTooltip" xml:space="preserve">
+    <value>IR सेंसर बाईपास के बारे में</value>
+  </data>
+  <data name="Perf_IrBypassInfoTitle" xml:space="preserve">
+    <value>IR सेंसर बाईपास (हॉल-इफ़ेक्ट फ़िक्स)</value>
+  </data>
+  <data name="Perf_IrBypassInfoDesc" xml:space="preserve">
+    <value>उन HP Victus/OMEN मॉडल पर जहाँ ब्लैक-स्क्रीन या कीबोर्ड ड्रॉपआउट को रोकने के लिए हॉल-इफ़ेक्ट सेंसर बोर्ड केबल को डिस्कनेक्ट किया गया है, चेसिस IR सतह सेंसर भी डिस्कनेक्ट हो जाता है और अमान्य रीडिंग देता है। इस बाईपास को सक्षम करने से CPU फ़ॉलबैक टेलीमेट्री, VICTUS डायनेमिक पावर थ्रेशहोल्ड और कस्टम फैन कर्व्स में IR सेंसर को अनदेखा कर दिया जाता है, और फैन कर्व संदर्भ तापमान CPU/GPU पर लॉक हो जाता है।</value>
+  </data>
+  <data name="Perf_RefIrBypassedTooltip" xml:space="preserve">
+    <value>IR सेंसर बाईपास सक्षम होने के दौरान अक्षम।</value>
+  </data>
+  <data name="Perf_EcoDesc" xml:space="preserve">
+    <value>बैटरी जीवन, शांत ध्वनि और कम बिजली खपत को प्राथमिकता देता है।</value>
+  </data>
+  <data name="Perf_BalancedDesc" xml:space="preserve">
+    <value>थर्मल हेडरूम (55W / 90°C तक) और शांत ध्वनि के बीच संतुलन बनाता है।</value>
+  </data>
+  <data name="Perf_PerfDesc" xml:space="preserve">
+    <value>गेमिंग के लिए अधिकतम CPU/GPU बूस्ट (90W / 95°C तक) अनलॉक करता है।</value>
+  </data>
+  <data name="Perf_PerformanceDesc" xml:space="preserve">
+    <value>गेमिंग के लिए अधिकतम CPU/GPU बूस्ट (90W / 95°C तक) अनलॉक करता है।</value>
+  </data>
+  <data name="Perf_ThermalControl" xml:space="preserve">
+    <value>थर्मल नियंत्रण</value>
+  </data>
+  <data name="Perf_ThermalControlUpper" xml:space="preserve">
+    <value>थर्मल नियंत्रण</value>
+  </data>
+  <data name="Perf_FanMax" xml:space="preserve">
+    <value>अधिकतम</value>
+  </data>
+  <data name="Perf_FanAuto" xml:space="preserve">
+    <value>ऑटो</value>
+  </data>
+  <data name="Perf_FanManual" xml:space="preserve">
+    <value>मैनुअल</value>
+  </data>
+  <data name="Perf_SystemFan" xml:space="preserve">
+    <value>सिस्टम पंखा (RPM)</value>
+  </data>
+  <data name="Perf_SystemFanRpm" xml:space="preserve">
+    <value>सिस्टम पंखा (RPM)</value>
+  </data>
+  <data name="Perf_IndependentFans" xml:space="preserve">
+    <value>अलग फैन 1 / फैन 2</value>
+  </data>
+  <data name="Perf_Fan1CpuRpm" xml:space="preserve">
+    <value>फैन 1 — CPU (RPM)</value>
+  </data>
+  <data name="Perf_Fan2GpuRpm" xml:space="preserve">
+    <value>फैन 2 — GPU (RPM)</value>
+  </data>
+  <data name="Perf_DynamicFanCurve" xml:space="preserve">
+    <value>डायनेमिक फैन कर्व</value>
+  </data>
+  <data name="Perf_ReferenceTemp" xml:space="preserve">
+    <value>संदर्भ तापमान</value>
+  </data>
+  <data name="Perf_CurveHint" xml:space="preserve">
+    <value>तापमान के अनुसार पंखे की गति अनुकूलित करने के लिए कर्व पर नोड्स को क्लिक या ड्रैग करें।</value>
+  </data>
+  <data name="Perf_ResetDefault" xml:space="preserve">
+    <value>डिफ़ॉल्ट पर रीसेट करें</value>
+  </data>
+  <data name="Perf_FanCurveTitle" xml:space="preserve">
+    <value>पंखे की गति का कर्व</value>
+  </data>
+  <data name="Perf_SystemTemps" xml:space="preserve">
+    <value>सिस्टम तापमान</value>
+  </data>
+  <data name="Perf_CpuTemp" xml:space="preserve">
+    <value>CPU तापमान</value>
+  </data>
+  <data name="Perf_GpuTemp" xml:space="preserve">
+    <value>GPU तापमान</value>
+  </data>
+  <data name="Perf_CpuUtil" xml:space="preserve">
+    <value>CPU उपयोग</value>
+  </data>
+  <data name="Perf_FooterCpuTemp" xml:space="preserve">
+    <value>CPU तापमान:</value>
+  </data>
+  <data name="Perf_FooterGpuTemp" xml:space="preserve">
+    <value>GPU तापमान:</value>
+  </data>
+  <data name="Perf_FooterCpuUtil" xml:space="preserve">
+    <value>CPU उपयोग:</value>
+  </data>
+  <data name="Perf_PowerTuningTitle" xml:space="preserve">
+    <value>CPU और डिस्प्ले पावर ट्यूनिंग</value>
+  </data>
+  <data name="Perf_CpuBoostMode" xml:space="preserve">
+    <value>CPU बूस्ट मोड</value>
+  </data>
+  <data name="Perf_BoostDefault" xml:space="preserve">
+    <value>सिस्टम डिफ़ॉल्ट</value>
+  </data>
+  <data name="Perf_BoostDisabled" xml:space="preserve">
+    <value>अक्षम</value>
+  </data>
+  <data name="Perf_BoostEnabled" xml:space="preserve">
+    <value>सक्षम</value>
+  </data>
+  <data name="Perf_BoostEfficient" xml:space="preserve">
+    <value>कुशल सक्षम</value>
+  </data>
+  <data name="Perf_BoostAggressive" xml:space="preserve">
+    <value>आक्रामक</value>
+  </data>
+  <data name="Perf_BoostEffAggressive" xml:space="preserve">
+    <value>कुशल आक्रामक</value>
+  </data>
+  <data name="Perf_MaxCpuBattery" xml:space="preserve">
+    <value>बैटरी पर अधिकतम CPU स्थिति</value>
+  </data>
+  <data name="Thermal_Quiet" xml:space="preserve">
+    <value>शांत</value>
+  </data>
+  <data name="Thermal_Quiet_Upper" xml:space="preserve">
+    <value>शांत</value>
+  </data>
+  <data name="Perf_CustomPowerLimits" xml:space="preserve">
+    <value>कस्टम CPU पावर सीमाएँ (PL1 / PL2)</value>
+  </data>
+  <data name="Perf_Pl1Label" xml:space="preserve">
+    <value>PL1 (निरंतर)</value>
+  </data>
+  <data name="Perf_Pl2Label" xml:space="preserve">
+    <value>PL2 (अल्पकालिक बूस्ट)</value>
+  </data>
+  <data name="Perf_TccOffsetLabel" xml:space="preserve">
+    <value>TCC ऑफ़सेट</value>
+  </data>
+  <data name="Perf_TccMaxTempFormat" xml:space="preserve">
+    <value>-{0}°C ({1} अधिकतम)</value>
+  </data>
+  <data name="Perf_TccZeroFormat" xml:space="preserve">
+    <value>0°C ({0} अधिकतम)</value>
+  </data>
+  <data name="Perf_EffectiveLimitsFormat" xml:space="preserve">
+    <value>सक्रिय: {0}W PL1 / {1}W PL2</value>
+  </data>
+  <data name="Perf_AutoRefreshRate" xml:space="preserve">
+    <value>ऑटो रिफ्रेश रेट (AC बनाम बैटरी)</value>
+  </data>
+  <data name="Perf_RefreshAcHeader" xml:space="preserve">
+    <value>AC</value>
+  </data>
+  <data name="Perf_RefreshBatteryHeader" xml:space="preserve">
+    <value>बैटरी</value>
+  </data>
+  <data name="Perf_CurrentHzFormat" xml:space="preserve">
+    <value>डिस्प्ले: {0} Hz</value>
+  </data>
+  <data name="Perf_RefreshAutoMax" xml:space="preserve">
+    <value>ऑटो (अधिकतम)</value>
+  </data>
+  <data name="Perf_RefreshAutoMin" xml:space="preserve">
+    <value>ऑटो (न्यूनतम)</value>
+  </data>
+  <data name="Perf_WinKeyLock" xml:space="preserve">
+    <value>Windows कुंजी लॉक (गेम मोड)</value>
+  </data>
+  <data name="Perf_MaxFanCooldown" xml:space="preserve">
+    <value>60 सेकंड अधिकतम फैन कूलडाउन</value>
+  </data>
+  <data name="Perf_StopCooldownFormat" xml:space="preserve">
+    <value>कूलडाउन रोकें ({0}s)</value>
+  </data>
+  <data name="Vitals_PowerBattery" xml:space="preserve">
+    <value>पावर और बैटरी</value>
+  </data>
+  <data name="Vitals_PowerSource" xml:space="preserve">
+    <value>पावर स्रोत</value>
+  </data>
+  <data name="Vitals_PowerRate" xml:space="preserve">
+    <value>पावर दर</value>
+  </data>
+  <data name="Vitals_AcAdapter" xml:space="preserve">
+    <value>AC एडॉप्टर</value>
+  </data>
+  <data name="Vitals_OnBattery" xml:space="preserve">
+    <value>बैटरी पर</value>
+  </data>
+  <data name="Vitals_Charging" xml:space="preserve">
+    <value>चार्ज हो रहा है</value>
+  </data>
+  <data name="Vitals_Discharging" xml:space="preserve">
+    <value>डिस्चार्ज हो रहा है</value>
+  </data>
+  <data name="Vitals_Idle" xml:space="preserve">
+    <value>निष्क्रिय</value>
+  </data>
+  <data name="Perf_LiveFans" xml:space="preserve">
+    <value>लाइव पंखे:</value>
+  </data>
+  <data name="Perf_LiveFansUnknown" xml:space="preserve">
+    <value>लाइव पंखे: -- RPM</value>
+  </data>
+  <data name="Perf_ServiceOffline" xml:space="preserve">
+    <value>सेवा ऑफ़लाइन है</value>
+  </data>
+  <data name="Gpu_Title" xml:space="preserve">
+    <value>GPU मोड चुनें</value>
+  </data>
+  <data name="Gpu_Hybrid" xml:space="preserve">
+    <value>हाइब्रिड</value>
+  </data>
+  <data name="Gpu_HybridDesc" xml:space="preserve">
+    <value>बैटरी बचत के लिए डिस्प्ले को इंटीग्रेटेड GPU के माध्यम से रूट करता है जबकि भारी कार्यों के लिए NVIDIA GPU को तैयार रखता है।</value>
+  </data>
+  <data name="Gpu_Discrete" xml:space="preserve">
+    <value>डिस्क्रीट</value>
+  </data>
+  <data name="Gpu_DiscreteDesc" xml:space="preserve">
+    <value>अधिकतम गेमिंग प्रदर्शन और G-SYNC समर्थन के लिए डिस्प्ले को सीधे समर्पित NVIDIA GPU से जोड़ता है।</value>
+  </data>
+  <data name="Gpu_Optimus" xml:space="preserve">
+    <value>Optimus</value>
+  </data>
+  <data name="Gpu_OptimusDesc" xml:space="preserve">
+    <value>रीबूट किए बिना सक्रिय डिस्प्ले पाइपलाइन को गतिशील रूप से स्वचालित रूप से स्विच करता है।</value>
+  </data>
+  <data name="Gpu_ResetDefault" xml:space="preserve">
+    <value>डिफ़ॉल्ट पर रीसेट करें</value>
+  </data>
+  <data name="Gpu_RebootPrompt" xml:space="preserve">
+    <value>GPU मोड परिवर्तन लागू होने के लिए सिस्टम को पुनः आरंभ करना आवश्यक है।</value>
+  </data>
+  <data name="Gpu_RebootNow" xml:space="preserve">
+    <value>अभी पुनः आरंभ करें</value>
+  </data>
+  <data name="Graphics_Subtitle" xml:space="preserve">
+    <value>हाइब्रिड iGPU+dGPU रूटिंग और डिस्क्रीट MUX बाईपास के बीच स्विच करें</value>
+  </data>
+  <data name="Graphics_RestartNow" xml:space="preserve">
+    <value>अभी पुनः आरंभ करें</value>
+  </data>
+  <data name="Graphics_RestartLater" xml:space="preserve">
+    <value>बाद में पुनः आरंभ करें</value>
+  </data>
+  <data name="Graphics_HybridUpper" xml:space="preserve">
+    <value>हाइब्रिड</value>
+  </data>
+  <data name="Graphics_HybridDesc" xml:space="preserve">
+    <value>डेस्कटॉप/बैटरी दक्षता के लिए इंटीग्रेटेड Intel Iris Xe ग्राफिक्स और 3D कार्यों व गेम्स के लिए NVIDIA RTX 4060 डिस्क्रीट GPU के बीच स्वचालित रूप से स्विच करता है।</value>
+  </data>
+  <data name="Graphics_HybridBullet" xml:space="preserve">
+    <value>• दैनिक मिश्रित उपयोग और बैटरी जीवन के लिए अनुशंसित</value>
+  </data>
+  <data name="Graphics_DiscreteUpper" xml:space="preserve">
+    <value>डिस्क्रीट</value>
+  </data>
+  <data name="Graphics_DiscreteDesc" xml:space="preserve">
+    <value>आंतरिक डिस्प्ले को MUX स्विच के माध्यम से सीधे NVIDIA डिस्क्रीट GPU पर रूट करता है, जिससे अधिकतम FPS, न्यूनतम विलंबता और पूर्ण G-SYNC / NVIDIA Control Panel डिस्प्ले सुविधाओं के लिए Optimus कॉपी ओवरहेड समाप्त हो जाता है।</value>
+  </data>
+  <data name="Graphics_DiscreteBullet" xml:space="preserve">
+    <value>• उच्चतम गेमिंग प्रदर्शन; निष्क्रिय स्थिति में अधिक बिजली खपत</value>
+  </data>
+  <data name="Graphics_OptimusUpper" xml:space="preserve">
+    <value>OPTIMUS</value>
+  </data>
+  <data name="Graphics_OptimusDesc" xml:space="preserve">
+    <value>डिस्प्ले पैनल द्वारा समर्थित होने पर सिस्टम को रीबूट किए बिना Advanced Optimus डायनेमिक डिस्प्ले स्विचिंग सक्षम करता है।</value>
+  </data>
+  <data name="Graphics_AdaptersUpper" xml:space="preserve">
+    <value>पता लगाए गए डिस्प्ले एडॉप्टर</value>
+  </data>
+  <data name="Graphics_LoadingCapabilities" xml:space="preserve">
+    <value>हार्डवेयर क्षमताएँ लोड हो रही हैं...</value>
+  </data>
+  <data name="Graphics_RebootNote" xml:space="preserve">
+    <value>नोट: Victus 16-r0xxx पर MUX स्थिति बदलने के लिए डिस्प्ले नियंत्रक को पुनः बाइंड करने हेतु Windows को पुनः आरंभ करना आवश्यक है।</value>
+  </data>
+  <data name="Graphics_NoAdapters" xml:space="preserve">
+    <value>हार्डवेयर सेवा द्वारा कोई GPU नाम रिपोर्ट नहीं किया गया।</value>
+  </data>
+  <data name="Graphics_ServiceNoticeTitle" xml:space="preserve">
+    <value>हार्डवेयर सेवा सूचना</value>
+  </data>
+  <data name="Graphics_ServiceOfflineDesc" xml:space="preserve">
+    <value>BIOS MUX ग्राफिक्स मोड पढ़ने और बदलने के लिए VictusControlCenterService (एडमिनिस्ट्रेटर के रूप में) शुरू करें।</value>
+  </data>
+  <data name="Graphics_ResetFailed" xml:space="preserve">
+    <value>रीसेट विफल रहा</value>
+  </data>
+  <data name="Graphics_SwitchFailed" xml:space="preserve">
+    <value>ग्राफिक्स स्विच विफल रहा</value>
+  </data>
+  <data name="Graphics_AppliedTitle" xml:space="preserve">
+    <value>ग्राफिक्स मोड लागू हो गया</value>
+  </data>
+  <data name="Graphics_AppliedNoReboot" xml:space="preserve">
+    <value>डिस्प्ले मोड गतिशील रूप से अपडेट हो गया।</value>
+  </data>
+  <data name="Graphics_RestartDialogTitle" xml:space="preserve">
+    <value>पुनः आरंभ आवश्यक है</value>
+  </data>
+  <data name="Graphics_RestartDialogBody" xml:space="preserve">
+    <value>BIOS में ग्राफिक्स MUX मोड शेड्यूल किया गया है। परिवर्तन लागू होने के लिए आपका PC पुनः आरंभ होना आवश्यक है। अभी पुनः आरंभ करें?</value>
+  </data>
+  <data name="Graphics_RestartFailed" xml:space="preserve">
+    <value>पुनः आरंभ विफल रहा</value>
+  </data>
+  <data name="Graphics_RestartPendingTitle" xml:space="preserve">
+    <value>पुनः आरंभ लंबित है</value>
+  </data>
+  <data name="Graphics_RestartPendingMsg" xml:space="preserve">
+    <value>चयनित MUX ग्राफिक्स मोड लागू करने के लिए सिस्टम को पुनः आरंभ करना आवश्यक है।</value>
+  </data>
+  <data name="Graphics_IrBypassLockedTitle" xml:space="preserve">
+    <value>डिस्क्रीट ग्राफिक्स अनिवार्य है</value>
+  </data>
+  <data name="Graphics_IrBypassLockedMsg" xml:space="preserve">
+    <value>IR सेंसर बाईपास सक्रिय है, इसलिए एम्बेडेड नियंत्रक पर हाइब्रिड MUX बग से बचने के लिए ग्राफिक्स मोड डिस्क्रीट पर लॉक है।</value>
+  </data>
+  <data name="Perf_IrBypassDiscreteRebootBody" xml:space="preserve">
+    <value>एम्बेडेड नियंत्रक पर हाइब्रिड MUX समस्याओं से बचने के लिए IR सेंसर बाईपास डिस्क्रीट ग्राफिक्स को अनिवार्य करता है। ग्राफिक्स स्विच लागू होने के लिए आपका PC पुनः आरंभ होना आवश्यक है। अभी पुनः आरंभ करें?</value>
+  </data>
+  <data name="Lighting_Title" xml:space="preserve">
+    <value>कीबोर्ड लाइटिंग</value>
+  </data>
+  <data name="Lighting_Subtitle" xml:space="preserve">
+    <value>लाइटिंग ड्राइवर के साथ नेटिव रूप से Windows Dynamic Lighting का उपयोग करें, या अपने 4-ज़ोन कीबोर्ड को सीधे नियंत्रित करें।</value>
+  </data>
+  <data name="Lighting_WdlStatusTitle" xml:space="preserve">
+    <value>Windows Dynamic Lighting</value>
+  </data>
+  <data name="Lighting_WdlEnabled" xml:space="preserve">
+    <value>डायनेमिक लाइटिंग सक्रिय</value>
+  </data>
+  <data name="Lighting_WdlDisabled" xml:space="preserve">
+    <value>डायनेमिक लाइटिंग अक्षम</value>
+  </data>
+  <data name="Lighting_DeviceCount" xml:space="preserve">
+    <value>पता लगाए गए लाइटिंग डिवाइस</value>
+  </data>
+  <data name="Lighting_VhfDriver" xml:space="preserve">
+    <value>कीबोर्ड लाइटिंग ड्राइवर</value>
+  </data>
+  <data name="Lighting_KeyboardLayout" xml:space="preserve">
+    <value>कीबोर्ड लेआउट</value>
+  </data>
+  <data name="Lighting_Installed" xml:space="preserve">
+    <value>इंस्टॉल किया गया</value>
+  </data>
+  <data name="Lighting_NotInstalled" xml:space="preserve">
+    <value>इंस्टॉल नहीं है</value>
+  </data>
+  <data name="Lighting_LampsUnit" xml:space="preserve">
+    <value>ज़ोन</value>
+  </data>
+  <data name="Lighting_NoLampArrayDetail" xml:space="preserve">
+    <value>अभी तक कोई Windows Dynamic Lighting डिवाइस सक्रिय नहीं है। यदि आपका 4-ज़ोन कीबोर्ड सूचीबद्ध नहीं है, तो &apos;लाइटिंग ड्राइवर इंस्टॉल / सक्षम करें&apos; पर क्लिक करें।</value>
+  </data>
+  <data name="Lighting_InstallDriverBtn" xml:space="preserve">
+    <value>लाइटिंग ड्राइवर इंस्टॉल / सक्षम करें</value>
+  </data>
+  <data name="Lighting_OpenWinSettingsBtn" xml:space="preserve">
+    <value>Windows Dynamic Lighting सेटिंग्स खोलें</value>
+  </data>
+  <data name="Lighting_WdlApplyTitle" xml:space="preserve">
+    <value>डायनेमिक लाइटिंग त्वरित रंग</value>
+  </data>
+  <data name="Lighting_ApplyLampArrayBtn" xml:space="preserve">
+    <value>Windows लाइटिंग पर लागू करें</value>
+  </data>
+  <data name="Lighting_FallbackTitle" xml:space="preserve">
+    <value>सीधा 4-ज़ोन कीबोर्ड नियंत्रण</value>
+  </data>
+  <data name="Lighting_FallbackNote" xml:space="preserve">
+    <value>Windows Dynamic Lighting अक्षम होने पर उपयोग किया जाता है। बैकग्राउंड सेवा के माध्यम से कीबोर्ड ज़ोन को सीधे नियंत्रित करता है।</value>
+  </data>
+  <data name="Lighting_KeyboardEnable" xml:space="preserve">
+    <value>कीबोर्ड बैकलाइट</value>
+  </data>
+  <data name="Lighting_Brightness" xml:space="preserve">
+    <value>चमक</value>
+  </data>
+  <data name="Lighting_Zone1" xml:space="preserve">
+    <value>ज़ोन 1 (बायाँ)</value>
+  </data>
+  <data name="Lighting_Zone2" xml:space="preserve">
+    <value>ज़ोन 2 (मध्य-बायाँ)</value>
+  </data>
+  <data name="Lighting_Zone3" xml:space="preserve">
+    <value>ज़ोन 3 (मध्य-दायाँ)</value>
+  </data>
+  <data name="Lighting_Zone4" xml:space="preserve">
+    <value>ज़ोन 4 (WASD / दायाँ)</value>
+  </data>
+  <data name="Lighting_TimeoutTitle" xml:space="preserve">
+    <value>कीबोर्ड बैकलाइट ऑटो-टाइमआउट</value>
+  </data>
+  <data name="Lighting_TimeoutDesc" xml:space="preserve">
+    <value>निष्क्रियता के बाद कीबोर्ड लाइटिंग को स्वचालित रूप से बंद कर देता है और इनपुट मिलने पर पुनः चालू कर देता है।</value>
+  </data>
+  <data name="Lighting_TimeoutNever" xml:space="preserve">
+    <value>कभी नहीं</value>
+  </data>
+  <data name="Lighting_Timeout15s" xml:space="preserve">
+    <value>15 सेकंड</value>
+  </data>
+  <data name="Lighting_Timeout30s" xml:space="preserve">
+    <value>30 सेकंड</value>
+  </data>
+  <data name="Lighting_Timeout60s" xml:space="preserve">
+    <value>60 सेकंड</value>
+  </data>
+  <data name="Lighting_Timeout120s" xml:space="preserve">
+    <value>2 मिनट</value>
+  </data>
+  <data name="Lighting_Timeout300s" xml:space="preserve">
+    <value>5 मिनट</value>
+  </data>
+  <data name="Lighting_ApplyWmiBtn" xml:space="preserve">
+    <value>4-ज़ोन लाइटिंग लागू करें</value>
+  </data>
+  <data name="Lighting_RefreshBtn" xml:space="preserve">
+    <value>रीफ़्रेश करें</value>
+  </data>
+  <data name="Lighting_Presets" xml:space="preserve">
+    <value>त्वरित प्रीसेट</value>
+  </data>
+  <data name="Lighting_PresetRed" xml:space="preserve">
+    <value>OMEN लाल</value>
+  </data>
+  <data name="Lighting_PresetCyan" xml:space="preserve">
+    <value>साइबर सियान</value>
+  </data>
+  <data name="Lighting_PresetSunset" xml:space="preserve">
+    <value>सूर्यास्त</value>
+  </data>
+  <data name="Lighting_PresetWhite" xml:space="preserve">
+    <value>सफ़ेद</value>
+  </data>
+  <data name="Lighting_DriverInstallSuccess" xml:space="preserve">
+    <value>कीबोर्ड लाइटिंग ड्राइवर इंस्टॉल और सक्षम हो गया।</value>
+  </data>
+  <data name="Lighting_DriverInstallFail" xml:space="preserve">
+    <value>कीबोर्ड लाइटिंग ड्राइवर इंस्टॉल करने में विफल।</value>
+  </data>
+  <data name="Lighting_LampArraySuccess" xml:space="preserve">
+    <value>Windows Dynamic Lighting के माध्यम से रंग लागू किए गए।</value>
+  </data>
+  <data name="Lighting_LampArrayFail" xml:space="preserve">
+    <value>Windows Dynamic Lighting अपडेट विफल रहा।</value>
+  </data>
+  <data name="Lighting_WmiSuccess" xml:space="preserve">
+    <value>4-ज़ोन कीबोर्ड लाइटिंग लागू हो गई।</value>
+  </data>
+  <data name="Lighting_WmiFail" xml:space="preserve">
+    <value>4-ज़ोन कीबोर्ड लाइटिंग लागू करने में विफल।</value>
+  </data>
+  <data name="Charge_Title" xml:space="preserve">
+    <value>चार्ज नियंत्रण</value>
+  </data>
+  <data name="Charge_Subtitle" xml:space="preserve">
+    <value>HP BIOS बैटरी चार्ज सीमाएँ, अस्थायी बाईपास, थर्मल गार्ड और लाइव बैटरी टेलीमेट्री प्रबंधित करें।</value>
+  </data>
+  <data name="Charge_SmartBypassTitle" xml:space="preserve">
+    <value>स्मार्ट चार्ज और बाईपास</value>
+  </data>
+  <data name="Charge_SmartBypassDesc" xml:space="preserve">
+    <value>सहेजी गई सीमाओं को बदले बिना यात्रा से पहले अस्थायी रूप से 100% तक या 1 घंटे के लिए चार्ज करें।</value>
+  </data>
+  <data name="Charge_BypassFullBtn" xml:space="preserve">
+    <value>100% पूर्ण होने तक</value>
+  </data>
+  <data name="Charge_Bypass1HourBtn" xml:space="preserve">
+    <value>1 घंटा चार्ज करें</value>
+  </data>
+  <data name="Charge_BypassOffBtn" xml:space="preserve">
+    <value>बाईपास अक्षम करें</value>
+  </data>
+  <data name="Charge_TempLabel" xml:space="preserve">
+    <value>तापमान</value>
+  </data>
+  <data name="Charge_HealthLabel" xml:space="preserve">
+    <value>बैटरी स्वास्थ्य</value>
+  </data>
+  <data name="Charge_CyclesLabel" xml:space="preserve">
+    <value>साइकिल संख्या</value>
+  </data>
+  <data name="Charge_PowerFlowLabel" xml:space="preserve">
+    <value>पावर प्रवाह</value>
+  </data>
+  <data name="Charge_VoltageLabel" xml:space="preserve">
+    <value>वोल्टेज</value>
+  </data>
+  <data name="Charge_EnergyLabel" xml:space="preserve">
+    <value>शेष ऊर्जा</value>
+  </data>
+  <data name="Charge_CapacityCompareLabel" xml:space="preserve">
+    <value>पूर्ण / डिज़ाइन क्षमता</value>
+  </data>
+  <data name="Charge_FirmwareModeLabel" xml:space="preserve">
+    <value>BIOS / लिमिटर मोड</value>
+  </data>
+  <data name="Charge_AboTitle" xml:space="preserve">
+    <value>HP Adaptive Battery Optimizer</value>
+  </data>
+  <data name="Charge_AboDesc" xml:space="preserve">
+    <value>HP BIOS अंतर्निर्मित बैटरी जीवनकाल अनुकूलन और सेल सुरक्षा एल्गोरिथ्म की स्थिति।</value>
+  </data>
+  <data name="Charge_LimitsTitle" xml:space="preserve">
+    <value>चार्ज सीमाएँ (डायनेमिक लिमिटिंग)</value>
+  </data>
+  <data name="Charge_LimitsDesc" xml:space="preserve">
+    <value>ऊपरी स्टॉप थ्रेशहोल्ड जहाँ चार्जिंग रुकती है और निचली स्टार्ट थ्रेशहोल्ड जहाँ चार्जिंग फिर से शुरू होती है, कॉन्फ़िगर करें।</value>
+  </data>
+  <data name="Charge_Preset60" xml:space="preserve">
+    <value>60% अधिकतम जीवनकाल</value>
+  </data>
+  <data name="Charge_Preset80" xml:space="preserve">
+    <value>80% संतुलित</value>
+  </data>
+  <data name="Charge_Preset90" xml:space="preserve">
+    <value>90% यात्रा</value>
+  </data>
+  <data name="Charge_StopLabel" xml:space="preserve">
+    <value>स्टॉप थ्रेशहोल्ड (ऊपरी)</value>
+  </data>
+  <data name="Charge_StartLabel" xml:space="preserve">
+    <value>स्टार्ट थ्रेशहोल्ड (निचली)</value>
+  </data>
+  <data name="Charge_ApplyLimitsBtn" xml:space="preserve">
+    <value>सीमाएँ लागू करें</value>
+  </data>
+  <data name="Charge_AdvTitle" xml:space="preserve">
+    <value>उन्नत HP BIOS / फ़र्मवेयर सेटिंग्स</value>
+  </data>
+  <data name="Charge_AdvDesc" xml:space="preserve">
+    <value>चलते समय, स्लीप/शटडाउन के दौरान और सेवा बंद होने पर फ़र्मवेयर बैटरी चार्ज व्यवहार कॉन्फ़िगर करें।</value>
+  </data>
+  <data name="Charge_RunModeLabel" xml:space="preserve">
+    <value>सक्रिय लिमिटिंग मोड (रन मोड)</value>
+  </data>
+  <data name="Charge_RunModeDesc" xml:space="preserve">
+    <value>Inhibit (SBIS): चार्ज तुरंत रोकता है | Hold (SBTC): लॉक बनाए रखता है</value>
+  </data>
+  <data name="Charge_OffModeLabel" xml:space="preserve">
+    <value>शटडाउन और स्लीप मोड (ऑफ़ मोड)</value>
+  </data>
+  <data name="Charge_OffModeDesc" xml:space="preserve">
+    <value>शटडाउन, स्लीप या फास्ट स्टार्टअप हाइबरनेट से पहले लागू किया जाने वाला फ़र्मवेयर मोड।</value>
+  </data>
+  <data name="Charge_OffMinLabel" xml:space="preserve">
+    <value>शटडाउन ऑटो-चार्ज न्यूनतम स्तर (Off Min %)</value>
+  </data>
+  <data name="Charge_OffMinDesc" xml:space="preserve">
+    <value>यदि बैटरी इस स्तर पर या इससे नीचे है, तो शटडाउन के समय ऑटो चार्जिंग की अनुमति देता है।</value>
+  </data>
+  <data name="Charge_StopModeLabel" xml:space="preserve">
+    <value>सेवा स्टॉप मोड</value>
+  </data>
+  <data name="Charge_PollIntervalLabel" xml:space="preserve">
+    <value>पोलिंग अंतराल (सेकंड)</value>
+  </data>
+  <data name="Charge_ThermalGuardLabel" xml:space="preserve">
+    <value>थर्मल गार्ड (सीमा से ऊपर चार्ज रोकें)</value>
+  </data>
+  <data name="Charge_ManualFwLabel" xml:space="preserve">
+    <value>डायरेक्ट राइट:</value>
+  </data>
+  <data name="Charge_SaveAdvBtn" xml:space="preserve">
+    <value>उन्नत सेटिंग्स सहेजें</value>
+  </data>
+  <data name="Charge_ServiceUpgradeNeeded" xml:space="preserve">
+    <value>चार्ज नियंत्रण IPC अनुपलब्ध है। कृपया एडमिनिस्ट्रेटर के रूप में VictusControlCenterService को पुनः इंस्टॉल/अपडेट करें।</value>
+  </data>
+  <data name="Charge_BypassStatusLabel" xml:space="preserve">
+    <value>बाईपास स्थिति</value>
+  </data>
+  <data name="Charge_BypassOff" xml:space="preserve">
+    <value>अक्षम</value>
+  </data>
+  <data name="Charge_BypassUntilFull" xml:space="preserve">
+    <value>सक्रिय (100% तक)</value>
+  </data>
+  <data name="Charge_BypassTimedFormat" xml:space="preserve">
+    <value>सक्रिय ({0} मिनट शेष)</value>
+  </data>
+  <data name="Charge_BypassManual" xml:space="preserve">
+    <value>सक्रिय (मैनुअल)</value>
+  </data>
+  <data name="Charge_CyclesZero" xml:space="preserve">
+    <value>0 (BMS उपलब्ध नहीं)</value>
+  </data>
+  <data name="Charge_LimitsAppliedFormat" xml:space="preserve">
+    <value>चार्ज सीमाएँ लागू की गईं: स्टॉप {0}% / स्टार्ट {1}%</value>
+  </data>
+  <data name="Charge_AdvSaved" xml:space="preserve">
+    <value>उन्नत चार्ज नियंत्रण सेटिंग्स सहेजी और लागू की गईं।</value>
+  </data>
+  <data name="Charge_BypassUpdated" xml:space="preserve">
+    <value>स्मार्ट बाईपास स्थिति अपडेट की गई।</value>
+  </data>
+  <data name="Charge_ManualModeAppliedFormat" xml:space="preserve">
+    <value>फ़र्मवेयर मोड {0} पर सेट किया गया।</value>
+  </data>
+  <data name="Charge_CommandFailed" xml:space="preserve">
+    <value>चार्ज नियंत्रण कमांड विफल रहा।</value>
+  </data>
+  <data name="Charge_StateThermal" xml:space="preserve">
+    <value>थर्मल सीमा सक्रिय</value>
+  </data>
+  <data name="Charge_StateBypass" xml:space="preserve">
+    <value>बाईपास सक्रिय</value>
+  </data>
+  <data name="Charge_StateCharging" xml:space="preserve">
+    <value>चार्ज हो रहा है</value>
+  </data>
+  <data name="Charge_StateFull" xml:space="preserve">
+    <value>पूर्णतः चार्ज</value>
+  </data>
+  <data name="Charge_StateLimiting" xml:space="preserve">
+    <value>सीमा सक्रिय (सुरक्षित)</value>
+  </data>
+  <data name="Charge_StateBattery" xml:space="preserve">
+    <value>बैटरी पर</value>
+  </data>
+  <data name="Charge_AcCharging" xml:space="preserve">
+    <value>प्लग इन • चार्ज हो रहा है</value>
+  </data>
+  <data name="Charge_AcFull" xml:space="preserve">
+    <value>प्लग इन • पूर्णतः चार्ज</value>
+  </data>
+  <data name="Charge_AcStopped" xml:space="preserve">
+    <value>प्लग इन • चार्ज रुका हुआ (सुरक्षा सक्रिय)</value>
+  </data>
+  <data name="Charge_AcBattery" xml:space="preserve">
+    <value>बैटरी पावर पर चल रहा है</value>
+  </data>
+  <data name="Charge_FlowCharging" xml:space="preserve">
+    <value>चार्ज हो रहा है</value>
+  </data>
+  <data name="Charge_FlowDischarging" xml:space="preserve">
+    <value>डिस्चार्ज हो रहा है</value>
+  </data>
+  <data name="Charge_FlowHeld" xml:space="preserve">
+    <value>AC होल्ड</value>
+  </data>
+  <data name="Charge_FlowIdle" xml:space="preserve">
+    <value>निष्क्रिय</value>
+  </data>
+  <data name="Charge_LimiterCharging" xml:space="preserve">
+    <value>चार्ज हो रहा है</value>
+  </data>
+  <data name="Charge_LimiterLimiting" xml:space="preserve">
+    <value>सीमित कर रहा है</value>
+  </data>
+  <data name="Charge_LimiterThermal" xml:space="preserve">
+    <value>थर्मल गार्ड</value>
+  </data>
+  <data name="Charge_LimiterBattery" xml:space="preserve">
+    <value>बैटरी पर</value>
+  </data>
+  <data name="Charge_LimiterBypass" xml:space="preserve">
+    <value>बाईपास हो रहा है</value>
+  </data>
+  <data name="Charge_AboEnabledActivated" xml:space="preserve">
+    <value>सक्षम • सक्रिय</value>
+  </data>
+  <data name="Charge_AboEnabledStandby" xml:space="preserve">
+    <value>सक्षम • स्टैंडबाय</value>
+  </data>
+  <data name="Charge_AboDisabled" xml:space="preserve">
+    <value>अक्षम</value>
+  </data>
+  <data name="Charge_AboActivated" xml:space="preserve">
+    <value>सक्रिय</value>
+  </data>
+  <data name="Charge_SvcTitle" xml:space="preserve">
+    <value>बैकग्राउंड Windows सेवा और एकीकरण</value>
+  </data>
+  <data name="Charge_SvcDesc" xml:space="preserve">
+    <value>बैटरी चार्ज नियंत्रण बैकग्राउंड हार्डवेयर सेवा के भीतर चलता है। यहाँ सेवा की स्थिति और पुराने टकराव प्रबंधित करें।</value>
+  </data>
+  <data name="Charge_SvcCheckBtn" xml:space="preserve">
+    <value>स्थिति जाँचें</value>
+  </data>
+  <data name="Charge_SvcMainLabel" xml:space="preserve">
+    <value>VICTUS सेवा</value>
+  </data>
+  <data name="Charge_SvcPipeLabel" xml:space="preserve">
+    <value>IPC पाइप</value>
+  </data>
+  <data name="Charge_SvcLegacyLabel" xml:space="preserve">
+    <value>पुरानी चार्ज सेवा</value>
+  </data>
+  <data name="Charge_SvcStartBtn" xml:space="preserve">
+    <value>शुरू करें (UAC)</value>
+  </data>
+  <data name="Charge_SvcStopBtn" xml:space="preserve">
+    <value>रोकें (UAC)</value>
+  </data>
+  <data name="Charge_SvcRestartBtn" xml:space="preserve">
+    <value>पुनः आरंभ करें (UAC)</value>
+  </data>
+  <data name="Charge_SvcUpdateBtn" xml:space="preserve">
+    <value>सेवा अपडेट / पुनः इंस्टॉल करें (UAC)</value>
+  </data>
+  <data name="Charge_SvcDisableLegacyBtn" xml:space="preserve">
+    <value>hp-charge-limit-rs अक्षम करें (UAC)</value>
+  </data>
+  <data name="Charge_SvcLegacyConflict" xml:space="preserve">
+    <value>चल रही है (टकराव!)</value>
+  </data>
+  <data name="Charge_SvcNoConflict" xml:space="preserve">
+    <value>कोई टकराव नहीं</value>
+  </data>
+  <data name="Charge_SvcNotInstalled" xml:space="preserve">
+    <value>इंस्टॉल नहीं है</value>
+  </data>
+  <data name="Charge_SvcStateRunning" xml:space="preserve">
+    <value>चल रही है</value>
+  </data>
+  <data name="Charge_SvcStateStopped" xml:space="preserve">
+    <value>रुकी हुई है</value>
+  </data>
+  <data name="Charge_SvcStateStarting" xml:space="preserve">
+    <value>शुरू हो रही है</value>
+  </data>
+  <data name="Charge_SvcStateStopping" xml:space="preserve">
+    <value>रुक रही है</value>
+  </data>
+  <data name="Charge_SvcActionOkFormat" xml:space="preserve">
+    <value>सेवा क्रिया पूर्ण हुई: {0}</value>
+  </data>
+  <data name="Charge_SvcActionFailFormat" xml:space="preserve">
+    <value>सेवा क्रिया विफल रही ({0}): {1}</value>
+  </data>
+  <data name="Charge_TermTitle" xml:space="preserve">
+    <value>डीबग और WMI डायग्नोस्टिक्स टर्मिनल</value>
+  </data>
+  <data name="Charge_TermDesc" xml:space="preserve">
+    <value>लाइव BIOS GBCC (0x2B), GBTI (0x07), HP_BIOSSetting (ABO), सेवा स्थिति का निरीक्षण करें और कमांड का परीक्षण करें।</value>
+  </data>
+  <data name="Charge_TermCopyBtn" xml:space="preserve">
+    <value>लॉग कॉपी करें</value>
+  </data>
+  <data name="Charge_TermClearBtn" xml:space="preserve">
+    <value>साफ़ करें</value>
+  </data>
+  <data name="Charge_TermCheckBtn" xml:space="preserve">
+    <value>पूर्ण जाँच चलाएँ</value>
+  </data>
+  <data name="Charge_TermSvcBtn" xml:space="preserve">
+    <value>सेवा जाँच</value>
+  </data>
+  <data name="Charge_TermRunBtn" xml:space="preserve">
+    <value>चलाएँ</value>
+  </data>
+  <data name="Charge_TermPlaceholder" xml:space="preserve">
+    <value>check | status | gbcc | gbti | abo | service | set auto|inhibit|hold | clear | help</value>
+  </data>
+  <data name="Charge_TermReady" xml:space="preserve">
+    <value>डीबग टर्मिनल तैयार है। &apos;help&apos; या &apos;check&apos; टाइप करें और Enter दबाएँ।</value>
+  </data>
+  <data name="Charge_TermCopied" xml:space="preserve">
+    <value>टर्मिनल आउटपुट क्लिपबोर्ड पर कॉपी किया गया।</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>सेटिंग्स</value>
+  </data>
+  <data name="Settings_Appearance" xml:space="preserve">
+    <value>दिखावट और भाषा</value>
+  </data>
+  <data name="Settings_ThemeMode" xml:space="preserve">
+    <value>थीम</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>डार्क</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>लाइट</value>
+  </data>
+  <data name="Settings_ThemeSystem" xml:space="preserve">
+    <value>सिस्टम</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>भाषा</value>
+  </data>
+  <data name="Settings_LangEn" xml:space="preserve">
+    <value>English (en-US)</value>
+  </data>
+  <data name="Settings_LangTr" xml:space="preserve">
+    <value>Türkçe (tr-TR)</value>
+  </data>
+  <data name="Settings_LangHi" xml:space="preserve">
+    <value>हिन्दी (hi-IN)</value>
+  </data>
+  <data name="Settings_LangFr" xml:space="preserve">
+    <value>Français (fr-FR)</value>
+  </data>
+  <data name="Settings_LangDe" xml:space="preserve">
+    <value>Deutsch (de-DE)</value>
+  </data>
+  <data name="Settings_LangEs" xml:space="preserve">
+    <value>Español (es-ES)</value>
+  </data>
+  <data name="Settings_LangRu" xml:space="preserve">
+    <value>Русский (ru-RU)</value>
+  </data>
+  <data name="Settings_TempUnit" xml:space="preserve">
+    <value>तापमान इकाई (°F)</value>
+  </data>
+  <data name="Settings_TraySection" xml:space="preserve">
+    <value>सिस्टम ट्रे और विंडो व्यवहार</value>
+  </data>
+  <data name="Settings_ShowTrayIcon" xml:space="preserve">
+    <value>सिस्टम ट्रे आइकन दिखाएँ</value>
+  </data>
+  <data name="Settings_ShowTrayIconDesc" xml:space="preserve">
+    <value>त्वरित पहुँच के लिए Windows सूचना क्षेत्र में VICTUS नियंत्रण केंद्र आइकन रखें।</value>
+  </data>
+  <data name="Settings_MinimizeToTray" xml:space="preserve">
+    <value>बंद करने पर ट्रे में मिनिमाइज़ करें</value>
+  </data>
+  <data name="Settings_MinimizeToTrayDesc" xml:space="preserve">
+    <value>विंडो बंद करते समय बाहर निकलने के बजाय VICTUS नियंत्रण केंद्र को सिस्टम ट्रे में छिपाएँ।</value>
+  </data>
+  <data name="Settings_StartOnStartup" xml:space="preserve">
+    <value>Windows स्टार्टअप पर शुरू करें (ट्रे में)</value>
+  </data>
+  <data name="Settings_StartOnStartupDesc" xml:space="preserve">
+    <value>Windows में साइन इन करने पर VICTUS नियंत्रण केंद्र को सिस्टम ट्रे में मिनिमाइज़ रूप में स्वचालित रूप से लॉन्च करें।</value>
+  </data>
+  <data name="Settings_AlertsSection" xml:space="preserve">
+    <value>थर्मल और बैटरी अलर्ट</value>
+  </data>
+  <data name="Settings_AlertsDesc" xml:space="preserve">
+    <value>CPU, GPU या बैटरी का तापमान सीमा से अधिक होने पर या बैटरी चार्ज कम होने पर Windows सूचनाएँ दिखाएँ।</value>
+  </data>
+  <data name="Settings_HighCpuAlert" xml:space="preserve">
+    <value>उच्च CPU तापमान अलर्ट</value>
+  </data>
+  <data name="Settings_HighGpuAlert" xml:space="preserve">
+    <value>उच्च GPU तापमान अलर्ट</value>
+  </data>
+  <data name="Settings_HighBatteryTempAlert" xml:space="preserve">
+    <value>उच्च बैटरी तापमान अलर्ट</value>
+  </data>
+  <data name="Settings_LowBatteryAlert" xml:space="preserve">
+    <value>कम बैटरी अलर्ट</value>
+  </data>
+  <data name="Settings_ThresholdC" xml:space="preserve">
+    <value>सीमा (°C)</value>
+  </data>
+  <data name="Settings_ThresholdPercent" xml:space="preserve">
+    <value>सीमा (%)</value>
+  </data>
+  <data name="Alert_HighCpuTitle" xml:space="preserve">
+    <value>उच्च CPU तापमान</value>
+  </data>
+  <data name="Alert_HighCpuBody" xml:space="preserve">
+    <value>CPU तापमान {0} तक पहुँच गया है।</value>
+  </data>
+  <data name="Alert_HighGpuTitle" xml:space="preserve">
+    <value>उच्च GPU तापमान</value>
+  </data>
+  <data name="Alert_HighGpuBody" xml:space="preserve">
+    <value>GPU तापमान {0} तक पहुँच गया है।</value>
+  </data>
+  <data name="Alert_HighBatteryTempTitle" xml:space="preserve">
+    <value>उच्च बैटरी तापमान</value>
+  </data>
+  <data name="Alert_HighBatteryTempBody" xml:space="preserve">
+    <value>बैटरी तापमान {0} तक पहुँच गया है।</value>
+  </data>
+  <data name="Alert_LowBatteryTitle" xml:space="preserve">
+    <value>कम बैटरी</value>
+  </data>
+  <data name="Alert_LowBatteryBody" xml:space="preserve">
+    <value>बैटरी चार्ज {0}% पर है।</value>
+  </data>
+  <data name="Settings_StartupDisabledByUser" xml:space="preserve">
+    <value>Windows सेटिंग्स में स्टार्टअप अक्षम है। कृपया Windows सेटिंग्स &gt; ऐप्स &gt; स्टार्टअप के अंतर्गत VICTUS नियंत्रण केंद्र को सक्षम करें।</value>
+  </data>
+  <data name="Settings_StartupDisabledByPolicy" xml:space="preserve">
+    <value>सिस्टम एडमिनिस्ट्रेटर नीति द्वारा स्टार्टअप अवरुद्ध है।</value>
+  </data>
+  <data name="Settings_ServiceSection" xml:space="preserve">
+    <value>बैकग्राउंड एडमिन सेवा</value>
+  </data>
+  <data name="Settings_ServiceDesc" xml:space="preserve">
+    <value>हार्डवेयर नियंत्रण, फैन कर्व्स, ग्राफिक्स स्विचिंग और ड्राइवर इंस्टॉलेशन बैकग्राउंड Windows सेवा में सुरक्षित रूप से चलते हैं।</value>
+  </data>
+  <data name="Settings_InstallHint" xml:space="preserve">
+    <value>PowerShell में एडमिनिस्ट्रेटर के रूप में चलाएँ: .\Scripts\Install-All.ps1 -InstallLightingDriver</value>
+  </data>
+  <data name="Settings_CheckServiceBtn" xml:space="preserve">
+    <value>कनेक्शन जाँचें</value>
+  </data>
+  <data name="Settings_PipeFormat" xml:space="preserve">
+    <value>पाइप: {0} | SystemId: {1} | मॉडल: {2} | पंखे: {3} | ThermalVer: {4} | WMI त्रुटि: {5}</value>
+  </data>
+  <data name="Settings_PipeNotResponding" xml:space="preserve">
+    <value>पाइप: {0} (प्रतिक्रिया नहीं दे रहा)</value>
+  </data>
+  <data name="Settings_HardlinkSection" xml:space="preserve">
+    <value>वैकल्पिक OMEN Light Studio हार्डलिंक</value>
+  </data>
+  <data name="Settings_HardlinkDesc" xml:space="preserve">
+    <value>यदि आप OMEN Light Studio को सीधे लॉन्च करना पसंद करते हैं, तो LightStudio-ui.exe के लिए एक NTFS हार्डलिंक बनाएँ।</value>
+  </data>
+  <data name="Settings_TargetPath" xml:space="preserve">
+    <value>लक्ष्य LightStudio-ui.exe पथ</value>
+  </data>
+  <data name="Settings_HardlinkPath" xml:space="preserve">
+    <value>हार्डलिंक आउटपुट पथ</value>
+  </data>
+  <data name="Settings_CreateHardlinkBtn" xml:space="preserve">
+    <value>हार्डलिंक बनाएँ</value>
+  </data>
+  <data name="Settings_LaunchHardlinkBtn" xml:space="preserve">
+    <value>Light Studio लॉन्च करें</value>
+  </data>
+  <data name="Settings_HardlinkReady" xml:space="preserve">
+    <value>हार्डलिंक मौजूद है और तैयार है।</value>
+  </data>
+  <data name="Settings_HardlinkMissing" xml:space="preserve">
+    <value>हार्डलिंक अभी मौजूद नहीं है।</value>
+  </data>
+  <data name="Settings_HardlinkCreated" xml:space="preserve">
+    <value>NTFS हार्डलिंक सफलतापूर्वक बनाया गया।</value>
+  </data>
+  <data name="Settings_HardlinkFailed" xml:space="preserve">
+    <value>हार्डलिंक बनाना विफल रहा।</value>
+  </data>
+  <data name="Settings_HardlinkLaunchFailed" xml:space="preserve">
+    <value>Light Studio लॉन्च करने में विफल।</value>
+  </data>
+  <data name="Settings_DebugTermTitle" xml:space="preserve">
+    <value>डीबग टर्मिनल</value>
+  </data>
+  <data name="Settings_DebugTermDesc" xml:space="preserve">
+    <value>लाइव LocalSystem सेवा जांच (BIOS WMI, थर्मल सेंसर, फैन RPM) या स्थानीय PowerShell डायग्नोस्टिक्स चलाएँ।</value>
+  </data>
+  <data name="Settings_DebugTermPlaceholder" xml:space="preserve">
+    <value>कमांड टाइप करें (temps, fan-status, state, wmi-log, test-max 1, ps &lt;cmd&gt;)...</value>
+  </data>
+  <data name="Settings_DebugTermReady" xml:space="preserve">
+    <value>तैयार। सेवा कमांड: help, state, caps, temps, sensors, fan-status, wmi-log, test-max, test-sw, wmi। कोई भी अन्य कमांड PowerShell के माध्यम से चलता है।</value>
+  </data>
+  <data name="Settings_DebugTermRunBtn" xml:space="preserve">
+    <value>चलाएँ</value>
+  </data>
+  <data name="Settings_DebugTermClearBtn" xml:space="preserve">
+    <value>साफ़ करें</value>
+  </data>
+  <data name="Settings_DebugTermCopyBtn" xml:space="preserve">
+    <value>कॉपी करें</value>
+  </data>
+  <data name="Settings_DebugTermCopied" xml:space="preserve">
+    <value>टर्मिनल आउटपुट क्लिपबोर्ड पर कॉपी किया गया।</value>
+  </data>
+  <data name="Settings_BackupSection" xml:space="preserve">
+    <value>कॉन्फ़िगरेशन बैकअप और पुनर्स्थापना</value>
+  </data>
+  <data name="Settings_BackupDesc" xml:space="preserve">
+    <value>अपनी ऐप प्राथमिकताएँ, फैन कर्व्स, CPU पावर ट्यूनिंग, कीबोर्ड लाइटिंग और चार्ज सीमाओं को JSON फ़ाइल में निर्यात या आयात करें।</value>
+  </data>
+  <data name="Settings_ExportConfigBtn" xml:space="preserve">
+    <value>कॉन्फ़िगरेशन निर्यात करें</value>
+  </data>
+  <data name="Settings_ImportConfigBtn" xml:space="preserve">
+    <value>कॉन्फ़िगरेशन आयात करें</value>
+  </data>
+  <data name="Settings_ExportSuccess" xml:space="preserve">
+    <value>कॉन्फ़िगरेशन {0} पर निर्यात किया गया।</value>
+  </data>
+  <data name="Settings_ImportSuccess" xml:space="preserve">
+    <value>कॉन्फ़िगरेशन आयात और लागू किया गया।</value>
+  </data>
+  <data name="Settings_ImportFailed" xml:space="preserve">
+    <value>कॉन्फ़िगरेशन आयात करने में विफल।</value>
+  </data>
+  <data name="Vitals_GpuClickHint" xml:space="preserve">
+    <value>iGPU और dGPU विवरण के लिए बॉक्स पर क्लिक करें ▾</value>
+  </data>
+  <data name="Vitals_CoresHint" xml:space="preserve">
+    <value>कोर ▾</value>
+  </data>
+  <data name="Vitals_GpuDetailsTitle" xml:space="preserve">
+    <value>GPU और iGPU टेलीमेट्री</value>
+  </data>
+  <data name="Vitals_DgpuSectionLabel" xml:space="preserve">
+    <value>डिस्क्रीट GPU (NVIDIA / dGPU)</value>
+  </data>
+  <data name="Vitals_IgpuSectionLabel" xml:space="preserve">
+    <value>इंटीग्रेटेड GPU (iGPU)</value>
+  </data>
+  <data name="Vitals_DiscreteGpuFallback" xml:space="preserve">
+    <value>डिस्क्रीट GPU</value>
+  </data>
+  <data name="Vitals_TempPrefixFormat" xml:space="preserve">
+    <value>तापमान: {0}</value>
+  </data>
+  <data name="Vitals_TempUnknown" xml:space="preserve">
+    <value>तापमान: --</value>
+  </data>
+  <data name="Vitals_LoadFormat" xml:space="preserve">
+    <value>लोड: {0}%</value>
+  </data>
+  <data name="Vitals_LoadIdle" xml:space="preserve">
+    <value>लोड: निष्क्रिय</value>
+  </data>
+  <data name="Vitals_DgpuExtraFormat" xml:space="preserve">
+    <value>पावर: {0} · VRAM: {1} · कोर: {2} · मेमोरी: {3}</value>
+  </data>
+  <data name="Vitals_LiveChartsTitle" xml:space="preserve">
+    <value>लाइव टेलीमेट्री (60s)</value>
+  </data>
+  <data name="Vitals_HideCharts" xml:space="preserve">
+    <value>छिपाएँ ▴</value>
+  </data>
+  <data name="Vitals_ShowCharts" xml:space="preserve">
+    <value>दिखाएँ ▾</value>
+  </data>
+  <data name="Vitals_ChartCpuLabel" xml:space="preserve">
+    <value>CPU तापमान और लोड</value>
+  </data>
+  <data name="Vitals_ChartGpuLabel" xml:space="preserve">
+    <value>GPU तापमान और पावर</value>
+  </data>
+  <data name="Vitals_ChartFanLabel" xml:space="preserve">
+    <value>पंखे की गति (RPM)</value>
+  </data>
+  <data name="Vitals_CpuCoresTitle" xml:space="preserve">
+    <value>CPU कोर तापमान</value>
+  </data>
+  <data name="Vitals_SourceFormat" xml:space="preserve">
+    <value>स्रोत: {0}</value>
+  </data>
+  <data name="Vitals_SourceUnknown" xml:space="preserve">
+    <value>स्रोत: --</value>
+  </data>
+  <data name="Vitals_CpuCoresEmpty" xml:space="preserve">
+    <value>प्रति-कोर DTS रीडिंग के लिए PawnIO ड्राइवर (या HWiNFO64 Shared Memory) आवश्यक है।</value>
+  </data>
+  <data name="Vitals_CorePrefix" xml:space="preserve">
+    <value>कोर #</value>
+  </data>
+  <data name="Charge_AboEnableBtn" xml:space="preserve">
+    <value>सक्षम करें</value>
+  </data>
+  <data name="Charge_AboDisableBtn" xml:space="preserve">
+    <value>अक्षम करें</value>
+  </data>
+  <data name="Charge_AboEnabledMsg" xml:space="preserve">
+    <value>BIOS में HP Adaptive Battery Optimizer सक्षम किया गया।</value>
+  </data>
+  <data name="Charge_AboDisabledMsg" xml:space="preserve">
+    <value>BIOS में HP Adaptive Battery Optimizer अक्षम किया गया।</value>
+  </data>
+  <data name="Charge_CalTitle" xml:space="preserve">
+    <value>बैटरी कैलिब्रेशन</value>
+  </data>
+  <data name="Charge_CalDesc" xml:space="preserve">
+    <value>बैटरी को 100% तक चार्ज करके, बैटरी पर लक्ष्य % तक डिस्चार्ज करके और पुनः 100% तक रिचार्ज करके बैटरी फ़्यूल गेज को रीकैलिब्रेट करें। सामान्य चार्ज सीमाएँ अस्थायी रूप से बाईपास होती हैं और स्वचालित रूप से बहाल हो जाती हैं।</value>
+  </data>
+  <data name="Charge_CalTargetLabel" xml:space="preserve">
+    <value>लक्ष्य डिस्चार्ज सीमा (%)</value>
+  </data>
+  <data name="Charge_CalStartBtn" xml:space="preserve">
+    <value>कैलिब्रेशन शुरू करें</value>
+  </data>
+  <data name="Charge_CalCancelBtn" xml:space="preserve">
+    <value>रद्द करें</value>
+  </data>
+  <data name="Charge_CalPhase_Idle" xml:space="preserve">
+    <value>निष्क्रिय</value>
+  </data>
+  <data name="Charge_CalPhase_Charging" xml:space="preserve">
+    <value>100% तक चार्ज हो रहा है</value>
+  </data>
+  <data name="Charge_CalPhase_Unplug" xml:space="preserve">
+    <value>AC अनप्लग करें</value>
+  </data>
+  <data name="Charge_CalPhase_Discharging" xml:space="preserve">
+    <value>डिस्चार्ज हो रहा है</value>
+  </data>
+  <data name="Charge_CalPhase_PlugIn" xml:space="preserve">
+    <value>AC प्लग इन करें</value>
+  </data>
+  <data name="Charge_CalPhase_Recharging" xml:space="preserve">
+    <value>100% तक रिचार्ज हो रहा है</value>
+  </data>
+  <data name="Charge_CalPhase_Completed" xml:space="preserve">
+    <value>पूर्ण</value>
+  </data>
+  <data name="Charge_CalPhase_Cancelled" xml:space="preserve">
+    <value>रद्द किया गया</value>
+  </data>
+  <data name="Charge_CalMsg_Idle" xml:space="preserve">
+    <value>कैलिब्रेशन के लिए तैयार। शुरू करने के लिए AC प्लग इन रखें।</value>
+  </data>
+  <data name="Charge_CalMsg_ChargingAc" xml:space="preserve">
+    <value>100% तक चार्ज हो रहा है ({0}%)। चार्ज सीमा अस्थायी रूप से बाईपास है।</value>
+  </data>
+  <data name="Charge_CalMsg_ChargingNoAc" xml:space="preserve">
+    <value>100% तक चार्ज करने के लिए AC एडॉप्टर प्लग इन करें ({0}%)।</value>
+  </data>
+  <data name="Charge_CalMsg_Unplug" xml:space="preserve">
+    <value>बैटरी {0}% तक पहुँच गई है। {1}% तक डिस्चार्ज करने के लिए AC एडॉप्टर अनप्लग करें।</value>
+  </data>
+  <data name="Charge_CalMsg_Discharging" xml:space="preserve">
+    <value>{0}% तक डिस्चार्ज हो रहा है (वर्तमान में {1}%)।</value>
+  </data>
+  <data name="Charge_CalMsg_DischargingAc" xml:space="preserve">
+    <value>{0}% पर AC एडॉप्टर का पता चला। {1}% तक डिस्चार्ज जारी रखने के लिए AC अनप्लग करें।</value>
+  </data>
+  <data name="Charge_CalMsg_PlugIn" xml:space="preserve">
+    <value>लक्ष्य {0}% प्राप्त हुआ ({1}%)। 100% तक रिचार्ज करने के लिए AC एडॉप्टर प्लग इन करें।</value>
+  </data>
+  <data name="Charge_CalMsg_RechargingAc" xml:space="preserve">
+    <value>100% तक रिचार्ज हो रहा है ({0}%)। चार्ज सीमा अस्थायी रूप से बाईपास है।</value>
+  </data>
+  <data name="Charge_CalMsg_RechargingNoAc" xml:space="preserve">
+    <value>{0}% पर AC अनप्लग किया गया। 100% तक रिचार्ज पूरा करने के लिए AC एडॉप्टर प्लग इन करें।</value>
+  </data>
+  <data name="Charge_CalMsg_Completed" xml:space="preserve">
+    <value>कैलिब्रेशन पूर्ण! सामान्य चार्ज सीमाएँ बहाल कर दी गई हैं।</value>
+  </data>
+  <data name="Charge_CalMsg_Cancelled" xml:space="preserve">
+    <value>कैलिब्रेशन रद्द किया गया। सामान्य चार्ज सीमाएँ बहाल कर दी गई हैं।</value>
+  </data>
+  <data name="Charge_CalResultFormat" xml:space="preserve">
+    <value>पूर्ण चार्ज क्षमता: {0:N0} mWh -&gt; {1:N0} mWh ({2}{3:N0} mWh)</value>
+  </data>
+  <data name="Charge_CalHealthPartFormat" xml:space="preserve">
+    <value> | स्वास्थ्य: {0:0.0}% -&gt; {1:0.0}%</value>
+  </data>
+  <data name="Charge_CalBaselineFormat" xml:space="preserve">
+    <value>बेसलाइन पूर्ण चार्ज क्षमता: {0:N0} mWh</value>
+  </data>
+  <data name="Charge_CalBaselineHealthFormat" xml:space="preserve">
+    <value> ({0:0.0}% स्वास्थ्य)</value>
+  </data>
+  <data name="Charge_CalStartedFormat" xml:space="preserve">
+    <value>बैटरी कैलिब्रेशन शुरू हुआ (लक्ष्य डिस्चार्ज: {0}%)।</value>
+  </data>
+  <data name="Charge_CalCancelledMsg" xml:space="preserve">
+    <value>बैटरी कैलिब्रेशन रद्द किया गया। सामान्य चार्ज सीमाएँ बहाल कर दी गई हैं।</value>
+  </data>
+  <data name="Tray_PowerMode" xml:space="preserve">
+    <value>पावर मोड</value>
+  </data>
+  <data name="Tray_ThermalMode" xml:space="preserve">
+    <value>थर्मल मोड</value>
+  </data>
+  <data name="Tray_ChargeBypass" xml:space="preserve">
+    <value>चार्ज बाईपास</value>
+  </data>
+  <data name="Tray_FanPurgeStart" xml:space="preserve">
+    <value>60s मैक्स-फैन पर्ज शुरू करें</value>
+  </data>
+  <data name="Tray_FanPurgeStopFormat" xml:space="preserve">
+    <value>मैक्स-फैन पर्ज रोकें ({0}s)</value>
+  </data>
+  <data name="Charge_Bypass2HoursBtn" xml:space="preserve">
+    <value>2 घंटे चार्ज करें</value>
+  </data>
+  <data name="Vitals_CpuPkgPowerFormat" xml:space="preserve">
+    <value>Pkg: {0:0.0} W</value>
+  </data>
+  <data name="Vitals_CpuClockFormat" xml:space="preserve">
+    <value>क्लॉक: {0:0.00} GHz</value>
+  </data>
+  <data name="Vitals_CpuTjMaxFormat" xml:space="preserve">
+    <value>TjMax Δ: {0:0}°C</value>
+  </data>
+  <data name="Vitals_ThrottleOk" xml:space="preserve">
+    <value>सामान्य</value>
+  </data>
+  <data name="Vitals_ThrottleThermal" xml:space="preserve">
+    <value>थर्मल थ्रॉटल</value>
+  </data>
+  <data name="Vitals_ThrottlePower" xml:space="preserve">
+    <value>पावर सीमा</value>
+  </data>
+  <data name="Vitals_ThrottleCurrent" xml:space="preserve">
+    <value>करंट सीमा</value>
+  </data>
+  <data name="Vitals_SessionStatsTitle" xml:space="preserve">
+    <value>सत्र न्यूनतम / औसत / अधिकतम</value>
+  </data>
+  <data name="Vitals_SessionStatsFormat" xml:space="preserve">
+    <value>CPU: {0} | GPU: {1} | Pkg: {2} | पंखा: {3}</value>
+  </data>
+  <data name="Vitals_ResetStatsBtn" xml:space="preserve">
+    <value>आँकड़े रीसेट करें</value>
+  </data>
+  <data name="Vitals_RecordCsvBtn" xml:space="preserve">
+    <value>CSV रिकॉर्ड करें</value>
+  </data>
+  <data name="Vitals_StopCsvBtn" xml:space="preserve">
+    <value>CSV रोकें</value>
+  </data>
+  <data name="Vitals_CsvRecordingFormat" xml:space="preserve">
+    <value>रिकॉर्डिंग जारी: {0}</value>
+  </data>
+  <data name="Vitals_CsvSavedFormat" xml:space="preserve">
+    <value>टेलीमेट्री लॉग सहेजा गया: {0}</value>
+  </data>
+  <data name="Vitals_SmartHealthFormat" xml:space="preserve">
+    <value>{0} · {1} · स्वास्थ्य: {2} · TBW: {3}</value>
+  </data>
+  <data name="Vitals_BattEtaToLimitFormat" xml:space="preserve">
+    <value>सीमा तक अनुमानित समय: {0}</value>
+  </data>
+  <data name="Vitals_BattEtaRemainingFormat" xml:space="preserve">
+    <value>शेष समय: {0}</value>
+  </data>
+  <data name="Vitals_TopProcsTitle" xml:space="preserve">
+    <value>शीर्ष प्रक्रियाएँ और dGPU गतिविधि</value>
+  </data>
+  <data name="Vitals_TopProcsEmpty" xml:space="preserve">
+    <value>लाइव CPU, RAM और NVIDIA dGPU प्रक्रिया गतिविधि देखने के लिए विस्तृत करें।</value>
+  </data>
+  <data name="Vitals_DgpuBadgeFormat" xml:space="preserve">
+    <value>dGPU · {0:0} MB</value>
+  </data>
+  <data name="Perf_QuickProfilesTitle" xml:space="preserve">
+    <value>त्वरित प्रोफ़ाइल और कस्टम प्रीसेट</value>
+  </data>
+  <data name="Perf_SavePresetBtn" xml:space="preserve">
+    <value>वर्तमान सहेजें</value>
+  </data>
+  <data name="Perf_SavePresetDialogTitle" xml:space="preserve">
+    <value>कस्टम प्रोफ़ाइल प्रीसेट सहेजें</value>
+  </data>
+  <data name="Perf_SavePresetNamePlaceholder" xml:space="preserve">
+    <value>प्रीसेट नाम दर्ज करें (जैसे, Competitive FPS)</value>
+  </data>
+  <data name="Perf_PresetAppliedFormat" xml:space="preserve">
+    <value>प्रीसेट लागू किया गया: {0}</value>
+  </data>
+  <data name="Perf_PresetSavedFormat" xml:space="preserve">
+    <value>कस्टम प्रीसेट सहेजा गया: {0}</value>
+  </data>
+  <data name="Perf_PresetDeletedFormat" xml:space="preserve">
+    <value>कस्टम प्रीसेट हटाया गया: {0}</value>
+  </data>
+  <data name="Perf_AdvancedThermalExpander" xml:space="preserve">
+    <value>उन्नत फैन हिस्टैरिसीस और ज़ीरो-RPM नियंत्रण</value>
+  </data>
+  <data name="Perf_ZeroRpmLabel" xml:space="preserve">
+    <value>ज़ीरो-RPM फैन स्टॉप तापमान</value>
+  </data>
+  <data name="Perf_ZeroRpmOff" xml:space="preserve">
+    <value>बंद (हमेशा घूमता रहेगा)</value>
+  </data>
+  <data name="Perf_HysteresisLabel" xml:space="preserve">
+    <value>थर्मल हिस्टैरिसीस (°C)</value>
+  </data>
+  <data name="Perf_RampUpLabel" xml:space="preserve">
+    <value>EWMA रैंप-अप गेन</value>
+  </data>
+  <data name="Perf_RampDownLabel" xml:space="preserve">
+    <value>EWMA रैंप-डाउन गेन</value>
+  </data>
+  <data name="Perf_ApplyAdvancedThermalBtn" xml:space="preserve">
+    <value>कर्व ट्यूनिंग लागू करें</value>
+  </data>
+  <data name="Perf_LiveCpuTelemetryFormat" xml:space="preserve">
+    <value>Pkg: {0} W · पीक क्लॉक: {1} GHz · प्रभावी PL1: {2} · स्थिति: {3}</value>
+  </data>
+  <data name="Perf_GpuTuningTitle" xml:space="preserve">
+    <value>NVIDIA dGPU क्लॉक और पावर ट्यूनिंग (NVML)</value>
+  </data>
+  <data name="Perf_GpuWakeBtn" xml:space="preserve">
+    <value>dGPU को जगाएँ और रीफ़्रेश करें</value>
+  </data>
+  <data name="Perf_GpuSleepingMsg" xml:space="preserve">
+    <value>पावर बचाने के लिए NVIDIA dGPU D3cold में स्लीपिंग है। ऑफ़सेट क्वेरी करने के लिए &apos;dGPU को जगाएँ और रीफ़्रेश करें&apos; पर क्लिक करें।</value>
+  </data>
+  <data name="Perf_GpuCoreOffsetLabel" xml:space="preserve">
+    <value>कोर क्लॉक ऑफ़सेट (MHz)</value>
+  </data>
+  <data name="Perf_GpuMemOffsetLabel" xml:space="preserve">
+    <value>मेमोरी क्लॉक ऑफ़सेट (MHz)</value>
+  </data>
+  <data name="Perf_GpuPowerLimitLabel" xml:space="preserve">
+    <value>GPU पावर सीमा (W)</value>
+  </data>
+  <data name="Perf_GpuApplyBtn" xml:space="preserve">
+    <value>GPU ट्यूनिंग लागू करें</value>
+  </data>
+  <data name="Perf_GpuResetBtn" xml:space="preserve">
+    <value>GPU ऑफ़सेट रीसेट करें</value>
+  </data>
+  <data name="Perf_GpuAppliedMsg" xml:space="preserve">
+    <value>GPU क्लॉक/पावर ट्यूनिंग अपडेट की गई।</value>
+  </data>
+  <data name="Perf_GpuPStateFormat" xml:space="preserve">
+    <value>{0} · {1} · थ्रॉटल: {2}</value>
+  </data>
+  <data name="Perf_BiosSwitchesTitle" xml:space="preserve">
+    <value>HP BIOS हार्डवेयर स्विच</value>
+  </data>
+  <data name="Perf_BiosSwitchesEmpty" xml:space="preserve">
+    <value>इस फ़र्मवेयर पर कोई लिखने योग्य InstrumentedBIOS टॉगल उपलब्ध नहीं है।</value>
+  </data>
+  <data name="Perf_BiosReadOnlyTag" xml:space="preserve">
+    <value>BIOS में केवल-पढ़ने योग्य</value>
+  </data>
+  <data name="Perf_BiosToggleUpdated" xml:space="preserve">
+    <value>BIOS हार्डवेयर स्विच अपडेट किया गया।</value>
+  </data>
+  <data name="Charge_EtaToLimitFormat" xml:space="preserve">
+    <value>सीमा तक अनुमानित समय: ~{0}</value>
+  </data>
+  <data name="Charge_EtaRemainingFormat" xml:space="preserve">
+    <value>शेष बैटरी समय: ~{0}</value>
+  </data>
+  <data name="Charge_HistoryTitle" xml:space="preserve">
+    <value>बैटरी स्वास्थ्य और घिसाव प्रवृत्ति</value>
+  </data>
+  <data name="Charge_HistoryDesc" xml:space="preserve">
+    <value>समय के साथ दैनिक रूप से लॉग की गई पूर्ण-चार्ज क्षमता बनाम डिज़ाइन क्षमता।</value>
+  </data>
+  <data name="Charge_HistoryEmpty" xml:space="preserve">
+    <value>दीर्घकालिक बैटरी स्वास्थ्य प्रवृत्ति को प्लॉट करने के लिए कम से कम 2 दैनिक स्नैपशॉट आवश्यक हैं।</value>
+  </data>
+  <data name="Charge_HistorySummaryFormat" xml:space="preserve">
+    <value>{0} दिन लॉग किए गए · नवीनतम: {1:0.0}% ({2} साइकिल)</value>
+  </data>
+  <data name="Lighting_EffectModeLabel" xml:space="preserve">
+    <value>डायनेमिक इफ़ेक्ट मोड</value>
+  </data>
+  <data name="Lighting_EffectSpeedLabel" xml:space="preserve">
+    <value>एनीमेशन गति</value>
+  </data>
+  <data name="Lighting_Effect_Static" xml:space="preserve">
+    <value>स्थिर रंग</value>
+  </data>
+  <data name="Lighting_Effect_Breathing" xml:space="preserve">
+    <value>ब्रीदिंग</value>
+  </data>
+  <data name="Lighting_Effect_ColorCycle" xml:space="preserve">
+    <value>कलर साइकिल</value>
+  </data>
+  <data name="Lighting_Effect_Temperature" xml:space="preserve">
+    <value>CPU/GPU तापमान प्रतिक्रियाशील</value>
+  </data>
+  <data name="Lighting_Effect_Battery" xml:space="preserve">
+    <value>बैटरी स्तर संकेतक</value>
+  </data>
+  <data name="Lighting_SeparateAcBatt" xml:space="preserve">
+    <value>अलग AC और बैटरी चमक</value>
+  </data>
+  <data name="Lighting_AcBrightness" xml:space="preserve">
+    <value>AC पावर चमक</value>
+  </data>
+  <data name="Lighting_BattBrightness" xml:space="preserve">
+    <value>बैटरी चमक</value>
+  </data>
+  <data name="Lighting_AutoOffLowBatt" xml:space="preserve">
+    <value>कम बैटरी पर बैकलाइट स्वतः बंद</value>
+  </data>
+  <data name="Lighting_LowBattThreshold" xml:space="preserve">
+    <value>कम बैटरी बंद सीमा</value>
+  </data>
+  <data name="Common_Failed" xml:space="preserve">
+    <value>विफल</value>
+  </data>
+  <data name="Common_EtaHoursMinsFormat" xml:space="preserve">
+    <value>{0}घं {1:D2}मि</value>
+  </data>
+  <data name="Common_EtaMinsFormat" xml:space="preserve">
+    <value>{0}मि</value>
+  </data>
+  <data name="Common_SecondsShortFormat" xml:space="preserve">
+    <value>{0}s</value>
+  </data>
+  <data name="Vitals_CpuPowerClockFallback" xml:space="preserve">
+    <value>Pkg: -- W · क्लॉक: -- GHz</value>
+  </data>
+  <data name="Vitals_ThrottleTcc" xml:space="preserve">
+    <value>TCC सीमा</value>
+  </data>
+  <data name="Perf_PresetName_SilentStudy" xml:space="preserve">
+    <value>शांत अध्ययन</value>
+  </data>
+  <data name="Perf_PresetName_BalancedDaily" xml:space="preserve">
+    <value>संतुलित दैनिक</value>
+  </data>
+  <data name="Perf_PresetName_MaxGaming" xml:space="preserve">
+    <value>अधिकतम गेमिंग</value>
+  </data>
+  <data name="Perf_PresetName_CoolQuietGaming" xml:space="preserve">
+    <value>कूल और शांत गेमिंग</value>
+  </data>
+  <data name="Perf_GpuD3ColdBadge" xml:space="preserve">
+    <value>D3cold</value>
+  </data>
+  <data name="Perf_GpuThrottle_None" xml:space="preserve">
+    <value>कोई नहीं</value>
+  </data>
+  <data name="Perf_GpuThrottle_Idle" xml:space="preserve">
+    <value>GPU निष्क्रिय</value>
+  </data>
+  <data name="Perf_GpuThrottle_PowerLimit" xml:space="preserve">
+    <value>पावर सीमा</value>
+  </data>
+  <data name="Perf_GpuThrottle_Thermal" xml:space="preserve">
+    <value>थर्मल</value>
+  </data>
+  <data name="Perf_GpuThrottle_HwSlowdown" xml:space="preserve">
+    <value>HW स्लोडाउन</value>
+  </data>
+  <data name="Perf_GpuThrottle_PowerBrake" xml:space="preserve">
+    <value>पावर ब्रेक</value>
+  </data>
+  <data name="Perf_GpuThrottle_AppClock" xml:space="preserve">
+    <value>ऐप क्लॉक</value>
+  </data>
+  <data name="Perf_GpuThrottle_Suspended" xml:space="preserve">
+    <value>निष्क्रिय / निलंबित</value>
+  </data>
+  <data name="Perf_BiosKey_ActionKeys" xml:space="preserve">
+    <value>एक्शन कुंजी मोड (Fn लॉक)</value>
+  </data>
+  <data name="Perf_BiosKey_FanAlwaysOn" xml:space="preserve">
+    <value>पंखा हमेशा चालू (AC)</value>
+  </data>
+  <data name="Perf_BiosKey_UsbCharging" xml:space="preserve">
+    <value>बंद होने पर USB चार्जिंग</value>
+  </data>
+  <data name="Perf_BiosVal_Enabled" xml:space="preserve">
+    <value>सक्षम</value>
+  </data>
+  <data name="Perf_BiosVal_Disabled" xml:space="preserve">
+    <value>अक्षम</value>
+  </data>
+  <data name="Charge_FwMode_InhibitRun" xml:space="preserve">
+    <value>Inhibit (0x0500 - SBIS)</value>
+  </data>
+  <data name="Charge_FwMode_HoldRun" xml:space="preserve">
+    <value>Hold (0x0300 - SBTC)</value>
+  </data>
+  <data name="Charge_FwMode_Hold" xml:space="preserve">
+    <value>Hold (SBTC)</value>
+  </data>
+  <data name="Charge_FwMode_Auto" xml:space="preserve">
+    <value>Auto (सामान्य चार्ज)</value>
+  </data>
+  <data name="Charge_FwMode_Inhibit" xml:space="preserve">
+    <value>Inhibit (SBIS)</value>
+  </data>
+  <data name="Charge_FwMode_Keep" xml:space="preserve">
+    <value>Keep (अपरिवर्तित रखें)</value>
+  </data>
+  <data name="Charge_FwBtn_Auto" xml:space="preserve">
+    <value>Auto (0x0000)</value>
+  </data>
+  <data name="Charge_FwBtn_Inhibit" xml:space="preserve">
+    <value>Inhibit (0x0500)</value>
+  </data>
+  <data name="Charge_FwBtn_Hold" xml:space="preserve">
+    <value>Hold (0x0300)</value>
+  </data>
+  <data name="Charge_FwReported_Auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Charge_FwReported_Inhibit" xml:space="preserve">
+    <value>Inhibit</value>
+  </data>
+  <data name="Charge_FwReported_Hold" xml:space="preserve">
+    <value>Hold</value>
+  </data>
+  <data name="Lighting_KbType_Normal" xml:space="preserve">
+    <value>एकल-रंग बैकलिट</value>
+  </data>
+  <data name="Lighting_KbType_FourZoneWithNumpad" xml:space="preserve">
+    <value>4-ज़ोन RGB (नमपैड के साथ)</value>
+  </data>
+  <data name="Lighting_KbType_FourZoneWithoutNumpad" xml:space="preserve">
+    <value>4-ज़ोन RGB (टेनकीलेस)</value>
+  </data>
+  <data name="Lighting_KbType_Rgb" xml:space="preserve">
+    <value>प्रति-कुंजी RGB</value>
+  </data>
+  <data name="Lighting_KbType_OneZoneWithNumpad" xml:space="preserve">
+    <value>1-ज़ोन RGB (नमपैड के साथ)</value>
+  </data>
+  <data name="Lighting_KbType_OneZoneWithoutNumpad" xml:space="preserve">
+    <value>1-ज़ोन RGB (टेनकीलेस)</value>
+  </data>
+  <data name="Error_ServiceUnreachable" xml:space="preserve">
+    <value>बैकग्राउंड नियंत्रण सेवा चल नहीं रही है या पहुंच योग्य नहीं है।</value>
+  </data>
+</root>

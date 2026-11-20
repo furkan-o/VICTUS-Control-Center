@@ -4,8 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="Transparent">
 
-    <ScrollViewer Padding="28,20,28,28" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="18" MaxWidth="1120">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="28,24,28,28" Spacing="20">
 
             <!-- Header -->
             <Grid ColumnSpacing="16">
@@ -14,10 +14,10 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Spacing="4">
-                    <TextBlock x:Name="TitleText" Style="{StaticResource OmenSectionTitleStyle}" FontSize="24" />
-                    <TextBlock x:Name="SubtitleText" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="TitleText" Style="{StaticResource OmenSectionTitleStyle}" />
+                    <TextBlock x:Name="SubtitleText" FontSize="13" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Border Background="{ThemeResource OmenCardBackgroundBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,8" VerticalAlignment="Center">
                         <TextBlock x:Name="BatteryPackText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="HP Battery" />
                     </Border>
@@ -189,7 +189,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="CalibrationHeaderText" Text="BATTERY CALIBRATION" FontSize="12" FontWeight="Bold" CharacterSpacing="90" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                            <TextBlock x:Name="CalibrationHeaderText" Text="BATTERY CALIBRATION" Style="{StaticResource OmenCardTitleStyle}" />
                             <TextBlock x:Name="CalibrationDescText" Text="Recalibrate the battery fuel gauge by charging to 100%, discharging on battery to a target %, and recharging to 100%. Normal charge limits are temporarily bypassed and automatically restored." TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
                         </StackPanel>
                         <Border Grid.Column="1" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,6" VerticalAlignment="Top">
@@ -226,7 +226,7 @@
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="LimitsHeaderText" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        <TextBlock x:Name="LimitsHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                         <TextBlock x:Name="LimitsDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
 
@@ -269,7 +269,7 @@
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="AdvHeaderText" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        <TextBlock x:Name="AdvHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                         <TextBlock x:Name="AdvDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
 
@@ -381,7 +381,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock x:Name="ServiceMgmtHeaderText" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            <TextBlock x:Name="ServiceMgmtHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                             <TextBlock x:Name="ServiceMgmtDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <Button Grid.Column="1" x:Name="ServiceCheckBtn" Style="{StaticResource OmenSegmentButtonStyle}" VerticalAlignment="Top" Click="OnServiceCheckClicked" />
@@ -446,7 +446,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Spacing="3">
-                            <TextBlock x:Name="TerminalHeaderText" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            <TextBlock x:Name="TerminalHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                             <TextBlock x:Name="TerminalDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
