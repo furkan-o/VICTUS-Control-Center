@@ -20,28 +20,61 @@ A lightweight, telemetry-free **WinUI 3 + Elevated LocalSystem Service** control
 | **Charging Control** | **Settings** |
 | ![Charging Control](./Screenshots/charging.png) | ![Settings](./Screenshots/settings.png) |
 
-
 ---
 
 ## Key Features
 
-- **System Vitals**: Real-time CPU/GPU temperature (°C / °F), CPU/RAM utilization, storage health overview (loaded on startup to keep layout stable), active fan RPMs, and top resource processes.
+- **System Vitals**:
+  - Real-time CPU/GPU temperature (°C / °F), CPU/RAM utilization, storage drive health & temperatures.
+  - Collapsible **60-second live telemetry line graphs** (CPU/GPU temps, utilization, fan RPMs, battery charge/discharge wattage).
+  - Dedicated expandable **CPU Per-Core Temperatures** grid with stable scroll memory.
+  - Dedicated expandable **GPU & iGPU Details Card** (NVIDIA discrete GPU and Intel Iris Xe / AMD Radeon integrated GPU stats, active power state, VRAM clocks/memory, PCIe generation & lanes, and throttle reasons).
+  - Top resource-consuming processes with live discrete GPU engine activity tracking.
+  - Session min / avg / max temperature & power metrics tracker.
+
 - **Performance Control**:
-  - Switch HP BIOS power/thermal policies (`Eco`, `Balanced`, `Performance`) synced with Windows 11 Power Modes (`powrprof.dll`).
-  - Optional automation (`Auto Eco on Battery`, `Auto Performance on Game`, `Dynamic Power`).
+  - Switch HP BIOS power/thermal policies (`Eco`, `Balanced`, `Performance`, and **`Quiet`** mode) synced with Windows 11 Power Modes (`powrprof.dll`).
+  - **CPU Power & Thermal Limits (PL1 / PL2 & TCC Offset)**: Direct MSR tuning via kernel driver interface with seamless Windows Power Plan / PPM fallback when undervolt protection is active.
+  - **NVIDIA dGPU Clock & Power Tuning (NVML)**: Core clock offset, memory clock offset, and adjustable GPU power limit targeting.
+  - **HP BIOS Hardware Switches**: Direct toggles for HP Adaptive Battery Optimizer (ABO), Fast Charge BIOS control, and Fan Always On AC/Battery behavior.
   - Thermal fan control (`Auto`, `Max`, `Manual` slider, and editable **Dynamic Fan Curve** referenced by CPU / GPU / IR sensor).
-- **Graphics Switcher**: Read and switch GPU MUX state (`Hybrid` / `Discrete`) via HP BIOS WMI (`0x00001` / `0x00002` `0x52`).
-- **Lighting**: Native Windows 11 Dynamic Lighting (`LampArray` + optional `OMENLighting` VHF driver installer), 4-zone BIOS WMI fallback (`0x20009`), and an optional NTFS hardlink launcher for **OMEN Light Studio** (`Settings`).
+  - **Timed Fan Purge / Cooldown**: 60-second automatic maximum RPM purge for rapid temperature dissipation.
+  - **IR Sensor Bypass**: Built-in workaround mode for laptops with detached/faulty lid hall-effect sensors.
+  - **Quick Profiles & Custom Presets**: Save, load, and switch custom hardware tuning profiles with one click.
+  - **Windows Key Lock (Game Mode)**: Low-level keyboard hook to prevent accidental Start menu interruptions during gaming.
+  - **Auto Display Refresh Rate**: Dynamically switches display refresh rate (e.g., 144Hz on AC power vs. 60Hz on Battery).
+
+- **Graphics Switcher**: Read and switch GPU MUX state (`Hybrid` / `Discrete`) via HP BIOS WMI (`0x00001` / `0x00002` `0x52`), including Advanced Optimus detection.
+
+- **Lighting**:
+  - Native Windows 11 Dynamic Lighting (`LampArray` + optional `OMENLighting` VHF driver installer).
+  - 4-Zone BIOS WMI fallback (`0x20009`) with reactive modes (Static, Breathing, Color Cycle, CPU/GPU Temp Reactive, Battery Level Reactive).
+  - Separate AC vs. Battery brightness controls, low-battery auto-off backlight, and idle auto-off backlight timeout.
+  - Optional NTFS hardlink launcher for **OMEN Light Studio** via Settings.
+
 - **Charge Control** *(Integrated HP Charge Limiter)*:
   - Hysteresis charge threshold engine (`Stop` / `Start`, presets `60%` / `80%` / `90%`) using HP BIOS WMI `hpqBIntM` (`0x2B` GBCC/SBCC: `Auto 0x0000`, `Hold 0x0300`, `Inhibit 0x0500`).
   - **Smart Bypass**: Temporary `Until 100% Full`, `Charge 1 Hour`, or `Disable Bypass` without overwriting saved limits.
+  - **Battery Calibration Workflow**: Semi-automated recalibration cycle for degraded battery fuel gauges.
+  - **Battery Health & Wear Trend**: Historical canvas graph plotting estimated capacity loss over time.
   - **Thermal Guard**: Pauses charging above configurable battery temperature threshold, plus suspend/resume and shutdown `OffMode` / `OffMin` handling.
   - Live telemetry: Battery temp, health %, cycles (`BatteryCycleCount` / `GBTI 0x07` / `powercfg` estimate), voltage, power flow, remaining/full/design capacity, and authoritative **HP Adaptive Battery Optimizer** status (`root\hp\InstrumentedBIOS:HP_BIOSSetting`).
   - Built-in **Background Service Controls** (conflict detection against other repo maker @kralonur's `hp-charge-limit-rs`) and interactive **Debug & WMI Diagnostics Terminal** (`check`, `gbcc`, `gbti`, `abo`, `service`, `set auto|inhibit|hold`).
-- **UX, Tray & Localization**:
-  - **Dark / Light / System** themes matching HP Victus / OMEN gradient styling.
-  - Full live switching between **English (`en-US`)** and **Turkish (`tr-TR`)** (`330` synchronized string keys).
-  - Native Win32 **System Tray** icon (transparent monochrome V logo) with configurable **Show tray icon** and **Minimize to tray on exit**.
+
+- **UX, Tray, Backup & Multi-Language Support**:
+  - **Unified WinUI 3 Design**: Fully aligned typography, card hierarchy, and spacing across all views with custom OMEN red/orange accent gradients.
+  - **Dark / Light / System** themes.
+  - **7 Languages Supported**: Complete live runtime switching with 100% key and placeholder parity (598 synchronized keys across code and `.resw` files):
+    - 🇺🇸 **English** (`en-US`)
+    - 🇹🇷 **Türkçe** (`tr-TR`)
+    - 🇮🇳 **हिन्दी** (`hi-IN`)
+    - 🇫🇷 **Français** (`fr-FR`)
+    - 🇩🇪 **Deutsch** (`de-DE`)
+    - 🇪🇸 **Español** (`es-ES`)
+    - 🇷🇺 **Русский** (`ru-RU`)
+  - **System Tray Integration**: Native tray icon displaying live CPU/GPU temps, fan RPM, and battery level in tooltip; right-click context menu for quick power modes, fan purge, charge bypass, and game mode lock.
+  - **Config Backup & Restore**: Export and import complete application settings, custom fan curves, power limits, lighting, and charge configurations to JSON.
+  - **System Notifications & Alerts**: Configurable toast alerts for high CPU temp, high GPU temp, high battery temp, and low battery levels.
 
 ---
 
@@ -49,9 +82,9 @@ A lightweight, telemetry-free **WinUI 3 + Elevated LocalSystem Service** control
 
 | Component | Target | Purpose |
 | :--- | :--- | :--- |
-| `VictusControlCenter.Contracts` | `net8.0-windows10.0.19041.0` | Shared enums, IPC DTOs (`IpcContracts`), and bundled JSON profile loader (`OmenDataLoader`). |
-| `VictusControlCenter.Service` | `net8.0-windows10.0.19041.0` | Elevated `LocalSystem` Windows Service (`VictusControlCenterService`) owning serialized access to `root\wmi:hpqBIntM` (`0x20008`, `0x20009`, `0x01`/`0x02`, `0x2B`, `0x07`), thermal loop, and `ChargeControlManager`. Exposes Named Pipe `\\.\pipe\OmenControlService_IPC`. |
-| `VictusControlCenter.App` | `net8.0-windows10.0.19041.0` | Packaged WinUI 3 desktop client (`runFullTrust`) using Windows App SDK 1.6. |
+| `VictusControlCenter.Contracts` | `net11.0-windows10.0.19041.0` | Shared enums, IPC DTOs (`IpcContracts`), GPU helpers, and bundled JSON profile loader (`OmenDataLoader`). |
+| `VictusControlCenter.Service` | `net11.0-windows10.0.19041.0` | Elevated `LocalSystem` Windows Service (`VictusControlCenterService`) owning serialized access to `root\wmi:hpqBIntM` (`0x20008`, `0x20009`, `0x01`/`0x02`, `0x2B`, `0x07`), thermal loop, NVML GPU tuning, CPU power limit adjustments, and `ChargeControlManager`. Exposes Named Pipe `\\.\pipe\OmenControlService_IPC`. |
+| `VictusControlCenter.App` | `net11.0-windows10.0.19041.0` | Packaged WinUI 3 desktop client (`runFullTrust`) using Windows App SDK 1.6 with Mica backdrop and system tray service. |
 
 ---
 
@@ -62,27 +95,13 @@ A lightweight, telemetry-free **WinUI 3 + Elevated LocalSystem Service** control
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - Visual Studio 2022+ (or MSBuild Build Tools) with **Windows App SDK 1.6** & **Windows SDK `10.0.26100.0`**
 
-### 1. Generate a Local Code-Signing Certificate (First Clone Only)
-MSIX signing certificates (`*.pfx` / `*.cer`) are excluded via `.gitignore`. Before building the MSIX package on a fresh clone, create or assign a self-signed certificate in `VictusControlCenter.App\` matching `<PackageCertificateKeyFile>VictusControlCenter_Dev.pfx</PackageCertificateKeyFile>` (or update `PackageCertificateKeyFile` in `VictusControlCenter.App.csproj`):
-
-```powershell
-# Example (Visual Studio -> Project -> Packaging -> Create Test Certificate, or PowerShell):
-$cert = New-SelfSignedCertificate -Type Custom -Subject "CN=OmenControlCenterDev" `
-  -KeyUsage DigitalSignature -FriendlyName "VICTUS Control Center Dev" `
-  -CertStoreLocation "Cert:\CurrentUser\My" `
-  -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
-$pwd = ConvertTo-SecureString -String "ChangeMe123!" -Force -AsPlainText
-Export-PfxCertificate -Cert $cert -FilePath ".\VictusControlCenter.App\VictusControlCenter_Dev.pfx" -Password $pwd
-```
-
-### 2. Build (`Release | x64`)
+### 1. Build (`Release | x64`)
 ```powershell
 dotnet restore VictusControlCenter.sln
-& "C:\Program Files\Microsoft Visual Studio\18\Professional\MSBuild\Current\Bin\amd64\MSBuild.exe" VictusControlCenter.sln /t:Build /p:Configuration=Release /p:Platform=x64 /m:1 /v:minimal
+dotnet build VictusControlCenter.sln -c Release -p:Platform=x64
 ```
-*(Adjust the `MSBuild.exe` path for VS 2022 Enterprise/Community if needed.)*
 
-### 3. Install Service + Certificate + MSIX (Administrator PowerShell)
+### 2. Install Service + Certificate + MSIX (Administrator PowerShell)
 Enable **Developer Mode** or **Sideload apps** in *Windows Settings -> System -> For developers*, then run:
 
 ```powershell
@@ -97,7 +116,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 > ```
 
 Individual helper scripts under `Scripts\`:
-- `.\Scripts\Install-OmenControlService.ps1 -Configuration Release` — installs/updates `VictusControlCenterService` (`-UseScheduledTask` fallback supported).
+- `.\Scripts\Install-OmenControlService.ps1 -Configuration Release` — installs/updates `VictusControlCenterService`.
 - `.\Scripts\Install-OmenLightingDriver.ps1 -LightingDevice 0` — optional `OMENLighting` VHF driver setup.
 - `.\Scripts\Uninstall-OmenControlService.ps1` — removes service (add `-RemoveProgramData` to remove `%ProgramData%\VictusControlCenter`).
 
@@ -118,24 +137,54 @@ Licensed under the **[PolyForm Noncommercial License 1.0.0](./LICENSE)** (`PolyF
 
 **HP Victus / OMEN** dizüstü bilgisayarlar (`SSID: 8BBE`, `Roaree` platformu ve uyumlu HP ACPI-WMI sistemleri) için geliştirilmiş; **OMEN Gaming Hub** kaldırıldıktan sonra bile tüm donanım kontrollerini telemetrisiz ve bağımsız sürdüren **WinUI 3 + Yetkili LocalSystem Servisi** kontrol merkezidir.
 
-> **Ekran Görüntüleri:** Sistem Değerleri, Performans Kontrolü, Grafik Değiştirici, Klavye Aydınlatması ve Şarj Kontrol sekmelerine ait uygulama görselleri için yukarıdaki [Screenshots](#screenshots) galerisine göz atabilirsiniz ([`screenshots/`](./screenshots)).
+> **Ekran Görüntüleri:** Sistem Değerleri, Performans Kontrolü, Grafik Değiştirici, Klavye Aydınlatması, Şarj Kontrol ve Ayarlar sekmelerine ait uygulama görselleri için yukarıdaki [Screenshots](#screenshots) galerisine göz atabilirsiniz ([`screenshots/`](./screenshots)).
 
 ### Öne Çıkan Özellikler
-- **Sistem Değerleri (`System Vitals`)**: CPU/GPU sıcaklıkları (°C / °F), CPU/RAM kullanımı, açılışta güncellenen kararlı depolama durumu, fan devirleri ve en çok kaynak tüketen işlemler.
-- **Performans Kontrolü (`Performance Control`)**: HP BIOS güç/termal modları (`Eco`, `Dengeli`, `Performans`), Windows 11 güç modu senkronizasyonu, otomatik pil/oyun profilleri, manuel fan kaydırıcısı ve özelleştirilebilir dinamik fan eğrisi.
-- **Grafik Değiştirici (`Graphics Switcher`)**: BIOS WMI üzerinden GPU MUX (`Hybrid` / `Discrete`) geçişi.
-- **Aydınlatma (`Lighting`)**: Windows Dinamik Aydınlatma (`LampArray` + isteğe bağlı `OMENLighting` sürücüsü), doğrudan 4 bölgeli BIOS WMI kontrolü (`0x20009`) ve Ayarlar üzerinden OMEN Light Studio NTFS hardlink desteği.
+
+- **Sistem Değerleri (`System Vitals`)**:
+  - Gerçek zamanlı CPU/GPU sıcaklıkları (°C / °F), CPU/RAM kullanımı, disk sağlık durumu ve sıcaklıkları.
+  - Açılıp kapanabilir **60 saniyelik canlı telemetri grafiği** (CPU/GPU sıcaklıkları, fan devirleri, pil şarj/deşarj gücü).
+  - Sayfa kaydırma konumunu koruyan **CPU Çekirdek Sıcaklıkları** detay paneli.
+  - Ayrıntılı **GPU ve iGPU Bilgi Kartı** (NVIDIA harici kart ve Intel Iris Xe / AMD dahili grafik durumu, VRAM saatleri, PCIe hatları ve kısılma/throttle nedenleri).
+  - En çok kaynak tüketen işlemler ve dGPU etkinlik takibi; oturum içi minimum / ortalama / maksimum değer kaydı.
+
+- **Performans Kontrolü (`Performance Control`)**:
+  - HP BIOS güç/termal modları (`Eco`, `Dengeli`, `Performans` ve **`Sessiz` / `Quiet`**) ve Windows 11 güç modu senkronizasyonu.
+  - **CPU Güç ve Sıcaklık Sınırları (PL1 / PL2 & TCC Offset)**: MSR ve Windows PPM tabanlı güç/sıcaklık tavanı ayarı.
+  - **NVIDIA dGPU Saat ve Güç Ayarı (NVML)**: Çekirdek/bellek frekans ofseti ve güç limiti yönetimi.
+  - **HP BIOS Donanım Anahtarları**: HP Adaptive Battery Optimizer (ABO), Hızlı Şarj ve Prizde Fan Sürekli Açık seçeneklerini doğrudan yönetme.
+  - Manuel fan kaydırıcısı, özelleştirilebilir **Dinamik Fan Eğrisi** ve tek tıkla 60 saniyelik **Maksimum Fan Tahliyesi (Fan Purge)**.
+  - **IR Sensör Bypass**: Hall-effect sensörü arızalı veya kapağı açık algılanan cihazlar için performans koruma modu.
+  - **Windows Tuşu Kilidi (Oyun Modu)** ve **Otomatik Ekran Yenileme Hızı (Priz/Pil Hz Değişimi)**.
+  - Özel donanım profillerini kaydetme ve hızlıca geçiş yapma.
+
+- **Grafik Değiştirici (`Graphics Switcher`)**: BIOS WMI üzerinden GPU MUX (`Hybrid` / `Discrete`) geçişi ve Advanced Optimus durumu.
+
+- **Aydınlatma (`Lighting`)**:
+  - Windows Dinamik Aydınlatma (`LampArray` + isteğe bağlı `OMENLighting` sürücüsü).
+  - 4 bölgeli BIOS WMI yedeği (`0x20009`), sıcaklık/pil duyarlı dinamik efektler.
+  - Priz ve pil için bağımsız parlaklık, düşük pilde otomatik kapatma ve boşta kalma zaman aşımı.
+  - OMEN Light Studio NTFS hardlink entegrasyonu.
+
 - **Şarj Kontrol (`Charge Control`)**:
-  - HP BIOS WMI `0x2B` (GBCC/SBCC) üzerinden histerezisli şarj eşikleri (`%60`, `%80`, `%90` veya özel üst/alt sınır), **Geçici Bypass** (`%100 Dolana Kadar`, `1 Saat`), **Termal Koruma** ve uyku/kapanış modları.
-  - Canlı pil sıcaklığı, sağlık %, döngü sayısı, voltaj, güç akışı ve doğrudan `HP_BIOSSetting` üzerinden **Adaptive Battery Optimizer** durumu.
-  - En altta yerleşik **Windows Servis Yönetimi** (diğer repo sahibi @kralonur'un `hp-charge-limit-rs` çakışma kontrolü dahil) ve etkileşimli **Debug & WMI Tanılama Terminali**.
-- **Tema, Sistem Tepsisi ve Dil**: Koyu / Açık tema, canlı **Türkçe / İngilizce** dil geçişi, pencereyi kapatınca tepsiye küçültme desteği ve Windows 11 uyumlu şeffaf siyah **V** sistem tepsisi simgesi.
+  - HP BIOS WMI `0x2B` (GBCC/SBCC) üzerinden histerezisli şarj eşikleri (`%60`, `%80`, `%90` veya özel üst/alt sınır).
+  - **Akıllı Geçici Bypass**: `%100 Dolana Kadar` veya `1 Saatlik Şarj` seçenekleri.
+  - **Batarya Kalibrasyonu**: Pil göstergesini sıfırlayan yarı otomatik döngü.
+  - **Aşınma ve Sağlık Eğilimi Grafiği**: Pil kapasite kaybını takip eden geçmiş grafiği.
+  - **Termal Koruma**, uyku ve kapanış yönetimi, canlı voltaj, güç akışı ve Adaptive Battery Optimizer durumu.
+  - Entegre WMI teşhis ve servis terminali.
+
+- **Arayüz, Sistem Tepsisi ve 7 Dil Desteği**:
+  - Tüm sekmelerde tutarlı WinUI 3 kart, başlık ve tipografi düzeni.
+  - Canlı **7 Dil Desteği** (tam anahtar ve biçimlendirici uyumuyla): Türkçe, İngilizce, Hintçe, Fransızca, Almanca, İspanyolca ve Rusça.
+  - CPU/GPU sıcaklıkları ve fan devrini gösteren gelişmiş **Sistem Tepsisi Simgesi** ve sağ tık hızlı menüsü.
+  - Tüm ayarları tek tıkla JSON olarak dışa/içe aktaran **Yedekleme ve Geri Yükleme**.
+  - Özelleştirilebilir yüksek sıcaklık ve düşük pil Windows bildirimleri.
 
 ### Kurulum (Yönetici PowerShell)
 ```powershell
-# İsteğe bağlı olarak ilk klonda kendi dev sertifikanızı VictusControlCenter.App\VictusControlCenter_Dev.pfx olarak oluşturduktan sonra:
 dotnet restore VictusControlCenter.sln
-& "C:\Program Files\Microsoft Visual Studio\18\Professional\MSBuild\Current\Bin\amd64\MSBuild.exe" VictusControlCenter.sln /t:Build /p:Configuration=Release /p:Platform=x64 /m:1 /v:minimal
+dotnet build VictusControlCenter.sln -c Release -p:Platform=x64
 
 Set-ExecutionPolicy -Scope Process Bypass
 .\Scripts\Install-All.ps1 -InstallLightingDriver
