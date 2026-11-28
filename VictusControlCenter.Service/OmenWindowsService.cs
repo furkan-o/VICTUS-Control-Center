@@ -14,11 +14,10 @@ public sealed class OmenWindowsService : ServiceBase
     private const uint CtrlLogoffEvent = 5;
     private const uint CtrlShutdownEvent = 6;
     private const uint DeviceNotifyCallback = 2;
-    private const uint PbtPowerSettingChange = 0x8013;
+    private const uint PbtApmSuspend = 0x0004;
+    private const uint PbtApmResumeSuspend = 0x0007;
+    private const uint PbtApmResumeAutomatic = 0x0012;
     private const uint InvalidSessionId = 0xFFFFFFFF;
-
-    // GUID_LOW_POWER_EPOCH: signaled when entering/exiting Modern Standby (S0ix)
-    private static readonly Guid GuidLowPowerEpoch = new("02731015-4510-4526-99e6-e5a17ebd1aea");
 
     private delegate bool ConsoleCtrlDelegate(uint ctrlType);
 
@@ -30,14 +29,6 @@ public sealed class OmenWindowsService : ServiceBase
     {
         public IntPtr Callback;
         public IntPtr Context;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct POWERBROADCAST_SETTING
-    {
-        public Guid PowerSetting;
-        public uint DataLength;
-        public byte Data;
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -52,14 +43,13 @@ public sealed class OmenWindowsService : ServiceBase
     private static extern uint WTSGetActiveConsoleSessionId();
 
     [DllImport("powrprof.dll", SetLastError = true)]
-    private static extern uint PowerSettingRegisterNotification(
-        ref Guid settingGuid,
+    private static extern uint PowerRegisterSuspendResumeNotification(
         uint flags,
         ref DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS recipient,
         out IntPtr registrationHandle);
 
     [DllImport("powrprof.dll", SetLastError = true)]
-    private static extern uint PowerSettingUnregisterNotification(IntPtr registrationHandle);
+    private static extern uint PowerUnregisterSuspendResumeNotification(IntPtr registrationHandle);
 
     private ThermalAndPowerEngine? _engine;
     private IpcPipeServer? _pipeServer;
@@ -159,47 +149,41 @@ public sealed class OmenWindowsService : ServiceBase
     {
         try
         {
-            _powerCallbackDelegate = OnPowerSettingCallback;
+            _powerCallbackDelegate = OnSuspendResumeCallback;
             var subParams = new DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS
             {
                 Callback = Marshal.GetFunctionPointerForDelegate(_powerCallbackDelegate),
                 Context = IntPtr.Zero
             };
-            Guid guid = GuidLowPowerEpoch;
-            if (PowerSettingRegisterNotification(ref guid, DeviceNotifyCallback, ref subParams, out IntPtr handle) == 0)
+            if (PowerRegisterSuspendResumeNotification(DeviceNotifyCallback, ref subParams, out IntPtr handle) == 0)
             {
                 _lowPowerEpochRegHandle = handle;
             }
         }
         catch
         {
-            // Ignore on OS builds without GUID_LOW_POWER_EPOCH.
+            // Ignore on hosts where suspend/resume callback registration is unavailable.
         }
     }
 
-    private uint OnPowerSettingCallback(IntPtr context, uint type, IntPtr setting)
+    private uint OnSuspendResumeCallback(IntPtr context, uint type, IntPtr setting)
     {
-        if (type == PbtPowerSettingChange && setting != IntPtr.Zero)
+        try
         {
-            try
+            switch (type)
             {
-                POWERBROADCAST_SETTING pbs = Marshal.PtrToStructure<POWERBROADCAST_SETTING>(setting);
-                if (pbs.PowerSetting == GuidLowPowerEpoch && pbs.DataLength >= 1)
-                {
-                    if (pbs.Data != 0)
-                    {
-                        _engine?.HandleSuspend();
-                    }
-                    else
-                    {
-                        _engine?.HandleResume();
-                    }
-                }
+                case PbtApmSuspend:
+                    _engine?.HandleSuspend();
+                    break;
+                case PbtApmResumeSuspend:
+                case PbtApmResumeAutomatic:
+                    _engine?.HandleResume();
+                    break;
             }
-            catch
-            {
-                // Keep callback resilient.
-            }
+        }
+        catch
+        {
+            // Keep callback resilient.
         }
 
         return 0;
@@ -221,7 +205,7 @@ public sealed class OmenWindowsService : ServiceBase
         {
             try
             {
-                PowerSettingUnregisterNotification(_lowPowerEpochRegHandle);
+                PowerUnregisterSuspendResumeNotification(_lowPowerEpochRegHandle);
             }
             catch
             {
