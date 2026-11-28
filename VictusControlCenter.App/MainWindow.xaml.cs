@@ -42,6 +42,10 @@ public sealed partial class MainWindow : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(IntPtr hWnd);
+
     private const int SwRestore = 9;
     private const int SwShow = 5;
 
@@ -256,7 +260,7 @@ public sealed partial class MainWindow : Window
                 attached = AttachThreadInput(foregroundThread, currentThread, true);
             }
 
-            ShowWindow(_hwnd, SwRestore);
+            ShowWindow(_hwnd, IsIconic(_hwnd) ? SwRestore : 5 /* SW_SHOW */);
             BringWindowToTop(_hwnd);
             SetForegroundWindow(_hwnd);
         }
@@ -307,14 +311,14 @@ public sealed partial class MainWindow : Window
 
         _trayIcon.SetVisible(AppServiceLocator.Preferences.ShowTrayIcon, appTitle);
 
-        bool isDark = !string.Equals(AppServiceLocator.Preferences.ThemeMode, "Light", StringComparison.OrdinalIgnoreCase);
+        bool isDark = IsEffectiveDarkTheme();
         UpdateCaptionButtonColors(isDark);
 
-        TabSystemVitals.Content = Loc("Nav_SystemVitals", "System Vitals");
-        TabPerformanceControl.Content = Loc("Nav_PerformanceControl", "Performance Control");
-        TabGraphicsSwitcher.Content = Loc("Nav_GraphicsSwitcher", "Graphics Switcher");
-        TabLighting.Content = Loc("Nav_Lighting", "Lighting");
-        TabChargeControl.Content = Loc("Nav_ChargeControl", "Charge Control");
+        TabSystemVitalsText.Text = Loc("Nav_SystemVitals", "System Vitals");
+        TabPerformanceControlText.Text = Loc("Nav_PerformanceControl", "Performance Control");
+        TabGraphicsSwitcherText.Text = Loc("Nav_GraphicsSwitcher", "Graphics Switcher");
+        TabLightingText.Text = Loc("Nav_Lighting", "Lighting");
+        TabChargeControlText.Text = Loc("Nav_ChargeControl", "Charge Control");
 
         ToolTipService.SetToolTip(SettingsButton, Loc("Tooltip_Settings", "Settings"));
 
@@ -353,7 +357,7 @@ public sealed partial class MainWindow : Window
 
     private void UpdateTabHighlight()
     {
-        bool isDark = !string.Equals(AppServiceLocator.Preferences.ThemeMode, "Light", StringComparison.OrdinalIgnoreCase);
+        bool isDark = IsEffectiveDarkTheme();
         Brush primaryBrush = new SolidColorBrush(isDark ? Colors.White : Color.FromArgb(255, 21, 23, 28));
         Brush secondaryBrush = new SolidColorBrush(isDark ? Color.FromArgb(255, 180, 182, 194) : Color.FromArgb(255, 83, 88, 101));
         Brush accentGradient = CreateAccentGradientBrush();
@@ -470,6 +474,11 @@ public sealed partial class MainWindow : Window
             _trayIcon.UpdateTooltip(string.Join(" | ", parts));
         }
 
+        else
+        {
+            _trayIcon.UpdateTooltip("Victus CC | Service disconnected");
+        }
+
         _ = DispatcherQueue.TryEnqueue(() =>
         {
             UpdateServiceBadgeVisual(frame.IsServiceConnected);
@@ -510,18 +519,36 @@ public sealed partial class MainWindow : Window
         AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
     }
 
+    private bool IsEffectiveDarkTheme()
+    {
+        string theme = AppServiceLocator.Preferences.ThemeMode;
+        if (string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (string.Equals(theme, "Light", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return RootGrid.ActualTheme == ElementTheme.Dark;
+    }
+
     private static async Task HandleTrayThermalModeAsync(OmenThermalMode mode)
     {
-        ServiceStateDto? state = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState;
+        ServiceStateDto? state = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState
+            ?? await AppServiceLocator.PipeClient.GetStateAsync().ConfigureAwait(false);
         await AppServiceLocator.PipeClient.SetThermalControlAsync(new SetThermalControlRequest
         {
             ThermalMode = mode,
             ManualFanPercent = state?.ManualFanPercent ?? 50,
             IndependentFanControl = state?.IndependentFanControl ?? false,
             ManualFan2Percent = state?.ManualFan2Percent ?? 50,
-            DynamicFanCurveEnabled = state?.DynamicFanCurveEnabled ?? false,
+            DynamicFanCurveEnabled = mode == OmenThermalMode.Manual && (state?.DynamicFanCurveEnabled ?? false),
             ReferenceTemp = state?.ReferenceTemp ?? FanReferenceTemp.Cpu,
-            CustomFanCurve = state?.CustomFanCurve
+            CustomFanCurve = state?.CustomFanCurve,
+            BypassIrSensor = state?.BypassIrSensor ?? false
         }).ConfigureAwait(false);
         AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
     }

@@ -14,7 +14,7 @@ public sealed partial class DriverManager
     private const string OmenLightingRegistrySubKey = @"SYSTEM\CurrentControlSet\Services\OMENLighting";
     private const string OmenLightingParamsSubKey = @"SYSTEM\CurrentControlSet\Services\OMENLighting\Parameters";
 
-    [GeneratedRegex(@"Published Name\s*:\s*(oem\d+\.inf)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:^|\r?\n)[^\r\n:]+:\s*(oem\d+\.inf)\b", RegexOptions.IgnoreCase)]
     private static partial Regex PublishedNameRegex();
 
     public bool IsOmenLightingDriverInstalled()
@@ -55,6 +55,12 @@ public sealed partial class DriverManager
 
             RemoveExistingPublishedInfs();
 
+            // Pre-populate LightingDevice parameter before /install starts ROOT\OMENLighting\0.
+            using (RegistryKey preParamsKey = Registry.LocalMachine.CreateSubKey(OmenLightingParamsSubKey, writable: true))
+            {
+                preParamsKey.SetValue("LightingDevice", lightingDeviceValue, RegistryValueKind.DWord);
+            }
+
             var (addExit, addOut, addErr) = RunProcess("pnputil.exe", $"/add-driver \"{infPath}\" /install");
             // pnputil returns 0 on success or 3010 (ERROR_SUCCESS_REBOOT_REQUIRED).
             if (addExit != 0 && addExit != 3010)
@@ -63,10 +69,13 @@ public sealed partial class DriverManager
                 return (false, $"pnputil /add-driver failed (exit {addExit}): {detail.Trim()}");
             }
 
-            using RegistryKey paramsKey = Registry.LocalMachine.CreateSubKey(OmenLightingParamsSubKey, writable: true);
-            paramsKey.SetValue("LightingDevice", lightingDeviceValue, RegistryValueKind.DWord);
+            using (RegistryKey paramsKey = Registry.LocalMachine.CreateSubKey(OmenLightingParamsSubKey, writable: true))
+            {
+                paramsKey.SetValue("LightingDevice", lightingDeviceValue, RegistryValueKind.DWord);
+            }
 
-            // Attempt to start OMENLighting kernel service if already bound to ROOT\OMENLighting.
+            // Rebind/restart device node so driver picks up the configured LightingDevice parameter.
+            RunProcess("pnputil.exe", "/restart-device \"ROOT\\OMENLighting\\0\"");
             RunProcess("sc.exe", $"start {OmenLightingServiceName}");
 
             return (true, null);
@@ -100,6 +109,12 @@ public sealed partial class DriverManager
 
     private static int DetermineLightingDeviceValue(string driverDir, KeyboardLightingType keyboardType)
     {
+        // 0 = FourZone (standard Victus/OMEN 4-zone), 3 = FourZoneAni / RGB variant.
+        if (keyboardType != KeyboardLightingType.Unknown)
+        {
+            return keyboardType == KeyboardLightingType.Rgb ? 3 : 0;
+        }
+
         string txtPath = Path.Combine(driverDir, "LightingDevice.txt");
         if (File.Exists(txtPath))
         {
@@ -110,12 +125,7 @@ public sealed partial class DriverManager
             }
         }
 
-        // 0 = FourZone (standard Victus/OMEN 4-zone), 3 = FourZoneAni / RGB variant.
-        return keyboardType switch
-        {
-            KeyboardLightingType.Rgb => 3,
-            _ => 0
-        };
+        return 0;
     }
 
     private static void RemoveExistingPublishedInfs()
@@ -169,9 +179,15 @@ public sealed partial class DriverManager
         };
 
         proc.Start();
-        string stdout = proc.StandardOutput.ReadToEnd();
-        string stderr = proc.StandardError.ReadToEnd();
-        proc.WaitForExit(30000);
-        return (proc.ExitCode, stdout, stderr);
+        Task<string> outTask = proc.StandardOutput.ReadToEndAsync();
+        Task<string> errTask = proc.StandardError.ReadToEndAsync();
+        if (!proc.WaitForExit(30000))
+        {
+            try { proc.Kill(entireProcessTree: true); } catch { }
+            return (-1, string.Empty, $"{fileName} timed out after 30 seconds.");
+        }
+
+        Task.WaitAll(new Task[] { outTask, errTask }, 5000);
+        return (proc.ExitCode, outTask.IsCompletedSuccessfully ? outTask.Result : string.Empty, errTask.IsCompletedSuccessfully ? errTask.Result : string.Empty);
     }
 }

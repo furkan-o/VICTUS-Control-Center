@@ -279,6 +279,7 @@ public sealed class SystemVitalsReader : IDisposable
     private DateTime _lastDrivesRefreshUtc;
     private readonly string? _dgpuLuidPrefix;
     private readonly string? _igpuLuidPrefix;
+    private readonly object _sampleLock = new();
     private bool _disposed;
 
     private bool _nvidiaAttempted;
@@ -339,32 +340,35 @@ public sealed class SystemVitalsReader : IDisposable
         double? serviceIgpuLoad = null,
         double? serviceDgpuLoad = null)
     {
-        if (_disposed)
+        lock (_sampleLock)
         {
-            return new VitalsSnapshot
+            if (_disposed)
+            {
+                return new VitalsSnapshot
+                {
+                    CpuName = _cpuName,
+                    DiscreteGpuName = _discreteGpuName,
+                    IntegratedGpuName = _integratedGpuName
+                };
+            }
+
+            var snapshot = new VitalsSnapshot
             {
                 CpuName = _cpuName,
+                CpuTempC = serviceCpuTempC,
                 DiscreteGpuName = _discreteGpuName,
-                IntegratedGpuName = _integratedGpuName
+                IntegratedGpuName = _integratedGpuName,
+                Drives = [.. GetDrivesSnapshot(forceRefresh: false)]
             };
+
+            snapshot.CpuUsagePercent = ReadCpuUsagePercent();
+            SampleMemory(snapshot);
+            SamplePdhGpuLoads(out double dgpuPdhLoad, out double igpuPdhLoad);
+            SampleDiscreteGpu(snapshot, dgpuPdhLoad, serviceDgpuLoad);
+            SampleIntegratedGpu(snapshot, igpuPdhLoad, serviceIgpuTempC ?? serviceCpuTempC, serviceIgpuLoad);
+            SampleNetwork(snapshot);
+            return snapshot;
         }
-
-        var snapshot = new VitalsSnapshot
-        {
-            CpuName = _cpuName,
-            CpuTempC = serviceCpuTempC,
-            DiscreteGpuName = _discreteGpuName,
-            IntegratedGpuName = _integratedGpuName,
-            Drives = [.. GetDrivesSnapshot(forceRefresh: false)]
-        };
-
-        snapshot.CpuUsagePercent = ReadCpuUsagePercent();
-        SampleMemory(snapshot);
-        SamplePdhGpuLoads(out double dgpuPdhLoad, out double igpuPdhLoad);
-        SampleDiscreteGpu(snapshot, dgpuPdhLoad, serviceDgpuLoad);
-        SampleIntegratedGpu(snapshot, igpuPdhLoad, serviceIgpuTempC ?? serviceCpuTempC, serviceIgpuLoad);
-        SampleNetwork(snapshot);
-        return snapshot;
     }
 
     private static void EnsureNativeResolver()
@@ -701,6 +705,12 @@ public sealed class SystemVitalsReader : IDisposable
                     {
                         _ = PdhCollectQueryData(_pdhGpuQuery);
                     }
+                    else
+                    {
+                        PdhCloseQuery(_pdhGpuQuery);
+                        _pdhGpuQuery = IntPtr.Zero;
+                        _pdhGpuCounter = IntPtr.Zero;
+                    }
                 }
             }
 
@@ -993,40 +1003,43 @@ public sealed class SystemVitalsReader : IDisposable
 
     public void Dispose()
     {
-        if (_disposed)
+        lock (_sampleLock)
         {
-            return;
-        }
-
-        _disposed = true;
-        if (_pdhGpuQuery != IntPtr.Zero)
-        {
-            try
+            if (_disposed)
             {
-                PdhCloseQuery(_pdhGpuQuery);
-            }
-            catch
-            {
-                // Ignore PDH cleanup error.
+                return;
             }
 
-            _pdhGpuQuery = IntPtr.Zero;
-            _pdhGpuCounter = IntPtr.Zero;
-        }
-
-        if (_nvmlReady)
-        {
-            try
+            _disposed = true;
+            if (_pdhGpuQuery != IntPtr.Zero)
             {
-                NvmlShutdown();
-            }
-            catch
-            {
-                // Ignore NVML cleanup error.
+                try
+                {
+                    PdhCloseQuery(_pdhGpuQuery);
+                }
+                catch
+                {
+                    // Ignore PDH cleanup error.
+                }
+
+                _pdhGpuQuery = IntPtr.Zero;
+                _pdhGpuCounter = IntPtr.Zero;
             }
 
-            _nvmlReady = false;
-            _nvmlDevice = IntPtr.Zero;
+            if (_nvmlReady)
+            {
+                try
+                {
+                    NvmlShutdown();
+                }
+                catch
+                {
+                    // Ignore NVML cleanup error.
+                }
+
+                _nvmlReady = false;
+                _nvmlDevice = IntPtr.Zero;
+            }
         }
     }
 

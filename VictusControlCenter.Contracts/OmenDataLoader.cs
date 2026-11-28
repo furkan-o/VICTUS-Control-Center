@@ -235,27 +235,29 @@ public static class OmenDataLoader
             }
 
             string gpuUpper = (gpuName ?? string.Empty).ToUpperInvariant();
+            var parsedDocs = new List<GpuOcDocument>(ocFiles.Length);
             foreach (string ocPath in ocFiles)
             {
                 GpuOcDocument doc = LoadJsonFile<GpuOcDocument>(Path.GetFileName(ocPath), dir);
-                GpuOcInfoEntry? matchedEntry = doc.GpuOcInfo.FirstOrDefault(e =>
-                    !string.IsNullOrWhiteSpace(e.GpuName) &&
-                    gpuUpper.Contains(e.GpuName.Trim(), StringComparison.OrdinalIgnoreCase));
-                matchedEntry ??= doc.GpuOcInfo.FirstOrDefault();
+                parsedDocs.Add(doc);
+                GpuOcInfoEntry? matchedEntry = doc.GpuOcInfo
+                    .Where(e => !string.IsNullOrWhiteSpace(e.GpuName) &&
+                                gpuUpper.Contains(e.GpuName.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(e => e.GpuName.Trim().Length)
+                    .FirstOrDefault();
 
-                if (matchedEntry is not null)
+                if (matchedEntry is not null && TryExtractOcBounds(matchedEntry, defaultMinCore, defaultMinMem, out var bounds))
                 {
-                    List<GpuOcMetricSpec>? specs = matchedEntry.Performance.Count >= 2
-                        ? matchedEntry.Performance
-                        : matchedEntry.Unleashed;
-                    if (specs.Count >= 2)
-                    {
-                        int minCore = Math.Clamp(Math.Min(specs[0].MinValue, defaultMinCore), -300, 0);
-                        int maxCore = Math.Clamp(specs[0].MaxValue, 50, 300);
-                        int minMem = Math.Clamp(Math.Min(specs[1].MinValue, defaultMinMem), -600, 0);
-                        int maxMem = Math.Clamp(specs[1].MaxValue, 100, 600);
-                        return (minCore, maxCore, minMem, maxMem);
-                    }
+                    return bounds;
+                }
+            }
+
+            foreach (GpuOcDocument doc in parsedDocs)
+            {
+                GpuOcInfoEntry? fallbackEntry = doc.GpuOcInfo.FirstOrDefault();
+                if (fallbackEntry is not null && TryExtractOcBounds(fallbackEntry, defaultMinCore, defaultMinMem, out var bounds))
+                {
+                    return bounds;
                 }
             }
         }
@@ -265,6 +267,29 @@ public static class OmenDataLoader
         }
 
         return (defaultMinCore, defaultMaxCore, defaultMinMem, defaultMaxMem);
+    }
+
+    private static bool TryExtractOcBounds(
+        GpuOcInfoEntry entry,
+        int defaultMinCore,
+        int defaultMinMem,
+        out (int MinCoreMhz, int MaxCoreMhz, int MinMemMhz, int MaxMemMhz) bounds)
+    {
+        List<GpuOcMetricSpec>? specs = entry.Performance.Count >= 2
+            ? entry.Performance
+            : entry.Unleashed;
+        if (specs.Count >= 2)
+        {
+            int minCore = Math.Clamp(Math.Min(specs[0].MinValue, defaultMinCore), -300, 0);
+            int maxCore = Math.Clamp(specs[0].MaxValue, 50, 300);
+            int minMem = Math.Clamp(Math.Min(specs[1].MinValue, defaultMinMem), -600, 0);
+            int maxMem = Math.Clamp(specs[1].MaxValue, 100, 600);
+            bounds = (minCore, maxCore, minMem, maxMem);
+            return true;
+        }
+
+        bounds = default;
+        return false;
     }
 
     public static (DeviceEntry Device, DeviceProductEntry Product)? FindDeviceBySsid(

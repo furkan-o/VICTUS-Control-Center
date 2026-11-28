@@ -13,6 +13,7 @@ namespace VictusControlCenter.App.Views;
 public sealed partial class GraphicsSwitcherPage : Page
 {
     private GpuMuxMode _currentMode = GpuMuxMode.Hybrid;
+    private GpuMuxMode? _pendingMuxTarget;
     private bool _needsReboot = true;
     private bool _pendingReboot;
     private bool _bypassIrSensor;
@@ -69,6 +70,7 @@ public sealed partial class GraphicsSwitcherPage : Page
         {
             _currentMode = state.CurrentGpuMuxMode;
             _pendingReboot = state.PendingRebootForMux;
+            _pendingMuxTarget = state.PendingMuxTarget;
             _bypassIrSensor = state.BypassIrSensor;
 
             if (_pendingReboot)
@@ -142,8 +144,20 @@ public sealed partial class GraphicsSwitcherPage : Page
             return;
         }
 
-        _currentMode = GpuMuxMode.Hybrid;
-        _pendingReboot = _needsReboot;
+        ServiceStateDto? updatedState = await AppServiceLocator.PipeClient.GetStateAsync();
+        if (updatedState is not null)
+        {
+            _currentMode = updatedState.CurrentGpuMuxMode;
+            _pendingReboot = updatedState.PendingRebootForMux;
+            _pendingMuxTarget = updatedState.PendingMuxTarget;
+        }
+        else
+        {
+            _currentMode = GpuMuxMode.Hybrid;
+            _pendingReboot = _needsReboot;
+            _pendingMuxTarget = _needsReboot ? GpuMuxMode.Hybrid : null;
+        }
+
         UpdateCardSelectionVisuals();
         await HandlePostSwitchAsync();
     }
@@ -165,19 +179,29 @@ public sealed partial class GraphicsSwitcherPage : Page
             return;
         }
 
-        _currentMode = targetMode;
-        UpdateCardSelectionVisuals();
-
         ServiceStateDto? updatedState = await AppServiceLocator.PipeClient.GetStateAsync();
         if (updatedState is not null)
         {
-            _pendingReboot = updatedState.PendingRebootForMux || _needsReboot;
+            _currentMode = updatedState.CurrentGpuMuxMode;
+            _pendingReboot = updatedState.PendingRebootForMux;
+            _pendingMuxTarget = updatedState.PendingMuxTarget;
         }
         else
         {
-            _pendingReboot = _needsReboot;
+            if (_needsReboot)
+            {
+                _pendingReboot = true;
+                _pendingMuxTarget = targetMode;
+            }
+            else
+            {
+                _currentMode = targetMode;
+                _pendingReboot = false;
+                _pendingMuxTarget = null;
+            }
         }
 
+        UpdateCardSelectionVisuals();
         await HandlePostSwitchAsync();
     }
 
@@ -255,10 +279,11 @@ public sealed partial class GraphicsSwitcherPage : Page
         bool isHybrid = _currentMode == GpuMuxMode.Hybrid;
         bool isDiscrete = _currentMode == GpuMuxMode.Discrete;
         bool isOptimus = _currentMode == GpuMuxMode.Optimus;
+        GpuMuxMode visualSelected = (_pendingReboot && _pendingMuxTarget.HasValue) ? _pendingMuxTarget.Value : _currentMode;
 
-        HybridModeCard.BorderBrush = isHybrid ? accent : normalBorder;
-        DiscreteModeCard.BorderBrush = isDiscrete ? accent : normalBorder;
-        OptimusModeCard.BorderBrush = isOptimus ? accent : normalBorder;
+        HybridModeCard.BorderBrush = visualSelected == GpuMuxMode.Hybrid ? accent : normalBorder;
+        DiscreteModeCard.BorderBrush = visualSelected == GpuMuxMode.Discrete ? accent : normalBorder;
+        OptimusModeCard.BorderBrush = visualSelected == GpuMuxMode.Optimus ? accent : normalBorder;
 
         HybridActiveBadge.Background = accent;
         DiscreteActiveBadge.Background = accent;
@@ -325,3 +350,4 @@ public sealed partial class GraphicsSwitcherPage : Page
         return new SolidColorBrush(fallback);
     }
 }
+

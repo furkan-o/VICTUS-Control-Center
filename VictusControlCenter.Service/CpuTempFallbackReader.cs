@@ -63,6 +63,7 @@ public sealed class CpuTempFallbackReader : IDisposable
         IntPtr hTemplateFile);
 
     private readonly BiosWmiClient _bios;
+    private readonly object _readerLock = new();
     private readonly object _pdhLock = new();
     private IntPtr _pdhQuery;
     private readonly List<(string Path, IntPtr Handle)> _pdhCounters = [];
@@ -94,188 +95,203 @@ public sealed class CpuTempFallbackReader : IDisposable
 
     public double? ReadCpuTempC(bool bypassIrSensor = false)
     {
-        // Priority 1: LibreHardwareMonitorLib (uses WHQL-signed PawnIO driver + embedded IntelMSR/AMDFamily17 modules)
-        if (IsPawnIoAvailable())
+        lock (_readerLock)
         {
-            double? lhmTemp = ReadViaLibreHardwareMonitor(
-                out List<CpuCoreTempDto> lhmCores,
-                out double? lhmIgpu,
-                out double? lhmIgpuLoad,
-                out double? lhmDgpuLoad);
-            if (lhmIgpuLoad.HasValue)
+            if (_disposed)
             {
-                LatestIgpuLoadPercent = lhmIgpuLoad;
-            }
-            if (lhmDgpuLoad.HasValue)
-            {
-                LatestDgpuLoadPercent = lhmDgpuLoad;
-            }
-            else if (!GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
-            {
-                LatestDgpuLoadPercent = 0;
+                return null;
             }
 
-            if (IsPlausibleCelsius(lhmTemp))
+            // Priority 1: LibreHardwareMonitorLib (uses WHQL-signed PawnIO driver + embedded IntelMSR/AMDFamily17 modules)
+            if (IsPawnIoAvailable())
             {
-                ActiveSource = "PawnIO (Intel/AMD MSR)";
-                LatestCpuCoreTemps = lhmCores;
-                LatestIgpuTempC = IsPlausibleCelsius(lhmIgpu) ? lhmIgpu : lhmTemp;
-                return lhmTemp;
+                double? lhmTemp = ReadViaLibreHardwareMonitor(
+                    out List<CpuCoreTempDto> lhmCores,
+                    out double? lhmIgpu,
+                    out double? lhmIgpuLoad,
+                    out double? lhmDgpuLoad);
+                if (lhmIgpuLoad.HasValue)
+                {
+                    LatestIgpuLoadPercent = lhmIgpuLoad;
+                }
+                if (lhmDgpuLoad.HasValue)
+                {
+                    LatestDgpuLoadPercent = lhmDgpuLoad;
+                }
+                else if (!GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+                {
+                    LatestDgpuLoadPercent = 0;
+                }
+
+                if (IsPlausibleCelsius(lhmTemp))
+                {
+                    ActiveSource = "PawnIO (Intel/AMD MSR)";
+                    LatestCpuCoreTemps = lhmCores;
+                    LatestIgpuTempC = IsPlausibleCelsius(lhmIgpu) ? lhmIgpu : lhmTemp;
+                    return lhmTemp;
+                }
             }
-        }
 
-        // Priority 2: HWiNFO64 Shared Memory (if user has HWiNFO running with Shared Memory enabled)
-        double? hwInfoTemp = ReadViaHwInfoSharedMemory(out List<CpuCoreTempDto> hwCores, out double? hwIgpu);
-        if (IsPlausibleCelsius(hwInfoTemp))
-        {
-            ActiveSource = "HWiNFO64 SM2";
-            LatestCpuCoreTemps = hwCores;
-            LatestIgpuTempC = IsPlausibleCelsius(hwIgpu) ? hwIgpu : hwInfoTemp;
-            return hwInfoTemp;
-        }
+            // Priority 2: HWiNFO64 Shared Memory (if user has HWiNFO running with Shared Memory enabled)
+            double? hwInfoTemp = ReadViaHwInfoSharedMemory(out List<CpuCoreTempDto> hwCores, out double? hwIgpu);
+            if (IsPlausibleCelsius(hwInfoTemp))
+            {
+                ActiveSource = "HWiNFO64 SM2";
+                LatestCpuCoreTemps = hwCores;
+                LatestIgpuTempC = IsPlausibleCelsius(hwIgpu) ? hwIgpu : hwInfoTemp;
+                return hwInfoTemp;
+            }
 
-        // Priority 3: HP BIOS WMI CPU/EC sensors.
-        // Sensor ID 1 (0x20008/0x23 id=1) is the EC CPU/Board thermal sensor, whereas 0x20009/0x01 Data[1]
-        // often lags ~6-9°C behind. Take the higher valid reading. Never query ID 0 (IR) or IDs 3..15.
-        LatestCpuCoreTemps = [];
-        double? s1 = _bios.GetSensorValue(1);
-        double? hpWmi = _bios.ReadHpWmiCpuTempC(out _);
-        bool s1Valid = IsPlausibleCelsius(s1) && s1!.Value >= 20.0;
-        bool hpValid = IsPlausibleCelsius(hpWmi) && hpWmi!.Value >= 20.0;
-        if (s1Valid && hpValid)
-        {
-            ActiveSource = s1!.Value >= hpWmi!.Value ? "BIOS EC (0x20008/0x23 id=1)" : "BIOS WMI (0x20009/0x01)";
-            double best = Math.Max(s1!.Value, hpWmi!.Value);
-            LatestIgpuTempC ??= best;
-            return best;
-        }
-        if (s1Valid)
-        {
-            ActiveSource = "BIOS EC (0x20008/0x23 id=1)";
-            LatestIgpuTempC ??= s1!.Value;
-            return s1!.Value;
-        }
-        if (hpValid)
-        {
-            ActiveSource = "BIOS WMI (0x20009/0x01)";
-            LatestIgpuTempC ??= hpWmi!.Value;
-            return hpWmi!.Value;
-        }
+            // Priority 3: HP BIOS WMI CPU/EC sensors.
+            // Sensor ID 1 (0x20008/0x23 id=1) is the EC CPU/Board thermal sensor, whereas 0x20009/0x01 Data[1]
+            // often lags ~6-9°C behind. Take the higher valid reading. Never query ID 0 (IR) or IDs 3..15.
+            LatestCpuCoreTemps = [];
+            double? s1 = _bios.GetSensorValue(1);
+            double? hpWmi = _bios.ReadHpWmiCpuTempC(out _);
+            bool s1Valid = IsPlausibleCelsius(s1) && s1!.Value >= 20.0;
+            bool hpValid = IsPlausibleCelsius(hpWmi) && hpWmi!.Value >= 20.0;
+            if (s1Valid && hpValid)
+            {
+                ActiveSource = s1!.Value >= hpWmi!.Value ? "BIOS EC (0x20008/0x23 id=1)" : "BIOS WMI (0x20009/0x01)";
+                double best = Math.Max(s1!.Value, hpWmi!.Value);
+                LatestIgpuTempC = best;
+                return best;
+            }
+            if (s1Valid)
+            {
+                ActiveSource = "BIOS EC (0x20008/0x23 id=1)";
+                LatestIgpuTempC = s1!.Value;
+                return s1!.Value;
+            }
+            if (hpValid)
+            {
+                ActiveSource = "BIOS WMI (0x20009/0x01)";
+                LatestIgpuTempC = hpWmi!.Value;
+                return hpWmi!.Value;
+            }
 
-        // Priority 4: Non-static ACPI / PDH thermal zones
-        double? acpiNonStatic = TryReadAcpiThermalZone(ignoreStatic3010: true);
-        if (acpiNonStatic.HasValue)
-        {
-            ActiveSource = "ACPI ThermalZone";
-            LatestIgpuTempC ??= acpiNonStatic.Value;
-            return acpiNonStatic.Value;
-        }
+            // Priority 4: Non-static ACPI / PDH thermal zones
+            double? acpiNonStatic = TryReadAcpiThermalZone(ignoreStatic3010: true);
+            if (acpiNonStatic.HasValue)
+            {
+                ActiveSource = "ACPI ThermalZone";
+                LatestIgpuTempC = acpiNonStatic.Value;
+                return acpiNonStatic.Value;
+            }
 
-        double? pdhNonStatic = TryReadPdhThermalZone(ignoreStatic2785: true);
-        if (pdhNonStatic.HasValue)
-        {
-            ActiveSource = "PDH ThermalZone";
-            LatestIgpuTempC ??= pdhNonStatic.Value;
-            return pdhNonStatic.Value;
-        }
+            double? pdhNonStatic = TryReadPdhThermalZone(ignoreStatic2785: true);
+            if (pdhNonStatic.HasValue)
+            {
+                ActiveSource = "PDH ThermalZone";
+                LatestIgpuTempC = pdhNonStatic.Value;
+                return pdhNonStatic.Value;
+            }
 
-        ActiveSource = "None";
-        return null;
+            ActiveSource = "None";
+            return null;
+        }
     }
 
     public string ProbeAllSources(bool bypassIrSensor = false)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine($"[PawnIO Driver] Available={IsPawnIoAvailable()} ActiveSource={ActiveSource}");
-        if (IsPawnIoAvailable())
+        lock (_readerLock)
         {
-            double? lhm = ReadViaLibreHardwareMonitor(
-                out List<CpuCoreTempDto> cores,
-                out double? igpu,
-                out double? igpuLoad,
-                out double? dgpuLoad);
-            sb.AppendLine($"[LHM+PawnIO] Package={(lhm.HasValue ? lhm.Value.ToString("0.0") : "null")} C, iGPU={(igpu.HasValue ? igpu.Value.ToString("0.0") : "null")} C (Load={(igpuLoad.HasValue ? igpuLoad.Value.ToString("0.0") : "null")}%), dGPU Load={(dgpuLoad.HasValue ? dgpuLoad.Value.ToString("0.0") : "null")}%, Cores={cores.Count}");
-        }
-
-        double? hwInfo = ReadViaHwInfoSharedMemory(out List<CpuCoreTempDto> hwCores, out double? hwIgpu);
-        sb.AppendLine($"[HWiNFO SM2] Package={(hwInfo.HasValue ? hwInfo.Value.ToString("0.0") : "null")} C, iGPU={(hwIgpu.HasValue ? hwIgpu.Value.ToString("0.0") : "null")} C, Cores={hwCores.Count}");
-
-        double? hpWmi = _bios.ReadHpWmiCpuTempC(out byte[]? hpRaw);
-        string hpHex = hpRaw is { Length: > 0 } ? BitConverter.ToString(hpRaw).Replace("-", " ") : "(null)";
-        sb.AppendLine($"[HPWMI 0x20009/0x01] TempC={(hpWmi.HasValue ? hpWmi.Value.ToString("0.0") : "null")} Raw=[{hpHex}]");
-
-        sb.AppendLine("[MSAcpi_ThermalZoneTemperature]");
-        try
-        {
-            using var searcher = new ManagementObjectSearcher(@"\\.\root\wmi", "SELECT InstanceName, CurrentTemperature FROM MSAcpi_ThermalZoneTemperature");
-            int count = 0;
-            foreach (ManagementObject obj in searcher.Get())
+            var sb = new StringBuilder();
+            sb.AppendLine($"[PawnIO Driver] Available={IsPawnIoAvailable()} ActiveSource={ActiveSource}");
+            if (!_disposed && IsPawnIoAvailable())
             {
-                count++;
-                string name = obj["InstanceName"]?.ToString() ?? "?";
-                double dk = obj["CurrentTemperature"] is null ? 0 : Convert.ToDouble(obj["CurrentTemperature"]);
-                double c = dk / 10.0 - 273.15;
-                sb.AppendLine($"  {name}: {c:0.0} C (raw={dk:0} dK)");
-            }
-            if (count == 0)
-            {
-                sb.AppendLine("  (no instances)");
-            }
-        }
-        catch (Exception ex)
-        {
-            sb.AppendLine($"  error: {ex.Message}");
-        }
-
-        sb.AppendLine(@"[PDH \Thermal Zone Information(*)\Temperature]");
-        lock (_pdhLock)
-        {
-            if (!_pdhInitAttempted)
-            {
-                _pdhInitAttempted = true;
-                InitPdhCounters();
+                double? lhm = ReadViaLibreHardwareMonitor(
+                    out List<CpuCoreTempDto> cores,
+                    out double? igpu,
+                    out double? igpuLoad,
+                    out double? dgpuLoad);
+                sb.AppendLine($"[LHM+PawnIO] Package={(lhm.HasValue ? lhm.Value.ToString("0.0") : "null")} C, iGPU={(igpu.HasValue ? igpu.Value.ToString("0.0") : "null")} C (Load={(igpuLoad.HasValue ? igpuLoad.Value.ToString("0.0") : "null")}%), dGPU Load={(dgpuLoad.HasValue ? dgpuLoad.Value.ToString("0.0") : "null")}%, Cores={cores.Count}");
             }
 
-            if (_pdhQuery != IntPtr.Zero && _pdhCounters.Count > 0 && PdhCollectQueryData(_pdhQuery) == 0)
+            double? hwInfo = ReadViaHwInfoSharedMemory(out List<CpuCoreTempDto> hwCores, out double? hwIgpu);
+            sb.AppendLine($"[HWiNFO SM2] Package={(hwInfo.HasValue ? hwInfo.Value.ToString("0.0") : "null")} C, iGPU={(hwIgpu.HasValue ? hwIgpu.Value.ToString("0.0") : "null")} C, Cores={hwCores.Count}");
+
+            double? hpWmi = _bios.ReadHpWmiCpuTempC(out byte[]? hpRaw);
+            string hpHex = hpRaw is { Length: > 0 } ? BitConverter.ToString(hpRaw).Replace("-", " ") : "(null)";
+            sb.AppendLine($"[HPWMI 0x20009/0x01] TempC={(hpWmi.HasValue ? hpWmi.Value.ToString("0.0") : "null")} Raw=[{hpHex}]");
+
+            sb.AppendLine("[MSAcpi_ThermalZoneTemperature]");
+            try
             {
-                foreach ((string path, IntPtr counter) in _pdhCounters)
+                using var searcher = new ManagementObjectSearcher(@"\\.\root\wmi", "SELECT InstanceName, CurrentTemperature FROM MSAcpi_ThermalZoneTemperature");
+                using ManagementObjectCollection results = searcher.Get();
+                int count = 0;
+                foreach (ManagementObject obj in results)
                 {
-                    if (PdhGetFormattedCounterValue(counter, PdhFmtDouble, out _, out PDH_FMT_COUNTERVALUE val) == 0 && val.CStatus == 0)
+                    using (obj)
                     {
-                        double raw = val.DoubleValue;
-                        double c = raw > 200.0 ? raw - 273.15 : raw;
-                        sb.AppendLine($"  {path}: {c:0.0} C (raw={raw:0.0})");
+                        count++;
+                        string name = obj["InstanceName"]?.ToString() ?? "?";
+                        double dk = obj["CurrentTemperature"] is null ? 0 : Convert.ToDouble(obj["CurrentTemperature"]);
+                        double c = dk / 10.0 - 273.15;
+                        sb.AppendLine($"  {name}: {c:0.0} C (raw={dk:0} dK)");
                     }
                 }
+                if (count == 0)
+                {
+                    sb.AppendLine("  (no instances)");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                sb.AppendLine("  (no PDH thermal counters)");
+                sb.AppendLine($"  error: {ex.Message}");
             }
+
+            sb.AppendLine(@"[PDH \Thermal Zone Information(*)\Temperature]");
+            lock (_pdhLock)
+            {
+                if (!_pdhInitAttempted)
+                {
+                    _pdhInitAttempted = true;
+                    InitPdhCounters();
+                }
+
+                if (_pdhQuery != IntPtr.Zero && _pdhCounters.Count > 0 && PdhCollectQueryData(_pdhQuery) == 0)
+                {
+                    foreach ((string path, IntPtr counter) in _pdhCounters)
+                    {
+                        if (PdhGetFormattedCounterValue(counter, PdhFmtDouble, out _, out PDH_FMT_COUNTERVALUE val) == 0 && val.CStatus == 0)
+                        {
+                            double raw = val.DoubleValue;
+                            double c = raw > 200.0 ? raw - 273.15 : raw;
+                            sb.AppendLine($"  {path}: {c:0.0} C (raw={raw:0.0})");
+                        }
+                    }
+                }
+                else
+                {
+                    sb.AppendLine("  (no PDH thermal counters)");
+                }
+            }
+
+            sb.AppendLine("[BIOS GetSensorValue 0x20008/0x23]");
+            for (byte id = 0; id < 16; id++)
+            {
+                if (bypassIrSensor && id == 0)
+                {
+                    sb.AppendLine("  id=0: (skipped - BypassIrSensor=True)");
+                    continue;
+                }
+
+                WmiCommandResult r = _bios.InvokeBios(BiosWmiClient.CommandPerformance, BiosWmiClient.SubGetSensorValue, [id, 0, 0, 0]);
+                if (r.Success && r.Data.Length > 0)
+                {
+                    string hex = BitConverter.ToString(r.Data, 0, Math.Min(8, r.Data.Length)).Replace("-", " ");
+                    sb.AppendLine($"  id={id}: byte0={r.Data[0]} raw=[{hex}]");
+                }
+                else if (!string.IsNullOrEmpty(r.Error))
+                {
+                    sb.AppendLine($"  id={id}: rc={r.ReturnCode} ({r.Error})");
+                }
+            }
+
+            return sb.ToString().TrimEnd();
         }
-
-        sb.AppendLine("[BIOS GetSensorValue 0x20008/0x23]");
-        for (byte id = 0; id < 16; id++)
-        {
-            if (bypassIrSensor && id == 0)
-            {
-                sb.AppendLine("  id=0: (skipped - BypassIrSensor=True)");
-                continue;
-            }
-
-            WmiCommandResult r = _bios.InvokeBios(BiosWmiClient.CommandPerformance, BiosWmiClient.SubGetSensorValue, [id, 0, 0, 0]);
-            if (r.Success && r.Data.Length > 0)
-            {
-                string hex = BitConverter.ToString(r.Data, 0, Math.Min(8, r.Data.Length)).Replace("-", " ");
-                sb.AppendLine($"  id={id}: byte0={r.Data[0]} raw=[{hex}]");
-            }
-            else if (!string.IsNullOrEmpty(r.Error))
-            {
-                sb.AppendLine($"  id={id}: rc={r.ReturnCode} ({r.Error})");
-            }
-        }
-
-        return sb.ToString().TrimEnd();
     }
 
     private bool IsPawnIoAvailable()
@@ -701,19 +717,23 @@ public sealed class CpuTempFallbackReader : IDisposable
         {
             double? maxTemp = null;
             using var searcher = new ManagementObjectSearcher(@"\\.\root\wmi", "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature");
-            foreach (ManagementObject obj in searcher.Get())
+            using ManagementObjectCollection results = searcher.Get();
+            foreach (ManagementObject obj in results)
             {
-                if (obj["CurrentTemperature"] is null) continue;
-                double tenthsKelvin = Convert.ToDouble(obj["CurrentTemperature"]);
-                if (ignoreStatic3010 && Math.Abs(tenthsKelvin - 3010.0) < 5.0)
+                using (obj)
                 {
-                    continue;
-                }
+                    if (obj["CurrentTemperature"] is null) continue;
+                    double tenthsKelvin = Convert.ToDouble(obj["CurrentTemperature"]);
+                    if (ignoreStatic3010 && Math.Abs(tenthsKelvin - 3010.0) < 5.0)
+                    {
+                        continue;
+                    }
 
-                double celsius = tenthsKelvin / 10.0 - 273.15;
-                if (IsPlausibleCelsius(celsius) && celsius > 30.0)
-                {
-                    maxTemp = maxTemp.HasValue ? Math.Max(maxTemp.Value, celsius) : celsius;
+                    double celsius = tenthsKelvin / 10.0 - 273.15;
+                    if (IsPlausibleCelsius(celsius) && celsius > 30.0)
+                    {
+                        maxTemp = maxTemp.HasValue ? Math.Max(maxTemp.Value, celsius) : celsius;
+                    }
                 }
             }
 
@@ -820,26 +840,29 @@ public sealed class CpuTempFallbackReader : IDisposable
 
     public void Dispose()
     {
-        try
-        {
-            _lhmComputer?.Close();
-        }
-        catch
-        {
-            // Ignore
-        }
-        _lhmComputer = null;
-
-        lock (_pdhLock)
+        lock (_readerLock)
         {
             if (_disposed) return;
             _disposed = true;
-            if (_pdhQuery != IntPtr.Zero)
+            try
             {
-                PdhCloseQuery(_pdhQuery);
-                _pdhQuery = IntPtr.Zero;
+                _lhmComputer?.Close();
             }
-            _pdhCounters.Clear();
+            catch
+            {
+                // Ignore
+            }
+            _lhmComputer = null;
+
+            lock (_pdhLock)
+            {
+                if (_pdhQuery != IntPtr.Zero)
+                {
+                    PdhCloseQuery(_pdhQuery);
+                    _pdhQuery = IntPtr.Zero;
+                }
+                _pdhCounters.Clear();
+            }
         }
     }
 }

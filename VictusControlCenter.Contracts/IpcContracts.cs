@@ -122,6 +122,7 @@ public sealed class ServiceStateDto
     public List<StorageHealthDto> StorageHealth { get; set; } = [];
     public GpuMuxMode CurrentGpuMuxMode { get; set; } = GpuMuxMode.Unknown;
     public bool PendingRebootForMux { get; set; }
+    public GpuMuxMode? PendingMuxTarget { get; set; }
     public bool FourZoneEnabled { get; set; }
     public int FourZoneBrightness { get; set; } = 100;
     public List<uint> FourZoneColors { get; set; } = [];
@@ -471,6 +472,8 @@ public sealed class UserProfilePresetDto
     public OmenPowerMode PowerMode { get; set; } = OmenPowerMode.Balanced;
     public OmenThermalMode ThermalMode { get; set; } = OmenThermalMode.Auto;
     public int ManualFanPercent { get; set; } = 50;
+    public bool? IndependentFanControl { get; set; }
+    public int? ManualFan2Percent { get; set; }
     public bool DynamicFanCurveEnabled { get; set; }
     public FanReferenceTemp ReferenceTemp { get; set; } = FanReferenceTemp.Cpu;
     public FanCurveTableDto? CustomFanCurve { get; set; }
@@ -483,9 +486,14 @@ public sealed class UserProfilePresetDto
     public int Pl2Watts { get; set; } = 90;
     public int TccOffsetC { get; set; }
     public CpuBoostMode CpuBoostMode { get; set; } = CpuBoostMode.SystemDefault;
+    public int? MaxCpuStateOnBatteryPercent { get; set; }
     public int GpuCoreOffsetMhz { get; set; }
     public int GpuMemOffsetMhz { get; set; }
+    public int? GpuPowerLimitWatts { get; set; }
     public int RefreshRateHz { get; set; }
+    public bool? FourZoneEnabled { get; set; }
+    public int? FourZoneBrightness { get; set; }
+    public int? LightingEffectSpeed { get; set; }
     public LightingEffectMode LightingEffect { get; set; } = LightingEffectMode.Static;
     public List<uint> FourZoneColors { get; set; } = [];
 }

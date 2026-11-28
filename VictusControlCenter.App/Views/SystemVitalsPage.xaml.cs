@@ -943,9 +943,9 @@ public sealed partial class SystemVitalsPage : Page
     {
         bool hasSysStatus = GetSystemPowerStatus(out SYSTEM_POWER_STATUS sysStatus);
         bool onAc = charge?.OnAc ?? (hasSysStatus && sysStatus.ACLineStatus == 1);
-        byte pct = charge?.CapacityPercent ?? (hasSysStatus && sysStatus.BatteryLifePercent <= 100 ? sysStatus.BatteryLifePercent : (byte)0);
+        byte? pct = charge?.CapacityPercent ?? (hasSysStatus && sysStatus.BatteryLifePercent <= 100 ? sysStatus.BatteryLifePercent : null);
 
-        BatteryPercentBadgeText.Text = pct > 0 ? $"{pct}%" : "--%";
+        BatteryPercentBadgeText.Text = pct.HasValue ? $"{pct.Value}%" : "--%";
         PowerSourceValueText.Text = onAc
             ? MainWindow.Loc("Vitals_AcAdapter", "AC Adapter")
             : MainWindow.Loc("Vitals_OnBattery", "On Battery");

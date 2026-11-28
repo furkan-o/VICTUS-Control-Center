@@ -16,7 +16,9 @@ param(
 
     [string]$InstallDir = (Join-Path $env:ProgramFiles "VictusControlCenter\Service"),
 
-    [switch]$UseScheduledTask
+    [switch]$UseScheduledTask,
+
+    [switch]$SkipBuild
 )
 
 Set-StrictMode -Version Latest
@@ -39,7 +41,7 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $CsprojPath = Join-Path $RepoRoot "VictusControlCenter.Service\VictusControlCenter.Service.csproj"
 $BuildOutDir = Join-Path $RepoRoot "VictusControlCenter.Service\bin\x64\$Configuration\net11.0-windows10.0.19041.0\win-x64"
 
-if (-not (Test-Path (Join-Path $BuildOutDir "VictusControlCenter.Service.exe"))) {
+if (-not $SkipBuild) {
     Write-Host "Building VictusControlCenter.Service ($Configuration)..." -ForegroundColor Cyan
     & dotnet build $CsprojPath -c $Configuration -p:Platform=x64 --disable-build-servers
     if ($LASTEXITCODE -ne 0) {
@@ -58,7 +60,12 @@ foreach ($svcToStop in @($ServiceName, "OmenControlCenterService")) {
         Write-Host "Stopping existing service '$svcToStop'..." -ForegroundColor Yellow
         if ($existingSvc.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
             Stop-Service -Name $svcToStop -Force -ErrorAction SilentlyContinue
-            Start-Sleep -Seconds 2
+            try {
+                $existingSvc.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Stopped, [TimeSpan]::FromSeconds(15))
+            }
+            catch {
+                Write-Warning "Service '$svcToStop' did not reach Stopped within 15s."
+            }
         }
         & sc.exe delete $svcToStop | Out-Null
         Start-Sleep -Seconds 1

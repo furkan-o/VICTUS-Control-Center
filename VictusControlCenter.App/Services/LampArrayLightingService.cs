@@ -372,7 +372,7 @@ public sealed class LampArrayLightingService : IDisposable
         Color[] output)
     {
         double step = 0.03 + (speedPercent / 100.0) * 0.14;
-        phase = (phase + step) % 360.0;
+        phase += step;
 
         switch (mode)
         {

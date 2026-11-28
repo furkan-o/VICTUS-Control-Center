@@ -469,6 +469,24 @@
   <data name="Perf_BoostEffAggressive" xml:space="preserve">
     <value>Эффективный агрессивный</value>
   </data>
+  <data name="Perf_BoostDefaultDesc" xml:space="preserve">
+    <value>Использует стандартное поведение ускорения схемы электропитания Windows без переопределения.</value>
+  </data>
+  <data name="Perf_BoostDisabledDesc" xml:space="preserve">
+    <value>Отключает Turbo Boost и ограничивает CPU базовой частотой. Минимальные температуры, шум вентиляторов и энергопотребление.</value>
+  </data>
+  <data name="Perf_BoostEnabledDesc" xml:space="preserve">
+    <value>Включает Turbo Boost при нагрузке, сохраняя стандартное управление питанием и нагревом.</value>
+  </data>
+  <data name="Perf_BoostEfficientDesc" xml:space="preserve">
+    <value>Использует Turbo Boost только когда это повышает энергоэффективность. Отличный баланс производительности и низких температур.</value>
+  </data>
+  <data name="Perf_BoostAggressiveDesc" xml:space="preserve">
+    <value>Максимально быстро и часто повышает частоту до предела Turbo в рамках теплопакета. Пиковая скорость в играх, максимальный нагрев.</value>
+  </data>
+  <data name="Perf_BoostEffAggressiveDesc" xml:space="preserve">
+    <value>Агрессивно повышает частоты с учётом аппаратных подсказок энергоэффективности. Высокая производительность при чуть меньшем нагреве, чем в Агрессивном режиме.</value>
+  </data>
   <data name="Perf_MaxCpuBattery" xml:space="preserve">
     <value>Макс. состояние CPU от батареи</value>
   </data>

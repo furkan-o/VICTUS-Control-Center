@@ -381,8 +381,15 @@ public sealed class TrayIconService : IDisposable
             RemoveIcon();
         }
 
-        return _prevWndProc != IntPtr.Zero
-            ? CallWindowProc(_prevWndProc, hWnd, msg, wParam, lParam)
+        IntPtr prevWndProc = _prevWndProc;
+        if (msg == 0x0082 && prevWndProc != IntPtr.Zero) // WM_NCDESTROY: restore original WndProc before handle disappears
+        {
+            SetWindowLongPtr(_hwnd, GwlpWndProc, prevWndProc);
+            _prevWndProc = IntPtr.Zero;
+        }
+
+        return prevWndProc != IntPtr.Zero
+            ? CallWindowProc(prevWndProc, hWnd, msg, wParam, lParam)
             : IntPtr.Zero;
     }
 

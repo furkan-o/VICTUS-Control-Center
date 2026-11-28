@@ -30,8 +30,17 @@ if (-not (Test-IsAdministrator)) {
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 
+if (-not $SkipBuild) {
+    Write-Host "0/3 Building VictusControlCenter.sln ($Configuration|x64)..." -ForegroundColor Cyan
+    $SlnPath = Join-Path $RepoRoot "VictusControlCenter.sln"
+    & dotnet build $SlnPath -c $Configuration -p:Platform=x64 -m:1 --disable-build-servers
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet build failed with exit code $LASTEXITCODE."
+    }
+}
+
 Write-Host "1/3 Installing VictusControlCenterService..." -ForegroundColor Cyan
-& (Join-Path $PSScriptRoot "Install-OmenControlService.ps1") -Configuration $Configuration
+& (Join-Path $PSScriptRoot "Install-OmenControlService.ps1") -Configuration $Configuration -SkipBuild:$true
 
 if ($InstallLightingDriver) {
     Write-Host "Installing OMENLighting VHF driver..." -ForegroundColor Cyan

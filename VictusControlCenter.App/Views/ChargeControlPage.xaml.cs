@@ -58,7 +58,9 @@ public sealed partial class ChargeControlPage : Page
     private async void ChargeControlPage_Loaded(object sender, RoutedEventArgs e)
     {
         _isPageActive = true;
+        AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
+        AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
         AppServiceLocator.TelemetryHub.TelemetryUpdated += OnTelemetryUpdated;
         ApplyLocalization();
 
@@ -819,8 +821,17 @@ public sealed partial class ChargeControlPage : Page
                 {
                     return "Unknown";
                 }
-                string output = proc.StandardOutput.ReadToEnd() + "\n" + proc.StandardError.ReadToEnd();
-                proc.WaitForExit(3000);
+                Task<string> stdoutTask = Task.Run(() => proc.StandardOutput.ReadToEnd());
+                Task<string> stderrTask = Task.Run(() => proc.StandardError.ReadToEnd());
+                if (!proc.WaitForExit(3000))
+                {
+                    try { proc.Kill(); } catch { }
+                    return "Unknown";
+                }
+                Task.WaitAll([stdoutTask, stderrTask], 500);
+                string output = (stdoutTask.IsCompletedSuccessfully ? stdoutTask.Result : string.Empty)
+                    + "\n"
+                    + (stderrTask.IsCompletedSuccessfully ? stderrTask.Result : string.Empty);
 
                 if (proc.ExitCode == 1060 || output.Contains("1060", StringComparison.Ordinal))
                 {
@@ -871,7 +882,11 @@ public sealed partial class ChargeControlPage : Page
                 {
                     return (false, "Process did not start.");
                 }
-                proc.WaitForExit(20_000);
+                if (!proc.WaitForExit(20_000))
+                {
+                    try { proc.Kill(); } catch { }
+                    return (false, "Timed out waiting for elevated command.");
+                }
                 return (proc.ExitCode == 0, proc.ExitCode == 0 ? null : $"ExitCode={proc.ExitCode}");
             }
             catch (Exception ex)
@@ -1359,8 +1374,13 @@ public sealed partial class ChargeControlPage : Page
         double plotW = Math.Max(20.0, w - padLeft - padRight);
         double plotH = Math.Max(20.0, h - padTop - padBottom);
 
-        Brush gridBrush = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255));
-        Brush textBrush = new SolidColorBrush(Color.FromArgb(180, 180, 182, 194));
+        bool isLight = ActualTheme == ElementTheme.Light;
+        Brush gridBrush = new SolidColorBrush(isLight
+            ? Color.FromArgb(40, 0, 0, 0)
+            : Color.FromArgb(40, 255, 255, 255));
+        Brush textBrush = new SolidColorBrush(isLight
+            ? Color.FromArgb(190, 60, 64, 78)
+            : Color.FromArgb(180, 180, 182, 194));
         Color strokeColor = Color.FromArgb(255, 61, 213, 152);
         Brush lineBrush = new SolidColorBrush(strokeColor);
 

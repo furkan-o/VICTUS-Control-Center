@@ -1,5 +1,4 @@
-﻿using System.Reflection;
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.ServiceProcess;
 
 namespace VictusControlCenter.Service;
@@ -11,18 +10,35 @@ public sealed class OmenWindowsService : ServiceBase
 {
     public const string DefaultServiceName = "VictusControlCenterService";
 
-    private const int ServiceAcceptPreshutdown = 0x00000100;
-    private const int ServiceControlShutdown = 0x00000005;
-    private const int ServiceControlPreshutdown = 0x0000000F;
-    private const int NoError = 0;
     private const uint ShutdownLevelHigh = 0x000003FF;
     private const uint CtrlLogoffEvent = 5;
     private const uint CtrlShutdownEvent = 6;
+    private const uint DeviceNotifyCallback = 2;
+    private const uint PbtPowerSettingChange = 0x8013;
+    private const uint InvalidSessionId = 0xFFFFFFFF;
+
+    // GUID_LOW_POWER_EPOCH: signaled when entering/exiting Modern Standby (S0ix)
+    private static readonly Guid GuidLowPowerEpoch = new("02731015-4510-4526-99e6-e5a17ebd1aea");
 
     private delegate bool ConsoleCtrlDelegate(uint ctrlType);
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-    private delegate int ServiceControlHandlerExDelegate(int control, int eventType, IntPtr eventData, IntPtr context);
+    private delegate uint DeviceNotifyCallbackRoutine(IntPtr context, uint type, IntPtr setting);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS
+    {
+        public IntPtr Callback;
+        public IntPtr Context;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POWERBROADCAST_SETTING
+    {
+        public Guid PowerSetting;
+        public uint DataLength;
+        public byte Data;
+    }
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -32,19 +48,25 @@ public sealed class OmenWindowsService : ServiceBase
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetConsoleCtrlHandler(ConsoleCtrlDelegate handler, bool add);
 
-    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern IntPtr RegisterServiceCtrlHandlerExW(
-        string lpServiceName,
-        ServiceControlHandlerExDelegate lpHandlerProc,
-        IntPtr lpContext);
+    [DllImport("kernel32.dll")]
+    private static extern uint WTSGetActiveConsoleSessionId();
+
+    [DllImport("powrprof.dll", SetLastError = true)]
+    private static extern uint PowerSettingRegisterNotification(
+        ref Guid settingGuid,
+        uint flags,
+        ref DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS recipient,
+        out IntPtr registrationHandle);
+
+    [DllImport("powrprof.dll", SetLastError = true)]
+    private static extern uint PowerSettingUnregisterNotification(IntPtr registrationHandle);
 
     private ThermalAndPowerEngine? _engine;
     private IpcPipeServer? _pipeServer;
     private ConsoleCtrlDelegate? _consoleCtrlHandler;
     private bool _consoleCtrlRegistered;
-    private ServiceControlHandlerExDelegate? _serviceControlWrapper;
-    private ServiceControlHandlerExDelegate? _baseCommandCallback;
-    private int _preshutdownForwarded;
+    private DeviceNotifyCallbackRoutine? _powerCallbackDelegate;
+    private IntPtr _lowPowerEpochRegHandle;
 
     public OmenWindowsService()
     {
@@ -53,8 +75,6 @@ public sealed class OmenWindowsService : ServiceBase
         CanShutdown = true;
         CanHandlePowerEvent = true;
         CanHandleSessionChangeEvent = true;
-
-        EnableAcceptedCommand(ServiceAcceptPreshutdown);
     }
 
     protected override void OnStart(string[] args)
@@ -84,7 +104,7 @@ public sealed class OmenWindowsService : ServiceBase
             // Non-fatal in Session 0 service host.
         }
 
-        RegisterPreshutdownHandler();
+        RegisterModernStandbyNotification();
     }
 
     protected override bool OnPowerEvent(PowerBroadcastStatus powerStatus)
@@ -110,8 +130,14 @@ public sealed class OmenWindowsService : ServiceBase
         switch (changeDescription.Reason)
         {
             case SessionChangeReason.SessionLogoff:
-                _engine?.HandleSessionEnding();
+            {
+                uint activeConsole = WTSGetActiveConsoleSessionId();
+                if (activeConsole == InvalidSessionId || changeDescription.SessionId == (int)activeConsole)
+                {
+                    _engine?.HandleSessionEnding();
+                }
                 break;
+            }
             case SessionChangeReason.SessionLogon:
             case SessionChangeReason.SessionUnlock:
                 _engine?.HandleSessionLogon();
@@ -129,73 +155,54 @@ public sealed class OmenWindowsService : ServiceBase
         StopComponents(isSystemShutdown: true);
     }
 
-    private void EnableAcceptedCommand(int commandFlag)
+    private void RegisterModernStandbyNotification()
     {
         try
         {
-            FieldInfo? acceptedField = typeof(ServiceBase).GetField("_acceptedCommands", BindingFlags.NonPublic | BindingFlags.Instance)
-                ?? typeof(ServiceBase).GetField("acceptedCommands", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (acceptedField?.GetValue(this) is int current)
+            _powerCallbackDelegate = OnPowerSettingCallback;
+            var subParams = new DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS
             {
-                acceptedField.SetValue(this, current | commandFlag);
+                Callback = Marshal.GetFunctionPointerForDelegate(_powerCallbackDelegate),
+                Context = IntPtr.Zero
+            };
+            Guid guid = GuidLowPowerEpoch;
+            if (PowerSettingRegisterNotification(ref guid, DeviceNotifyCallback, ref subParams, out IntPtr handle) == 0)
+            {
+                _lowPowerEpochRegHandle = handle;
             }
         }
         catch
         {
-            // Non-fatal if ServiceBase internals change.
+            // Ignore on OS builds without GUID_LOW_POWER_EPOCH.
         }
     }
 
-    private void RegisterPreshutdownHandler()
+    private uint OnPowerSettingCallback(IntPtr context, uint type, IntPtr setting)
     {
-        try
+        if (type == PbtPowerSettingChange && setting != IntPtr.Zero)
         {
-            MethodInfo? baseCallbackMethod = typeof(ServiceBase).GetMethod(
-                "ServiceCommandCallbackEx",
-                BindingFlags.NonPublic | BindingFlags.Instance);
-            if (baseCallbackMethod is null)
+            try
             {
-                return;
+                POWERBROADCAST_SETTING pbs = Marshal.PtrToStructure<POWERBROADCAST_SETTING>(setting);
+                if (pbs.PowerSetting == GuidLowPowerEpoch && pbs.DataLength >= 1)
+                {
+                    if (pbs.Data != 0)
+                    {
+                        _engine?.HandleSuspend();
+                    }
+                    else
+                    {
+                        _engine?.HandleResume();
+                    }
+                }
             }
-
-            _baseCommandCallback = (ServiceControlHandlerExDelegate)Delegate.CreateDelegate(
-                typeof(ServiceControlHandlerExDelegate),
-                this,
-                baseCallbackMethod);
-            _serviceControlWrapper = HandleServiceControlEx;
-
-            IntPtr handle = RegisterServiceCtrlHandlerExW(ServiceName, _serviceControlWrapper, IntPtr.Zero);
-            if (handle != IntPtr.Zero)
+            catch
             {
-                FieldInfo? statusHandleField = typeof(ServiceBase).GetField("_statusHandle", BindingFlags.NonPublic | BindingFlags.Instance)
-                    ?? typeof(ServiceBase).GetField("statusHandle", BindingFlags.NonPublic | BindingFlags.Instance);
-                statusHandleField?.SetValue(this, handle);
+                // Keep callback resilient.
             }
         }
-        catch
-        {
-            // Fall back to standard OnShutdown / OnSessionChange when hooking is unavailable.
-        }
-    }
 
-    private int HandleServiceControlEx(int control, int eventType, IntPtr eventData, IntPtr context)
-    {
-        if (control == ServiceControlPreshutdown)
-        {
-            _engine?.PrepareForShutdown("preshutdown");
-            if (Interlocked.Exchange(ref _preshutdownForwarded, 1) == 0 && _baseCommandCallback is not null)
-            {
-                return _baseCommandCallback(ServiceControlShutdown, eventType, eventData, context);
-            }
-            return NoError;
-        }
-
-        if (control == ServiceControlShutdown && Interlocked.Exchange(ref _preshutdownForwarded, 1) != 0)
-        {
-            return NoError;
-        }
-
-        return _baseCommandCallback?.Invoke(control, eventType, eventData, context) ?? NoError;
+        return 0;
     }
 
     private bool OnConsoleCtrlEvent(uint ctrlType)
@@ -210,6 +217,19 @@ public sealed class OmenWindowsService : ServiceBase
 
     private void StopComponents(bool isSystemShutdown = false)
     {
+        if (_lowPowerEpochRegHandle != IntPtr.Zero)
+        {
+            try
+            {
+                PowerSettingUnregisterNotification(_lowPowerEpochRegHandle);
+            }
+            catch
+            {
+                // Ignore unregister errors during teardown.
+            }
+            _lowPowerEpochRegHandle = IntPtr.Zero;
+        }
+
         if (_consoleCtrlRegistered && _consoleCtrlHandler is not null)
         {
             try

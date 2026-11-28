@@ -49,28 +49,48 @@
                     <Button x:Name="TabSystemVitals"
                             Style="{StaticResource OmenNavTabButtonStyle}"
                             Click="OnTabClick"
-                            Tag="SystemVitals"
-                            Content="System Vitals" />
+                            Tag="SystemVitals">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE9D9;" />
+                            <TextBlock x:Name="TabSystemVitalsText" Text="System Vitals" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="TabPerformanceControl"
                             Style="{StaticResource OmenNavTabButtonStyle}"
                             Click="OnTabClick"
-                            Tag="PerformanceControl"
-                            Content="Performance Control" />
+                            Tag="PerformanceControl">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xEC4A;" />
+                            <TextBlock x:Name="TabPerformanceControlText" Text="Performance Control" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="TabGraphicsSwitcher"
                             Style="{StaticResource OmenNavTabButtonStyle}"
                             Click="OnTabClick"
-                            Tag="GraphicsSwitcher"
-                            Content="Graphics Switcher" />
+                            Tag="GraphicsSwitcher">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE7F4;" />
+                            <TextBlock x:Name="TabGraphicsSwitcherText" Text="Graphics Switcher" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="TabLighting"
                             Style="{StaticResource OmenNavTabButtonStyle}"
                             Click="OnTabClick"
-                            Tag="Lighting"
-                            Content="Lighting" />
+                            Tag="Lighting">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE765;" />
+                            <TextBlock x:Name="TabLightingText" Text="Lighting" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="TabChargeControl"
                             Style="{StaticResource OmenNavTabButtonStyle}"
                             Click="OnTabClick"
-                            Tag="ChargeControl"
-                            Content="Charge Control" />
+                            Tag="ChargeControl">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE83F;" />
+                            <TextBlock x:Name="TabChargeControlText" Text="Charge Control" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
 
                 <!-- Right Controls: Service Status, Theme Toggle, Language Toggle, Settings -->

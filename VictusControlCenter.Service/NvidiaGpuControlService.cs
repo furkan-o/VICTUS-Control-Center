@@ -221,7 +221,7 @@ public sealed class NvidiaGpuControlService : IDisposable
                 maxPlMw >= minPlMw && maxPlMw > 0)
             {
                 int minW = (int)Math.Ceiling(minPlMw / 1000.0);
-                int maxW = (int)Math.Floor(maxPlMw / 1000.0);
+                int maxW = Math.Max(minW, (int)Math.Floor(maxPlMw / 1000.0));
                 status.MinPowerLimitWatts = minW;
                 status.MaxPowerLimitWatts = maxW;
                 status.CanSetPowerLimit = _fnSetPowerLimit is not null && maxW > minW;
@@ -241,12 +241,36 @@ public sealed class NvidiaGpuControlService : IDisposable
             }
 
             var bounds = OmenDataLoader.LoadGpuOcBounds(systemId, _cachedGpuName);
+            int minCore = bounds.MinCoreMhz;
+            int maxCore = bounds.MaxCoreMhz;
+            int minMem = bounds.MinMemMhz;
+            int maxMem = bounds.MaxMemMhz;
+
+            if (_fnGetGpcMinMaxVfOffset is not null &&
+                _fnGetGpcMinMaxVfOffset(_device, out int nvMinCore, out int nvMaxCore) == NvmlSuccess &&
+                nvMaxCore > nvMinCore)
+            {
+                minCore = Math.Max(minCore, nvMinCore);
+                maxCore = Math.Min(maxCore, nvMaxCore);
+            }
+
+            if (_fnGetMemMinMaxVfOffset is not null &&
+                _fnGetMemMinMaxVfOffset(_device, out int nvMinMem, out int nvMaxMem) == NvmlSuccess &&
+                nvMaxMem > nvMinMem)
+            {
+                minMem = Math.Max(minMem, nvMinMem);
+                maxMem = Math.Min(maxMem, nvMaxMem);
+            }
+
+            maxCore = Math.Max(minCore, maxCore);
+            maxMem = Math.Max(minMem, maxMem);
+
             int targetCore = req.ResetToDefault
                 ? 0
-                : Math.Clamp(req.CoreOffsetMhz ?? _desiredCoreOffsetMhz, bounds.MinCoreMhz, bounds.MaxCoreMhz);
+                : Math.Clamp(req.CoreOffsetMhz ?? _desiredCoreOffsetMhz, minCore, maxCore);
             int targetMem = req.ResetToDefault
                 ? 0
-                : Math.Clamp(req.MemOffsetMhz ?? _desiredMemOffsetMhz, bounds.MinMemMhz, bounds.MaxMemMhz);
+                : Math.Clamp(req.MemOffsetMhz ?? _desiredMemOffsetMhz, minMem, maxMem);
 
             var errors = new List<string>();
             bool anyAttempted = false;
@@ -301,7 +325,8 @@ public sealed class NvidiaGpuControlService : IDisposable
                         minMw = cMin;
                         maxMw = cMax;
                     }
-                    targetMw = Math.Clamp((uint)req.PowerLimitWatts.Value * 1000u, minMw, maxMw);
+                    long requestedMw = Math.Clamp((long)req.PowerLimitWatts.Value * 1000L, minMw, maxMw);
+                    targetMw = (uint)requestedMw;
                 }
 
                 if (targetMw.HasValue)
@@ -375,7 +400,7 @@ public sealed class NvidiaGpuControlService : IDisposable
         {
             return;
         }
-        if (fnV2 is not null && TryQueryProcessStruct24(fnV2, isCompute, dest))
+        if (fnV2 is not null && TryQueryProcessStruct16(fnV2, isCompute, dest))
         {
             return;
         }
@@ -401,7 +426,7 @@ public sealed class NvidiaGpuControlService : IDisposable
             return false;
         }
 
-        if (count == 0) count = 16;
+        count = Math.Clamp(count, 16u, 512u);
         int stride = Marshal.SizeOf<NvmlProcessInfoV2>();
         IntPtr buffer = Marshal.AllocHGlobal((int)count * stride);
         try
@@ -457,12 +482,19 @@ public sealed class NvidiaGpuControlService : IDisposable
             return false;
         }
 
-        if (count == 0) count = 16;
+        count = Math.Clamp(count, 16u, 512u);
         int stride = Marshal.SizeOf<NvmlProcessInfoV1>();
         IntPtr buffer = Marshal.AllocHGlobal((int)count * stride);
         try
         {
             rc = fn(_device, ref count, buffer);
+            if (rc == NvmlErrorInsufficientSize && count > 0 && count <= 512)
+            {
+                Marshal.FreeHGlobal(buffer);
+                buffer = Marshal.AllocHGlobal((int)count * stride);
+                rc = fn(_device, ref count, buffer);
+            }
+
             if (rc != NvmlSuccess)
             {
                 return false;
@@ -580,6 +612,8 @@ public sealed class NvidiaGpuControlService : IDisposable
 
         if (_fnGetHandleByIndex(0, out _device) != NvmlSuccess || _device == IntPtr.Zero)
         {
+            _device = IntPtr.Zero;
+            try { _fnShutdown?.Invoke(); } catch { }
             return false;
         }
 

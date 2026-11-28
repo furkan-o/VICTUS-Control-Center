@@ -469,6 +469,24 @@
   <data name="Perf_BoostEffAggressive" xml:space="preserve">
     <value>कुशल आक्रामक</value>
   </data>
+  <data name="Perf_BoostDefaultDesc" xml:space="preserve">
+    <value>बिना बदले Windows पावर प्लान के डिफ़ॉल्ट बूस्ट व्यवहार का उपयोग करता है।</value>
+  </data>
+  <data name="Perf_BoostDisabledDesc" xml:space="preserve">
+    <value>Turbo Boost बंद करके CPU को बेस क्लॉक पर रखता है। सबसे कम तापमान, फैन शोर और बिजली खपत।</value>
+  </data>
+  <data name="Perf_BoostEnabledDesc" xml:space="preserve">
+    <value>मानक पावर और थर्मल स्केलिंग बनाए रखते हुए कार्यभार की आवश्यकता होने पर Turbo Boost की अनुमति देता है।</value>
+  </data>
+  <data name="Perf_BoostEfficientDesc" xml:space="preserve">
+    <value>Turbo Boost का उपयोग केवल तभी करता है जब यह ऊर्जा दक्षता बढ़ाए। प्रदर्शन और कम तापमान का बेहतरीन संतुलन।</value>
+  </data>
+  <data name="Perf_BoostAggressiveDesc" xml:space="preserve">
+    <value>थर्मल सीमाओं की अनुमति के अनुसार जितनी जल्दी और बार संभव हो अधिकतम Turbo फ़्रीक्वेंसी तक बूस्ट करता है। उच्चतम गेमिंग गति, सबसे अधिक गर्मी।</value>
+  </data>
+  <data name="Perf_BoostEffAggressiveDesc" xml:space="preserve">
+    <value>हार्डवेयर दक्षता संकेतों का सम्मान करते हुए आक्रामक रूप से उच्च फ़्रीक्वेंसी पर बूस्ट करता है। आक्रामक की तुलना में थोड़ी कम गर्मी के साथ मजबूत प्रदर्शन।</value>
+  </data>
   <data name="Perf_MaxCpuBattery" xml:space="preserve">
     <value>बैटरी पर अधिकतम CPU स्थिति</value>
   </data>

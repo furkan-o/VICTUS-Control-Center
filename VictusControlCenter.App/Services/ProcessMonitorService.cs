@@ -113,7 +113,7 @@ public sealed class ProcessMonitorService : IDisposable
     {
         try
         {
-            Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true });
+            using var _ = Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true });
         }
         catch
         {
@@ -237,7 +237,7 @@ public sealed class ProcessMonitorService : IDisposable
                     });
                 }
 
-                if (nextOffset == 0)
+                if (nextOffset == 0 || nextOffset > (uint)(_sysInfoBufferSize - offset))
                 {
                     break;
                 }
@@ -323,6 +323,8 @@ public sealed class ProcessMonitorService : IDisposable
             }
 
             Marshal.FreeHGlobal(_sysInfoBuffer);
+            _sysInfoBuffer = IntPtr.Zero;
+            _sysInfoBufferSize = 0;
             _sysInfoBuffer = Marshal.AllocHGlobal(nextSize);
             _sysInfoBufferSize = nextSize;
         }

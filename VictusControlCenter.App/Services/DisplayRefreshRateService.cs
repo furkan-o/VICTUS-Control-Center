@@ -90,15 +90,23 @@ public sealed class DisplayRefreshRateService : IDisposable
         }
 
         _started = true;
+        AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
         // Apply once after startup without continuous background timer polling;
         // AC/DC transitions and display changes arrive via WM_POWERBROADCAST / WM_DISPLAYCHANGE.
         _ = Task.Run(async () =>
         {
-            await Task.Delay(500).ConfigureAwait(false);
-            if (_started)
+            try
             {
-                EvaluateAndApply(force: true);
+                await Task.Delay(500).ConfigureAwait(false);
+                if (_started)
+                {
+                    EvaluateAndApply(force: true);
+                }
+            }
+            catch
+            {
+                // Ignore transient startup display errors.
             }
         });
     }
@@ -181,7 +189,8 @@ public sealed class DisplayRefreshRateService : IDisposable
             return false;
         }
 
-        if (!GetSystemPowerStatus(out SYSTEM_POWER_STATUS status))
+        if (!GetSystemPowerStatus(out SYSTEM_POWER_STATUS status) ||
+            (status.ACLineStatus != 0 && status.ACLineStatus != 1))
         {
             return false;
         }

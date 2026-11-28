@@ -14,7 +14,10 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Spacing="4">
-                    <TextBlock x:Name="TitleText" Style="{StaticResource OmenSectionTitleStyle}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <FontIcon Style="{StaticResource OmenPageIconStyle}" Glyph="&#xE83F;" />
+                        <TextBlock x:Name="TitleText" Style="{StaticResource OmenSectionTitleStyle}" />
+                    </StackPanel>
                     <TextBlock x:Name="SubtitleText" FontSize="13" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -55,7 +58,10 @@
 
                     <!-- Right: Smart Bypass Quick Actions -->
                     <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock x:Name="SmartBypassHeaderText" Style="{StaticResource OmenCardTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE945;" />
+                            <TextBlock x:Name="SmartBypassHeaderText" Style="{StaticResource OmenCardTitleStyle}" />
+                        </StackPanel>
                         <TextBlock x:Name="SmartBypassDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="BypassFullButton" Style="{StaticResource OmenAccentButtonStyle}" Click="OnBypassFullClicked" />
@@ -81,56 +87,80 @@
 
                 <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource OmenCardStyle}" Padding="14,12">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="TempLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE9CA;" FontSize="12" />
+                            <TextBlock x:Name="TempLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        </StackPanel>
                         <TextBlock x:Name="TempValueText" Text="--" FontSize="18" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource OmenCardStyle}" Padding="14,12">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="HealthLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE95E;" FontSize="12" />
+                            <TextBlock x:Name="HealthLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        </StackPanel>
                         <TextBlock x:Name="HealthValueText" Text="--" FontSize="18" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource OmenCardStyle}" Padding="14,12">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="CyclesLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE72C;" FontSize="12" />
+                            <TextBlock x:Name="CyclesLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        </StackPanel>
                         <TextBlock x:Name="CyclesValueText" Text="--" FontSize="18" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="0" Grid.Column="3" Style="{StaticResource OmenCardStyle}" Padding="14,12">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="PowerFlowLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE945;" FontSize="12" />
+                            <TextBlock x:Name="PowerFlowLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        </StackPanel>
                         <TextBlock x:Name="PowerFlowValueText" Text="--" FontSize="16" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource OmenCardStyle}" Padding="14,12">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="VoltageLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xEC48;" FontSize="12" />
+                            <TextBlock x:Name="VoltageLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        </StackPanel>
                         <TextBlock x:Name="VoltageValueText" Text="--" FontSize="18" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource OmenCardStyle}" Padding="14,12">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="EnergyLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE83F;" FontSize="12" />
+                            <TextBlock x:Name="EnergyLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        </StackPanel>
                         <TextBlock x:Name="EnergyValueText" Text="--" FontSize="18" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource OmenCardStyle}" Padding="14,12">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="CapacityCompareLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE9D9;" FontSize="12" />
+                            <TextBlock x:Name="CapacityCompareLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        </StackPanel>
                         <TextBlock x:Name="CapacityCompareValueText" Text="--" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="1" Grid.Column="3" Style="{StaticResource OmenCardStyle}" Padding="14,12">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="FirmwareModeLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE950;" FontSize="12" />
+                            <TextBlock x:Name="FirmwareModeLabelText" Style="{StaticResource OmenCardTitleStyle}" />
+                        </StackPanel>
                         <TextBlock x:Name="FirmwareModeValueText" Text="--" FontSize="14" FontWeight="Bold" Foreground="{ThemeResource OmenPrimaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
@@ -144,7 +174,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                        <TextBlock x:Name="AboTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xEA18;" />
+                            <TextBlock x:Name="AboTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        </StackPanel>
                         <TextBlock x:Name="AboDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -168,7 +201,10 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock x:Name="BatteryHistoryHeaderText" Text="BATTERY HEALTH &amp; WEAR TREND" Style="{StaticResource OmenCardTitleStyle}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE9D2;" />
+                                <TextBlock x:Name="BatteryHistoryHeaderText" Text="BATTERY HEALTH &amp; WEAR TREND" Style="{StaticResource OmenCardTitleStyle}" />
+                            </StackPanel>
                             <TextBlock x:Name="BatteryHistoryDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <TextBlock x:Name="BatteryHistorySummaryText" Grid.Column="1" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
@@ -189,7 +225,10 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="CalibrationHeaderText" Text="BATTERY CALIBRATION" Style="{StaticResource OmenCardTitleStyle}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE72C;" />
+                                <TextBlock x:Name="CalibrationHeaderText" Text="BATTERY CALIBRATION" Style="{StaticResource OmenCardTitleStyle}" />
+                            </StackPanel>
                             <TextBlock x:Name="CalibrationDescText" Text="Recalibrate the battery fuel gauge by charging to 100%, discharging on battery to a target %, and recharging to 100%. Normal charge limits are temporarily bypassed and automatically restored." TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
                         </StackPanel>
                         <Border Grid.Column="1" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,6" VerticalAlignment="Top">
@@ -226,7 +265,10 @@
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="LimitsHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE9E9;" />
+                            <TextBlock x:Name="LimitsHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        </StackPanel>
                         <TextBlock x:Name="LimitsDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
 
@@ -269,7 +311,10 @@
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="4">
-                        <TextBlock x:Name="AdvHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE90F;" />
+                            <TextBlock x:Name="AdvHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        </StackPanel>
                         <TextBlock x:Name="AdvDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
 
@@ -381,7 +426,10 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock x:Name="ServiceMgmtHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE713;" />
+                                <TextBlock x:Name="ServiceMgmtHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            </StackPanel>
                             <TextBlock x:Name="ServiceMgmtDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <Button Grid.Column="1" x:Name="ServiceCheckBtn" Style="{StaticResource OmenSegmentButtonStyle}" VerticalAlignment="Top" Click="OnServiceCheckClicked" />
@@ -446,7 +494,10 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Spacing="3">
-                            <TextBlock x:Name="TerminalHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE756;" />
+                                <TextBlock x:Name="TerminalHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            </StackPanel>
                             <TextBlock x:Name="TerminalDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">

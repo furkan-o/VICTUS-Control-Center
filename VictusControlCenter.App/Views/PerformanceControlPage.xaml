@@ -21,10 +21,13 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock
-                            x:Name="PageTitleText"
-                            Style="{StaticResource OmenSectionTitleStyle}"
-                            Text="Performance Control" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenPageIconStyle}" Glyph="&#xEC4A;" />
+                            <TextBlock
+                                x:Name="PageTitleText"
+                                Style="{StaticResource OmenSectionTitleStyle}"
+                                Text="Performance Control" />
+                        </StackPanel>
                         <TextBlock
                             x:Name="PageSubtitleText"
                             FontSize="13"
@@ -49,12 +52,14 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock
-                                x:Name="QuickProfilesTitleText"
-                                Grid.Column="0"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource OmenCardTitleStyle}"
-                                Text="QUICK PROFILES &amp; CUSTOM PRESETS" />
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE734;" />
+                                <TextBlock
+                                    x:Name="QuickProfilesTitleText"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="QUICK PROFILES &amp; CUSTOM PRESETS" />
+                            </StackPanel>
                             <Button
                                 x:Name="SavePresetButton"
                                 Grid.Column="1"
@@ -88,12 +93,14 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock
-                                x:Name="PowerModeSectionTitle"
-                                Grid.Column="0"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource OmenCardTitleStyle}"
-                                Text="POWER MODE" />
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE945;" />
+                                <TextBlock
+                                    x:Name="PowerModeSectionTitle"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="POWER MODE" />
+                            </StackPanel>
 
                             <StackPanel
                                 Grid.Column="1"
@@ -343,10 +350,13 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" Spacing="2">
-                                <TextBlock
-                                    x:Name="ThermalControlTitle"
-                                    Style="{StaticResource OmenCardTitleStyle}"
-                                    Text="THERMAL CONTROL" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xEC4A;" />
+                                    <TextBlock
+                                        x:Name="ThermalControlTitle"
+                                        Style="{StaticResource OmenCardTitleStyle}"
+                                        Text="THERMAL CONTROL" />
+                                </StackPanel>
                                 <TextBlock
                                     x:Name="ThermalFanReadoutText"
                                     FontSize="12"
@@ -711,11 +721,14 @@
                 <Border Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="16">
                         <Grid>
-                            <TextBlock
-                                x:Name="PowerTuningTitleText"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource OmenCardTitleStyle}"
-                                Text="CPU &amp; DISPLAY POWER TUNING" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE950;" />
+                                <TextBlock
+                                    x:Name="PowerTuningTitleText"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="CPU &amp; DISPLAY POWER TUNING" />
+                            </StackPanel>
                             <TextBlock
                                 x:Name="CurrentRefreshRateBadgeText"
                                 HorizontalAlignment="Right"
@@ -725,14 +738,18 @@
                                 Text="" />
                         </Grid>
 
-                        <Grid ColumnSpacing="20">
+                        <Grid ColumnSpacing="20" RowSpacing="14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
                             <!-- CPU Boost Mode -->
-                            <StackPanel Grid.Column="0" Spacing="6">
+                            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock
                                     x:Name="CpuBoostModeLabelText"
                                     FontSize="13"
@@ -742,18 +759,60 @@
                                 <ComboBox
                                     x:Name="CpuBoostModeCombo"
                                     HorizontalAlignment="Stretch"
-                                    SelectionChanged="CpuBoostModeCombo_SelectionChanged">
-                                    <ComboBoxItem x:Name="BoostDefaultItem" Tag="-1" Content="System Default" />
-                                    <ComboBoxItem x:Name="BoostDisabledItem" Tag="0" Content="Disabled" />
-                                    <ComboBoxItem x:Name="BoostEnabledItem" Tag="1" Content="Enabled" />
-                                    <ComboBoxItem x:Name="BoostEfficientItem" Tag="3" Content="Efficient Enabled" />
-                                    <ComboBoxItem x:Name="BoostAggressiveItem" Tag="2" Content="Aggressive" />
-                                    <ComboBoxItem x:Name="BoostEffAggressiveItem" Tag="4" Content="Efficient Aggressive" />
+                                    SelectedIndex="0"
+                                    SelectionChanged="CpuBoostModeCombo_SelectionChanged"
+                                    DropDownClosed="CpuBoostModeCombo_DropDownClosed">
+                                    <ComboBoxItem x:Name="BoostDefaultItem" Tag="-1" Content="System Default" PointerEntered="BoostModeItem_PointerEntered" GotFocus="BoostModeItem_GotFocus" />
+                                    <ComboBoxItem x:Name="BoostDisabledItem" Tag="0" Content="Disabled" PointerEntered="BoostModeItem_PointerEntered" GotFocus="BoostModeItem_GotFocus" />
+                                    <ComboBoxItem x:Name="BoostEnabledItem" Tag="1" Content="Enabled" PointerEntered="BoostModeItem_PointerEntered" GotFocus="BoostModeItem_GotFocus" />
+                                    <ComboBoxItem x:Name="BoostEfficientItem" Tag="3" Content="Efficient Enabled" PointerEntered="BoostModeItem_PointerEntered" GotFocus="BoostModeItem_GotFocus" />
+                                    <ComboBoxItem x:Name="BoostAggressiveItem" Tag="2" Content="Aggressive" PointerEntered="BoostModeItem_PointerEntered" GotFocus="BoostModeItem_GotFocus" />
+                                    <ComboBoxItem x:Name="BoostEffAggressiveItem" Tag="4" Content="Efficient Aggressive" PointerEntered="BoostModeItem_PointerEntered" GotFocus="BoostModeItem_GotFocus" />
                                 </ComboBox>
                             </StackPanel>
 
+                            <!-- Live CPU Boost Mode Explanation Card (unobstructed when dropdown opens) -->
+                            <Border
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Padding="12,10"
+                                VerticalAlignment="Stretch"
+                                Background="{ThemeResource OmenControlSurfaceBrush}"
+                                BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon
+                                        Grid.Column="0"
+                                        Margin="0,2,0,0"
+                                        FontFamily="Segoe Fluent Icons"
+                                        FontSize="14"
+                                        Foreground="{ThemeResource OmenAccentEndBrush}"
+                                        Glyph="&#xE946;"
+                                        VerticalAlignment="Top" />
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock
+                                            x:Name="CpuBoostModeSelectedTitleText"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                            Text="System Default" />
+                                        <TextBlock
+                                            x:Name="CpuBoostModeDescText"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                            Text="Uses the Windows power plan's default boost behavior without overriding it."
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
                             <!-- Max CPU State on Battery -->
-                            <StackPanel Grid.Column="1" Spacing="6">
+                            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Spacing="6">
                                 <Grid>
                                     <TextBlock
                                         x:Name="MaxCpuBatteryLabelText"
@@ -829,7 +888,7 @@
                                         <Slider
                                             x:Name="Pl1PowerSlider"
                                             Minimum="15"
-                                            Maximum="120"
+                                            Maximum="140"
                                             StepFrequency="1"
                                             Value="55"
                                             ValueChanged="PowerLimitSlider_ValueChanged"
@@ -856,7 +915,7 @@
                                         <Slider
                                             x:Name="Pl2PowerSlider"
                                             Minimum="25"
-                                            Maximum="150"
+                                            Maximum="175"
                                             StepFrequency="1"
                                             Value="90"
                                             ValueChanged="PowerLimitSlider_ValueChanged"
@@ -961,12 +1020,14 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock
-                                x:Name="GpuTuningTitleText"
-                                Grid.Column="0"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource OmenCardTitleStyle}"
-                                Text="NVIDIA dGPU CLOCK &amp; POWER TUNING (NVML)" />
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE7F4;" />
+                                <TextBlock
+                                    x:Name="GpuTuningTitleText"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="NVIDIA dGPU CLOCK &amp; POWER TUNING (NVML)" />
+                            </StackPanel>
 
                             <TextBlock
                                 x:Name="GpuPStateBadgeText"
@@ -1067,10 +1128,13 @@
                 <!-- HP BIOS Hardware Switches -->
                 <Border x:Name="BiosSwitchesCard" Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="12">
-                        <TextBlock
-                            x:Name="BiosSwitchesTitleText"
-                            Style="{StaticResource OmenCardTitleStyle}"
-                            Text="HP BIOS HARDWARE SWITCHES" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE90F;" />
+                            <TextBlock
+                                x:Name="BiosSwitchesTitleText"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="HP BIOS HARDWARE SWITCHES" />
+                        </StackPanel>
                         <TextBlock
                             x:Name="BiosSwitchesEmptyText"
                             FontSize="12"

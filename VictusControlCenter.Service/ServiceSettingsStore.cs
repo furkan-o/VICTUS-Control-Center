@@ -78,10 +78,13 @@ public sealed class ServiceSettingsStore
         }
     }
 
-    public PersistedServiceSettings Load()
+    public PersistedServiceSettings Load() => Load(out _);
+
+    public PersistedServiceSettings Load(out bool isFirstRun)
     {
         lock (_lock)
         {
+            isFirstRun = false;
             try
             {
                 string readPath = _settingsPath;
@@ -104,6 +107,7 @@ public sealed class ServiceSettingsStore
 
                 if (!File.Exists(readPath))
                 {
+                    isFirstRun = true;
                     return new PersistedServiceSettings();
                 }
 

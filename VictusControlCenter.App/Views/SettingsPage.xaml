@@ -9,14 +9,20 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Padding="28,24,28,28" Spacing="20">
-            <TextBlock x:Name="TitleText" Style="{StaticResource OmenSectionTitleStyle}" />
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <FontIcon Style="{StaticResource OmenPageIconStyle}" Glyph="&#xE713;" />
+                <TextBlock x:Name="TitleText" Style="{StaticResource OmenSectionTitleStyle}" />
+            </StackPanel>
 
             <InfoBar x:Name="StatusInfoBar" IsOpen="False" IsClosable="True" />
 
             <!-- Appearance & Language -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="16">
-                    <TextBlock x:Name="AppearanceHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE790;" />
+                        <TextBlock x:Name="AppearanceHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    </StackPanel>
 
                     <Grid ColumnSpacing="20">
                         <Grid.ColumnDefinitions>
@@ -52,7 +58,10 @@
             <!-- System Tray & Window Behavior -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">
-                    <TextBlock x:Name="TrayHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE737;" />
+                        <TextBlock x:Name="TrayHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    </StackPanel>
 
                     <Grid ColumnSpacing="20">
                         <Grid.ColumnDefinitions>
@@ -82,7 +91,10 @@
             <!-- Thermal & Battery Alerts -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">
-                    <TextBlock x:Name="AlertsHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Thermal &amp; Battery Alerts" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xEA8F;" />
+                        <TextBlock x:Name="AlertsHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Thermal &amp; Battery Alerts" />
+                    </StackPanel>
                     <TextBlock x:Name="AlertsDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap"
                                Text="Show Windows notifications when CPU, GPU, or battery temperatures exceed thresholds or battery charge drops low." />
 
@@ -131,7 +143,10 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="ServiceHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE713;" />
+                            <TextBlock x:Name="ServiceHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        </StackPanel>
                         <Border x:Name="ServiceBadge" Grid.Column="1" CornerRadius="12" Padding="12,5"
                                 Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1">
                             <TextBlock x:Name="ServiceBadgeText" FontSize="12" FontWeight="SemiBold" />
@@ -151,7 +166,10 @@
             <!-- Optional OMEN Light Studio Hardlink -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">
-                    <TextBlock x:Name="HardlinkHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE71B;" />
+                        <TextBlock x:Name="HardlinkHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                    </StackPanel>
                     <TextBlock x:Name="HardlinkDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
 
                     <TextBox x:Name="TargetPathBox" LostFocus="PathBox_LostFocus" />
@@ -168,7 +186,10 @@
             <!-- Backup & Restore Configuration -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="12">
-                    <TextBlock x:Name="BackupHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Backup &amp; Restore Configuration" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE74E;" />
+                        <TextBlock x:Name="BackupHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Backup &amp; Restore Configuration" />
+                    </StackPanel>
                     <TextBlock x:Name="BackupDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap"
                                Text="Export or import your app preferences, fan curves, CPU power tuning, keyboard lighting, and charge thresholds to a JSON file." />
 
@@ -188,7 +209,10 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="DebugTermHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE756;" />
+                                <TextBlock x:Name="DebugTermHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            </StackPanel>
                             <TextBlock x:Name="DebugTermDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">

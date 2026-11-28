@@ -237,14 +237,15 @@ public sealed partial class PerformanceControlPage : Page
                 4 => 5,
                 _ => 0
             };
+            UpdateCpuBoostDescription();
 
             int maxCpu = Math.Clamp(state.MaxCpuStateOnBatteryPercent, 50, 100);
             MaxCpuBatterySlider.Value = maxCpu;
             MaxCpuBatteryValueText.Text = $"{maxCpu}%";
 
             CustomPowerLimitsToggle.IsOn = state.CustomPowerLimitsEnabled;
-            int pl1 = Math.Clamp(state.Pl1Watts > 0 ? state.Pl1Watts : 55, 15, 120);
-            int pl2 = Math.Clamp(state.Pl2Watts > 0 ? Math.Max(pl1, state.Pl2Watts) : 90, 25, 150);
+            int pl1 = Math.Clamp(state.Pl1Watts > 0 ? state.Pl1Watts : 55, 15, 140);
+            int pl2 = Math.Clamp(state.Pl2Watts > 0 ? Math.Max(pl1, state.Pl2Watts) : 90, 25, 175);
             int tcc = Math.Clamp(state.TccOffsetC, 0, 35);
             Pl1PowerSlider.Value = pl1;
             Pl2PowerSlider.Value = pl2;
@@ -331,6 +332,44 @@ public sealed partial class PerformanceControlPage : Page
                         UpdateThermalControlVisuals();
                     }
                     UpdateMaxFanPurgeButtonVisual();
+                }
+
+                if (!_isSendingThermal && !_cpuPowerDebounceTimer.IsEnabled)
+                {
+                    if (_powerMode != state.PowerMode)
+                    {
+                        _powerMode = state.PowerMode;
+                        UpdatePowerCardVisuals();
+                    }
+
+                    if (_thermalMode != state.ThermalMode)
+                    {
+                        _thermalMode = state.ThermalMode;
+                        UpdateThermalControlVisuals();
+                    }
+
+                    int expectedBoostIdx = (int)state.CpuBoostMode switch
+                    {
+                        0 => 1,
+                        1 => 2,
+                        3 => 3,
+                        2 => 4,
+                        4 => 5,
+                        _ => 0
+                    };
+                    if (CpuBoostModeCombo is not null && !CpuBoostModeCombo.IsDropDownOpen && CpuBoostModeCombo.SelectedIndex != expectedBoostIdx)
+                    {
+                        _suppressUiEvents = true;
+                        try
+                        {
+                            CpuBoostModeCombo.SelectedIndex = expectedBoostIdx;
+                        }
+                        finally
+                        {
+                            _suppressUiEvents = false;
+                        }
+                        UpdateCpuBoostDescription();
+                    }
                 }
 
                 ThermalFanReadoutText.Text = state.CurrentFanRpms.Count > 0
@@ -713,12 +752,16 @@ public sealed partial class PerformanceControlPage : Page
         Fan2SliderValueText.Text = "50%";
         IndependentFanCheckBox.IsChecked = false;
         DynamicFanCurveCheckBox.IsChecked = false;
+        CpuBoostModeCombo.SelectedIndex = 0;
+        MaxCpuBatterySlider.Value = 100;
+        MaxCpuBatteryValueText.Text = "100%";
         CustomPowerLimitsToggle.IsOn = false;
         Pl1PowerSlider.Value = 55;
         Pl2PowerSlider.Value = 90;
         TccOffsetSlider.Value = 0;
         _suppressUiEvents = false;
 
+        UpdateCpuBoostDescription();
         UpdatePowerCardVisuals();
         UpdateThermalControlVisuals();
         UpdateCpuPowerLimitVisuals(null);
@@ -1367,6 +1410,17 @@ public sealed partial class PerformanceControlPage : Page
         BoostEfficientItem.Content = MainWindow.Loc("Perf_BoostEfficient", "Efficient Enabled");
         BoostAggressiveItem.Content = MainWindow.Loc("Perf_BoostAggressive", "Aggressive");
         BoostEffAggressiveItem.Content = MainWindow.Loc("Perf_BoostEffAggressive", "Efficient Aggressive");
+        ToolTipService.SetToolTip(BoostDefaultItem, MainWindow.Loc("Perf_BoostDefaultDesc", "Uses the Windows power plan's default boost behavior without overriding it."));
+        ToolTipService.SetToolTip(BoostDisabledItem, MainWindow.Loc("Perf_BoostDisabledDesc", "Locks CPU to base clock with Turbo Boost off. Lowest temperatures, fan noise, and power draw."));
+        ToolTipService.SetToolTip(BoostEnabledItem, MainWindow.Loc("Perf_BoostEnabledDesc", "Allows Turbo Boost when workload demands it while keeping standard power and thermal scaling."));
+        ToolTipService.SetToolTip(BoostEfficientItem, MainWindow.Loc("Perf_BoostEfficientDesc", "Uses Turbo Boost only when it improves energy efficiency. Great balance of performance and cooler temps."));
+        ToolTipService.SetToolTip(BoostAggressiveItem, MainWindow.Loc("Perf_BoostAggressiveDesc", "Boosts to maximum Turbo frequencies as quickly and often as thermal limits allow. Best for peak gaming/burst speed, highest heat."));
+        ToolTipService.SetToolTip(BoostEffAggressiveItem, MainWindow.Loc("Perf_BoostEffAggressiveDesc", "Aggressively boosts to high frequencies while respecting hardware efficiency hints. Strong performance with slightly less heat than Aggressive."));
+        foreach (ComboBoxItem item in new[] { BoostDefaultItem, BoostDisabledItem, BoostEnabledItem, BoostEfficientItem, BoostAggressiveItem, BoostEffAggressiveItem })
+        {
+            ToolTipService.SetPlacement(item, Microsoft.UI.Xaml.Controls.Primitives.PlacementMode.Right);
+        }
+        UpdateCpuBoostDescription();
         MaxCpuBatteryLabelText.Text = MainWindow.Loc("Perf_MaxCpuBattery", "Max CPU State on Battery");
 
         string customPlLabel = MainWindow.Loc("Perf_CustomPowerLimits", "Custom CPU Power Limits (PL1 / PL2)");
@@ -1474,8 +1528,71 @@ public sealed partial class PerformanceControlPage : Page
         }
     }
 
+    private void UpdateCpuBoostDescription(string? overrideTag = null)
+    {
+        if (CpuBoostModeDescText is null)
+        {
+            return;
+        }
+
+        string tag = overrideTag
+            ?? (CpuBoostModeCombo?.SelectedItem as ComboBoxItem)?.Tag?.ToString()
+            ?? "-1";
+
+        (string modeTitle, string desc) = tag switch
+        {
+            "0" => (
+                MainWindow.Loc("Perf_BoostDisabled", "Disabled"),
+                MainWindow.Loc("Perf_BoostDisabledDesc", "Locks CPU to base clock with Turbo Boost off. Lowest temperatures, fan noise, and power draw.")),
+            "1" => (
+                MainWindow.Loc("Perf_BoostEnabled", "Enabled"),
+                MainWindow.Loc("Perf_BoostEnabledDesc", "Allows Turbo Boost when workload demands it while keeping standard power and thermal scaling.")),
+            "3" => (
+                MainWindow.Loc("Perf_BoostEfficient", "Efficient Enabled"),
+                MainWindow.Loc("Perf_BoostEfficientDesc", "Uses Turbo Boost only when it improves energy efficiency. Great balance of performance and cooler temps.")),
+            "2" => (
+                MainWindow.Loc("Perf_BoostAggressive", "Aggressive"),
+                MainWindow.Loc("Perf_BoostAggressiveDesc", "Boosts to maximum Turbo frequencies as quickly and often as thermal limits allow. Best for peak gaming/burst speed, highest heat.")),
+            "4" => (
+                MainWindow.Loc("Perf_BoostEffAggressive", "Efficient Aggressive"),
+                MainWindow.Loc("Perf_BoostEffAggressiveDesc", "Aggressively boosts to high frequencies while respecting hardware efficiency hints. Strong performance with slightly less heat than Aggressive.")),
+            _ => (
+                MainWindow.Loc("Perf_BoostDefault", "System Default"),
+                MainWindow.Loc("Perf_BoostDefaultDesc", "Uses the Windows power plan's default boost behavior without overriding it."))
+        };
+
+        if (CpuBoostModeSelectedTitleText is not null)
+        {
+            CpuBoostModeSelectedTitleText.Text = modeTitle;
+        }
+        CpuBoostModeDescText.Text = desc;
+    }
+
+    private void BoostModeItem_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is ComboBoxItem item && item.Tag is not null)
+        {
+            UpdateCpuBoostDescription(item.Tag.ToString());
+        }
+    }
+
+    private void BoostModeItem_GotFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is ComboBoxItem item && item.Tag is not null)
+        {
+            UpdateCpuBoostDescription(item.Tag.ToString());
+        }
+    }
+
+    private void CpuBoostModeCombo_DropDownClosed(object sender, object e)
+    {
+        UpdateCpuBoostDescription();
+    }
+
     private async void CpuBoostModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        UpdateCpuBoostDescription();
+
         if (_suppressUiEvents)
         {
             return;
@@ -1513,8 +1630,8 @@ public sealed partial class PerformanceControlPage : Page
         }
 
         int maxBattery = Math.Clamp((int)Math.Round(MaxCpuBatterySlider.Value), 50, 100);
-        int pl1 = Math.Clamp((int)Math.Round(Pl1PowerSlider.Value), 15, 120);
-        int pl2 = Math.Max(pl1, Math.Clamp((int)Math.Round(Pl2PowerSlider.Value), 25, 150));
+        int pl1 = Math.Clamp((int)Math.Round(Pl1PowerSlider.Value), 15, 140);
+        int pl2 = Math.Max(pl1, Math.Clamp((int)Math.Round(Pl2PowerSlider.Value), 25, 175));
         int tcc = Math.Clamp((int)Math.Round(TccOffsetSlider.Value), 0, 35);
 
         var (ok, err) = await AppServiceLocator.PipeClient.SetCpuPowerTuningAsync(new SetCpuPowerTuningRequest
@@ -1553,11 +1670,11 @@ public sealed partial class PerformanceControlPage : Page
             {
                 if (ReferenceEquals(sender, Pl1PowerSlider) && Pl1PowerSlider.Value > Pl2PowerSlider.Value)
                 {
-                    Pl2PowerSlider.Value = Math.Clamp(Pl1PowerSlider.Value, 25, 150);
+                    Pl2PowerSlider.Value = Math.Clamp(Pl1PowerSlider.Value, 25, 175);
                 }
                 else if (ReferenceEquals(sender, Pl2PowerSlider) && Pl2PowerSlider.Value < Pl1PowerSlider.Value)
                 {
-                    Pl1PowerSlider.Value = Math.Clamp(Pl2PowerSlider.Value, 15, 120);
+                    Pl1PowerSlider.Value = Math.Clamp(Pl2PowerSlider.Value, 15, 140);
                 }
             }
             finally
@@ -1604,8 +1721,8 @@ public sealed partial class PerformanceControlPage : Page
         Pl1PowerSlider.IsEnabled = customEnabled;
         Pl2PowerSlider.IsEnabled = customEnabled;
 
-        int pl1 = Math.Clamp((int)Math.Round(Pl1PowerSlider.Value), 15, 120);
-        int pl2 = Math.Clamp((int)Math.Round(Pl2PowerSlider.Value), 25, 150);
+        int pl1 = Math.Clamp((int)Math.Round(Pl1PowerSlider.Value), 15, 140);
+        int pl2 = Math.Clamp((int)Math.Round(Pl2PowerSlider.Value), 25, 175);
         int tcc = Math.Clamp((int)Math.Round(TccOffsetSlider.Value), 0, 35);
 
         Pl1SliderValueText.Text = $"{pl1} W";
@@ -1882,6 +1999,7 @@ public sealed partial class PerformanceControlPage : Page
         }
 
         ServiceStateDto? latestState = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState;
+        bool hasAwakeGpu = _lastGpuTuning is { Supported: true, IsAwake: true };
         var preset = new UserProfilePresetDto
         {
             Name = nameBox.Text.Trim(),
@@ -1889,6 +2007,8 @@ public sealed partial class PerformanceControlPage : Page
             PowerMode = _powerMode,
             ThermalMode = _thermalMode,
             ManualFanPercent = _manualFanPercent,
+            IndependentFanControl = _independentFanControl,
+            ManualFan2Percent = _manualFan2Percent,
             DynamicFanCurveEnabled = _dynamicFanCurveEnabled,
             ReferenceTemp = _referenceTemp,
             CustomFanCurve = CloneCurveTable(_curveTable),
@@ -1897,14 +2017,23 @@ public sealed partial class PerformanceControlPage : Page
             EwmaRampUp = _ewmaRampUp,
             EwmaRampDown = _ewmaRampDown,
             CustomPowerLimitsEnabled = CustomPowerLimitsToggle.IsOn,
-            Pl1Watts = Math.Clamp((int)Math.Round(Pl1PowerSlider.Value), 15, 120),
-            Pl2Watts = Math.Clamp((int)Math.Round(Pl2PowerSlider.Value), 25, 150),
+            Pl1Watts = Math.Clamp((int)Math.Round(Pl1PowerSlider.Value), 15, 140),
+            Pl2Watts = Math.Max(
+                Math.Clamp((int)Math.Round(Pl1PowerSlider.Value), 15, 140),
+                Math.Clamp((int)Math.Round(Pl2PowerSlider.Value), 25, 175)),
             TccOffsetC = Math.Clamp((int)Math.Round(TccOffsetSlider.Value), 0, 35),
             CpuBoostMode = boost,
-            GpuCoreOffsetMhz = (int)Math.Round(GpuCoreOffsetSlider.Value),
-            GpuMemOffsetMhz = (int)Math.Round(GpuMemOffsetSlider.Value),
+            MaxCpuStateOnBatteryPercent = Math.Clamp((int)Math.Round(MaxCpuBatterySlider.Value), 50, 100),
+            GpuCoreOffsetMhz = hasAwakeGpu ? (int)Math.Round(GpuCoreOffsetSlider.Value) : (latestState?.GpuCoreOffsetMhz ?? 0),
+            GpuMemOffsetMhz = hasAwakeGpu ? (int)Math.Round(GpuMemOffsetSlider.Value) : (latestState?.GpuMemOffsetMhz ?? 0),
+            GpuPowerLimitWatts = hasAwakeGpu && _lastGpuTuning?.CanSetPowerLimit == true
+                ? (int)Math.Round(GpuPowerLimitSlider.Value)
+                : latestState?.GpuPowerLimitWatts,
             RefreshRateHz = AppServiceLocator.DisplayRefreshRate.GetCurrentRefreshRateHz(),
+            FourZoneEnabled = latestState?.FourZoneEnabled,
+            FourZoneBrightness = latestState?.FourZoneBrightness,
             LightingEffect = latestState?.LightingEffect ?? LightingEffectMode.Static,
+            LightingEffectSpeed = latestState?.LightingEffectSpeed,
             FourZoneColors = latestState?.FourZoneColors is { Count: > 0 } ? [.. latestState.FourZoneColors] : []
         };
 
@@ -1992,29 +2121,33 @@ public sealed partial class PerformanceControlPage : Page
         _suppressUiEvents = true;
         try
         {
-            GpuCoreOffsetSlider.Minimum = status.MinCoreOffsetMhz;
-            GpuCoreOffsetSlider.Maximum = status.MaxCoreOffsetMhz;
-            GpuCoreOffsetSlider.Value = Math.Clamp(status.CoreOffsetMhz, status.MinCoreOffsetMhz, status.MaxCoreOffsetMhz);
-            GpuCoreOffsetSlider.IsEnabled = status.CanSetClockOffsets;
+            int minCore = status.MinCoreOffsetMhz;
+            int maxCore = Math.Max(minCore, status.MaxCoreOffsetMhz);
+            GpuCoreOffsetSlider.Minimum = minCore;
+            GpuCoreOffsetSlider.Maximum = maxCore;
+            GpuCoreOffsetSlider.Value = Math.Clamp(status.CoreOffsetMhz, minCore, maxCore);
+            GpuCoreOffsetSlider.IsEnabled = status.CanSetClockOffsets && maxCore > minCore;
 
-            GpuMemOffsetSlider.Minimum = status.MinMemOffsetMhz;
-            GpuMemOffsetSlider.Maximum = status.MaxMemOffsetMhz;
-            GpuMemOffsetSlider.Value = Math.Clamp(status.MemOffsetMhz, status.MinMemOffsetMhz, status.MaxMemOffsetMhz);
-            GpuMemOffsetSlider.IsEnabled = status.CanSetClockOffsets;
+            int minMem = status.MinMemOffsetMhz;
+            int maxMem = Math.Max(minMem, status.MaxMemOffsetMhz);
+            GpuMemOffsetSlider.Minimum = minMem;
+            GpuMemOffsetSlider.Maximum = maxMem;
+            GpuMemOffsetSlider.Value = Math.Clamp(status.MemOffsetMhz, minMem, maxMem);
+            GpuMemOffsetSlider.IsEnabled = status.CanSetClockOffsets && maxMem > minMem;
 
             if (status.CanSetPowerLimit &&
                 status.MinPowerLimitWatts.HasValue &&
                 status.MaxPowerLimitWatts.HasValue &&
                 status.PowerLimitWatts.HasValue)
             {
+                int minPwr = status.MinPowerLimitWatts.Value;
+                int maxPwr = Math.Max(minPwr, status.MaxPowerLimitWatts.Value);
                 GpuPowerLimitPanel.Visibility = Visibility.Visible;
                 GpuPowerLimitCol.Width = new GridLength(1, GridUnitType.Star);
-                GpuPowerLimitSlider.Minimum = status.MinPowerLimitWatts.Value;
-                GpuPowerLimitSlider.Maximum = status.MaxPowerLimitWatts.Value;
-                GpuPowerLimitSlider.Value = Math.Clamp(
-                    status.PowerLimitWatts.Value,
-                    status.MinPowerLimitWatts.Value,
-                    status.MaxPowerLimitWatts.Value);
+                GpuPowerLimitSlider.Minimum = minPwr;
+                GpuPowerLimitSlider.Maximum = maxPwr;
+                GpuPowerLimitSlider.Value = Math.Clamp(status.PowerLimitWatts.Value, minPwr, maxPwr);
+                GpuPowerLimitSlider.IsEnabled = maxPwr > minPwr;
             }
             else
             {

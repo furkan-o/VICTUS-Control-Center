@@ -469,6 +469,24 @@
   <data name="Perf_BoostEffAggressive" xml:space="preserve">
     <value>Verimli Agresif</value>
   </data>
+  <data name="Perf_BoostDefaultDesc" xml:space="preserve">
+    <value>Windows güç planının varsayılan boost davranışını değiştirmeden kullanır.</value>
+  </data>
+  <data name="Perf_BoostDisabledDesc" xml:space="preserve">
+    <value>Turbo Boost&apos;u kapatarak CPU&apos;yu temel saat hızında tutar. En düşük sıcaklık, fan sesi ve güç tüketimi.</value>
+  </data>
+  <data name="Perf_BoostEnabledDesc" xml:space="preserve">
+    <value>İş yükü gerektirdiğinde standart güç ve termal ölçeklemeyi koruyarak Turbo Boost&apos;a izin verir.</value>
+  </data>
+  <data name="Perf_BoostEfficientDesc" xml:space="preserve">
+    <value>Turbo Boost&apos;u yalnızca enerji verimliliğini artırdığında kullanır. Performans ve serin çalışma arasında iyi denge.</value>
+  </data>
+  <data name="Perf_BoostAggressiveDesc" xml:space="preserve">
+    <value>Termal sınırlar izin verdiği sürece en yüksek Turbo frekanslarına hızla çıkar. En yüksek oyun/anlık performans, en fazla ısı.</value>
+  </data>
+  <data name="Perf_BoostEffAggressiveDesc" xml:space="preserve">
+    <value>Donanım verimlilik ipuçlarını dikkate alarak yüksek frekanslara agresif biçimde çıkar. Agresif moda yakın performans, biraz daha düşük ısı.</value>
+  </data>
   <data name="Perf_MaxCpuBattery" xml:space="preserve">
     <value>Pilde Maksimum CPU Durumu</value>
   </data>

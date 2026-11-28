@@ -33,6 +33,7 @@ public sealed partial class LightingPage : Page
 
     private async void LightingPage_Loaded(object sender, RoutedEventArgs e)
     {
+        AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
         ApplyLocalization();
         UpdateZoneSwatches();
@@ -58,10 +59,27 @@ public sealed partial class LightingPage : Page
 
     private void OnPreferencesChanged()
     {
-        _ = DispatcherQueue.TryEnqueue(async () =>
+        _ = DispatcherQueue.TryEnqueue(() =>
         {
             ApplyLocalization();
-            await RefreshAllAsync();
+            bool prevInit = _isInitializing;
+            _isInitializing = true;
+            try
+            {
+                BacklightTimeoutCombo.SelectedIndex = AppServiceLocator.Preferences.KeyboardBacklightTimeoutSeconds switch
+                {
+                    15 => 1,
+                    30 => 2,
+                    60 => 3,
+                    120 => 4,
+                    300 => 5,
+                    _ => 0
+                };
+            }
+            finally
+            {
+                _isInitializing = prevInit;
+            }
         });
     }
 
@@ -451,20 +469,17 @@ public sealed partial class LightingPage : Page
 
         var p = AppServiceLocator.Preferences;
         var (success, error) = await AppServiceLocator.PipeClient.SetFourZoneLightingAsync(req);
-        if (AppServiceLocator.LightingService.HasActiveEffect || effectMode != LightingEffectMode.Static)
+        if (!req.Enabled || effectMode == LightingEffectMode.Static)
         {
-            if (effectMode == LightingEffectMode.Static)
-            {
-                AppServiceLocator.LightingService.StopEffect();
-            }
-            else if (AppServiceLocator.LightingService.HasActiveEffect)
-            {
-                AppServiceLocator.LightingService.StartEffect(
-                    effectMode,
-                    _zoneColors,
-                    req.EffectSpeed ?? 50,
-                    Math.Clamp(req.Brightness / 100.0, 0.0, 1.0));
-            }
+            AppServiceLocator.LightingService.StopEffect();
+        }
+        else if (AppServiceLocator.LightingService.HasActiveEffect)
+        {
+            AppServiceLocator.LightingService.StartEffect(
+                effectMode,
+                _zoneColors,
+                req.EffectSpeed ?? 50,
+                Math.Clamp(req.Brightness / 100.0, 0.0, 1.0));
         }
 
         ShowStatus(

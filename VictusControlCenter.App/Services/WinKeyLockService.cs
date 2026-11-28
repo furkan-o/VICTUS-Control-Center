@@ -36,6 +36,8 @@ public sealed class WinKeyLockService : IDisposable
     private DispatcherQueue? _uiDispatcher;
     private IntPtr _hookHandle;
     private bool _disposed;
+    private bool _lWinSuppressed;
+    private bool _rWinSuppressed;
 
     public WinKeyLockService()
     {
@@ -44,7 +46,13 @@ public sealed class WinKeyLockService : IDisposable
 
     public void Start(DispatcherQueue uiDispatcher)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         _uiDispatcher = uiDispatcher;
+        AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
         UpdateHookState();
     }
@@ -73,21 +81,57 @@ public sealed class WinKeyLockService : IDisposable
         {
             UnhookWindowsHookEx(_hookHandle);
             _hookHandle = IntPtr.Zero;
+            _lWinSuppressed = false;
+            _rWinSuppressed = false;
+        }
+        else if (!wantHook)
+        {
+            _lWinSuppressed = false;
+            _rWinSuppressed = false;
         }
     }
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && AppServiceLocator.Preferences.WinKeyLockEnabled)
+        if (nCode >= 0 && !_disposed)
         {
             int msg = wParam.ToInt32();
             if (msg is WmKeyDown or WmSysKeyDown or WmKeyUp or WmSysKeyUp)
             {
                 // vkCode is the first DWORD at offset 0 of KBDLLHOOKSTRUCT; zero-allocation read.
                 int vkCode = Marshal.ReadInt32(lParam);
-                if (vkCode is VkLWin or VkRWin)
+                bool isKeyUp = msg is WmKeyUp or WmSysKeyUp;
+                if (vkCode == VkLWin)
                 {
-                    return (IntPtr)1;
+                    if (isKeyUp)
+                    {
+                        if (_lWinSuppressed)
+                        {
+                            _lWinSuppressed = false;
+                            return (IntPtr)1;
+                        }
+                    }
+                    else if (AppServiceLocator.Preferences.WinKeyLockEnabled)
+                    {
+                        _lWinSuppressed = true;
+                        return (IntPtr)1;
+                    }
+                }
+                else if (vkCode == VkRWin)
+                {
+                    if (isKeyUp)
+                    {
+                        if (_rWinSuppressed)
+                        {
+                            _rWinSuppressed = false;
+                            return (IntPtr)1;
+                        }
+                    }
+                    else if (AppServiceLocator.Preferences.WinKeyLockEnabled)
+                    {
+                        _rWinSuppressed = true;
+                        return (IntPtr)1;
+                    }
                 }
             }
         }

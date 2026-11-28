@@ -8,7 +8,7 @@ public readonly record struct WmiCommandResult(bool Success, int ReturnCode, byt
 /// <summary>
 /// Direct ACPI-WMI client targeting root\wmi hpqBIntM (ACPI\PNP0C14\0_0) via hpqBIOSInt128.
 /// </summary>
-public sealed class BiosWmiClient
+public sealed class BiosWmiClient : IDisposable
 {
     private const string WmiNamespace = @"\\.\root\wmi";
     private const string InstancePath = @"hpqBIntM.InstanceName='ACPI\PNP0C14\0_0'";
@@ -77,7 +77,13 @@ public sealed class BiosWmiClient
     private ManagementClass? _cachedInClass;
     private bool _powerLimitWmiUnsupported;
 
-    public string? LastWmiError { get; internal set; }
+    private string? _lastWmiError;
+
+    public string? LastWmiError
+    {
+        get => Volatile.Read(ref _lastWmiError);
+        internal set => Volatile.Write(ref _lastWmiError, value);
+    }
 
     public IReadOnlyList<string> GetRecentWmiLogs()
     {
@@ -181,22 +187,25 @@ public sealed class BiosWmiClient
                         return new WmiCommandResult(false, -1, [], err);
                     }
 
-                    int returnCode = Convert.ToInt32(reply["rwReturnCode"] ?? 0);
-                    byte[] data = string.Equals(methodName, "hpqBIOSInt0", StringComparison.Ordinal)
-                        ? []
-                        : (reply["Data"] as byte[] ?? []);
-
-                    if (returnCode != 0)
+                    using (reply)
                     {
-                        string err = $"BIOS WMI {methodName} 0x{command:X}/0x{commandType:X2} returned code {returnCode}.";
-                        LastWmiError = err;
-                        RecordTrace(methodName, command, commandType, payload, false, returnCode, data, err);
-                        return new WmiCommandResult(false, returnCode, data, err);
-                    }
+                        int returnCode = Convert.ToInt32(reply["rwReturnCode"] ?? 0);
+                        byte[] data = string.Equals(methodName, "hpqBIOSInt0", StringComparison.Ordinal)
+                            ? []
+                            : (reply["Data"] as byte[] ?? []);
 
-                    LastWmiError = null;
-                    RecordTrace(methodName, command, commandType, payload, true, returnCode, data, null);
-                    return new WmiCommandResult(true, returnCode, data, null);
+                        if (returnCode != 0)
+                        {
+                            string err = $"BIOS WMI {methodName} 0x{command:X}/0x{commandType:X2} returned code {returnCode}.";
+                            LastWmiError = err;
+                            RecordTrace(methodName, command, commandType, payload, false, returnCode, data, err);
+                            return new WmiCommandResult(false, returnCode, data, err);
+                        }
+
+                        LastWmiError = null;
+                        RecordTrace(methodName, command, commandType, payload, true, returnCode, data, null);
+                        return new WmiCommandResult(true, returnCode, data, null);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -331,20 +340,21 @@ public sealed class BiosWmiClient
         return totalLength > previewBytes.Length ? $"{hex} ..." : hex;
     }
 
-    private DateTime _lastWatchdogPingUtc = DateTime.MinValue;
+    private long _lastWatchdogPingTicks = DateTime.MinValue.Ticks;
 
     public void EnsureFanWatchdog(bool force = false)
     {
-        if (force || (DateTime.UtcNow - _lastWatchdogPingUtc) >= TimeSpan.FromSeconds(15))
+        DateTime lastPing = new(Interlocked.Read(ref _lastWatchdogPingTicks), DateTimeKind.Utc);
+        if (force || (DateTime.UtcNow - lastPing) >= TimeSpan.FromSeconds(15))
         {
-            _lastWatchdogPingUtc = DateTime.UtcNow;
+            Interlocked.Exchange(ref _lastWatchdogPingTicks, DateTime.UtcNow.Ticks);
             _ = InvokeBios(CommandPerformance, SubGetNumOfFan, new byte[4]);
         }
     }
 
     public int GetNumOfFan()
     {
-        _lastWatchdogPingUtc = DateTime.UtcNow;
+        Interlocked.Exchange(ref _lastWatchdogPingTicks, DateTime.UtcNow.Ticks);
         WmiCommandResult res = InvokeBios(CommandPerformance, SubGetNumOfFan, new byte[4]);
         if (res.Success && res.Data.Length > 0 && res.Data[0] > 0 && res.Data[0] <= 6)
         {
@@ -352,6 +362,14 @@ public sealed class BiosWmiClient
         }
 
         return 2;
+    }
+
+    public void Dispose()
+    {
+        lock (_wmiLock)
+        {
+            ResetCachedConnectionLocked();
+        }
     }
 
     public byte[]? GetSystemDesignData()
@@ -547,13 +565,6 @@ public sealed class BiosWmiClient
                 return true;
             }
 
-            if (res4.ReturnCode == 6)
-            {
-                _powerLimitWmiUnsupported = true;
-                LastWmiError = previousError;
-                return false;
-            }
-
             byte[] input128 = new byte[128];
             input128[0] = 0x20;
             input128[1] = 0x00;
@@ -578,7 +589,7 @@ public sealed class BiosWmiClient
                 return true;
             }
 
-            if (res128.ReturnCode == 6)
+            if (res4.ReturnCode == 6 && res128.ReturnCode == 6)
             {
                 _powerLimitWmiUnsupported = true;
             }
@@ -603,7 +614,9 @@ public sealed class BiosWmiClient
     public bool SetFourZoneBrightness(bool enabled, int brightnessPercent)
     {
         int clamped = Math.Clamp(brightnessPercent, 0, 100);
-        byte level = (byte)((enabled ? 0x80 : 0x00) | clamped);
+        // HP 4-zone EC register 0x20009/0x05 is a binary ON/OFF flag (0xE4 = ON, 0x64 = OFF).
+        // PWM dimming is handled via RGB scaling in ThermalAndPowerEngine.
+        byte level = (enabled && clamped > 0) ? (byte)0xE4 : (byte)0x64;
         byte[] input = [level, 0x00, 0x00, 0x00];
         return InvokeBios(CommandLighting, SubLightingSetBrightness, input).Success;
     }
@@ -764,10 +777,14 @@ public sealed class BiosWmiClient
         try
         {
             using var boardSearcher = new ManagementObjectSearcher(@"root\cimv2", "SELECT Product FROM Win32_BaseBoard");
-            foreach (ManagementObject obj in boardSearcher.Get())
+            using ManagementObjectCollection boardResults = boardSearcher.Get();
+            foreach (ManagementObject obj in boardResults)
             {
-                systemId = (obj["Product"]?.ToString() ?? string.Empty).Trim();
-                if (!string.IsNullOrEmpty(systemId)) break;
+                using (obj)
+                {
+                    systemId = (obj["Product"]?.ToString() ?? string.Empty).Trim();
+                    if (!string.IsNullOrEmpty(systemId)) break;
+                }
             }
         }
         catch
@@ -778,11 +795,15 @@ public sealed class BiosWmiClient
         try
         {
             using var csSearcher = new ManagementObjectSearcher(@"root\cimv2", "SELECT Model, SystemSKUNumber FROM Win32_ComputerSystem");
-            foreach (ManagementObject obj in csSearcher.Get())
+            using ManagementObjectCollection csResults = csSearcher.Get();
+            foreach (ManagementObject obj in csResults)
             {
-                modelName = (obj["Model"]?.ToString() ?? string.Empty).Trim();
-                systemSku = (obj["SystemSKUNumber"]?.ToString() ?? string.Empty).Trim();
-                if (!string.IsNullOrEmpty(modelName) || !string.IsNullOrEmpty(systemSku)) break;
+                using (obj)
+                {
+                    modelName = (obj["Model"]?.ToString() ?? string.Empty).Trim();
+                    systemSku = (obj["SystemSKUNumber"]?.ToString() ?? string.Empty).Trim();
+                    if (!string.IsNullOrEmpty(modelName) || !string.IsNullOrEmpty(systemSku)) break;
+                }
             }
         }
         catch
@@ -820,10 +841,14 @@ public sealed class BiosWmiClient
         try
         {
             using var cpuSearcher = new ManagementObjectSearcher(@"root\cimv2", "SELECT Name FROM Win32_Processor");
-            foreach (ManagementObject obj in cpuSearcher.Get())
+            using ManagementObjectCollection cpuResults = cpuSearcher.Get();
+            foreach (ManagementObject obj in cpuResults)
             {
-                cpuName = (obj["Name"]?.ToString() ?? string.Empty).Trim();
-                if (!string.IsNullOrEmpty(cpuName)) break;
+                using (obj)
+                {
+                    cpuName = (obj["Name"]?.ToString() ?? string.Empty).Trim();
+                    if (!string.IsNullOrEmpty(cpuName)) break;
+                }
             }
         }
         catch
@@ -834,12 +859,16 @@ public sealed class BiosWmiClient
         try
         {
             using var gpuSearcher = new ManagementObjectSearcher(@"root\cimv2", "SELECT Name FROM Win32_VideoController");
-            foreach (ManagementObject obj in gpuSearcher.Get())
+            using ManagementObjectCollection gpuResults = gpuSearcher.Get();
+            foreach (ManagementObject obj in gpuResults)
             {
-                string name = (obj["Name"]?.ToString() ?? string.Empty).Trim();
-                if (!string.IsNullOrEmpty(name) && !gpuNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+                using (obj)
                 {
-                    gpuNames.Add(name);
+                    string name = (obj["Name"]?.ToString() ?? string.Empty).Trim();
+                    if (!string.IsNullOrEmpty(name) && !gpuNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+                    {
+                        gpuNames.Add(name);
+                    }
                 }
             }
         }

@@ -39,6 +39,7 @@ public sealed class HardlinkService
                 Directory.CreateDirectory(dir);
             }
 
+            string? backupPath = null;
             if (File.Exists(hardlinkPath))
             {
                 if (string.Equals(Path.GetFullPath(targetExePath), Path.GetFullPath(hardlinkPath), StringComparison.OrdinalIgnoreCase))
@@ -47,14 +48,24 @@ public sealed class HardlinkService
                     return false;
                 }
 
-                File.Delete(hardlinkPath);
+                backupPath = hardlinkPath + $".bak.{Guid.NewGuid():N}";
+                File.Move(hardlinkPath, backupPath);
             }
 
             if (!CreateHardLinkW(hardlinkPath, targetExePath, IntPtr.Zero))
             {
                 int err = Marshal.GetLastWin32Error();
+                if (backupPath is not null && File.Exists(backupPath))
+                {
+                    try { File.Move(backupPath, hardlinkPath); } catch { }
+                }
                 error = $"CreateHardLinkW failed ({err}): {new Win32Exception(err).Message}";
                 return false;
+            }
+
+            if (backupPath is not null && File.Exists(backupPath))
+            {
+                try { File.Delete(backupPath); } catch { }
             }
 
             return true;
@@ -77,7 +88,7 @@ public sealed class HardlinkService
                 return false;
             }
 
-            Process.Start(new ProcessStartInfo(exePath)
+            using var _ = Process.Start(new ProcessStartInfo(exePath)
             {
                 UseShellExecute = true,
                 WorkingDirectory = Path.GetDirectoryName(exePath) ?? string.Empty

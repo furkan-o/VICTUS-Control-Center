@@ -24,8 +24,8 @@ public static class GpuPowerStateHelper
 
     private static DEVPROPKEY DevPkeyDevicePowerData = new()
     {
-        fmtid = new Guid("540b947e-8b40-45bc-a8a2-6a0b894cbda2"),
-        pid = 30
+        fmtid = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"),
+        pid = 32
     };
 
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
@@ -97,6 +97,8 @@ public static class GpuPowerStateHelper
 
                 if (needReResolve)
                 {
+                    anyResolved = false;
+                    anyAwake = false;
                     _cachedNvidiaDevInsts = ResolveNvidiaDevInsts();
                     _lastResolveUtc = DateTime.UtcNow;
                     foreach (uint devInst in _cachedNvidiaDevInsts)

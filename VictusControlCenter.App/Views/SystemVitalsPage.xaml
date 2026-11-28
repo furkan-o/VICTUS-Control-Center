@@ -16,10 +16,13 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Spacing="4">
-                    <TextBlock
-                        x:Name="PageTitleText"
-                        Style="{StaticResource OmenSectionTitleStyle}"
-                        Text="System Vitals" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <FontIcon Style="{StaticResource OmenPageIconStyle}" Glyph="&#xE9D9;" />
+                        <TextBlock
+                            x:Name="PageTitleText"
+                            Style="{StaticResource OmenSectionTitleStyle}"
+                            Text="System Vitals" />
+                    </StackPanel>
                     <TextBlock
                         x:Name="DeviceSubtitleText"
                         FontSize="13"
@@ -101,10 +104,13 @@
                     Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="12">
                         <Grid>
-                            <TextBlock
-                                x:Name="GpuCardTitle"
-                                Style="{StaticResource OmenCardTitleStyle}"
-                                Text="GPU" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE7F4;" />
+                                <TextBlock
+                                    x:Name="GpuCardTitle"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="GPU" />
+                            </StackPanel>
                             <Border
                                 HorizontalAlignment="Right"
                                 Padding="8,2"
@@ -188,10 +194,13 @@
                     Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="10">
                         <Grid>
-                            <TextBlock
-                                x:Name="CpuCardTitle"
-                                Style="{StaticResource OmenCardTitleStyle}"
-                                Text="CPU" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE950;" />
+                                <TextBlock
+                                    x:Name="CpuCardTitle"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="CPU" />
+                            </StackPanel>
                             <TextBlock
                                 x:Name="CpuCoresHintText"
                                 HorizontalAlignment="Right"
@@ -260,10 +269,13 @@
                 <!-- 3. RAM Circular Ring Card -->
                 <Border Grid.Column="2" Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="10">
-                        <TextBlock
-                            x:Name="RamCardTitle"
-                            Style="{StaticResource OmenCardTitleStyle}"
-                            Text="MEMORY (RAM)" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE964;" />
+                            <TextBlock
+                                x:Name="RamCardTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="MEMORY (RAM)" />
+                        </StackPanel>
 
                         <Grid Width="116" Height="116" HorizontalAlignment="Center">
                             <Ellipse
@@ -299,10 +311,13 @@
                 <!-- 4. Storage Bars Card -->
                 <Border Grid.Column="3" Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="12">
-                        <TextBlock
-                            x:Name="StorageCardTitle"
-                            Style="{StaticResource OmenCardTitleStyle}"
-                            Text="STORAGE" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xEDA2;" />
+                            <TextBlock
+                                x:Name="StorageCardTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="STORAGE" />
+                        </StackPanel>
 
                         <ItemsControl x:Name="DrivesItemsControl">
                             <ItemsControl.ItemTemplate>
@@ -359,17 +374,20 @@
                 Visibility="Collapsed">
                 <StackPanel Spacing="10">
                     <Grid>
-                        <TextBlock
-                            x:Name="GpuDetailsTitleText"
-                            Style="{StaticResource OmenCardTitleStyle}"
-                            Text="GPU &amp; iGPU TELEMETRY" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE7F4;" />
+                            <TextBlock
+                                x:Name="GpuDetailsTitleText"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="GPU &amp; iGPU TELEMETRY" />
+                        </StackPanel>
                         <Button
                             HorizontalAlignment="Right"
-                            Padding="8,2"
+                            Padding="8,4"
                             Click="CloseGpuDetailsButton_Click"
-                            Content="✕"
-                            FontSize="11"
-                            Style="{StaticResource OmenSegmentButtonStyle}" />
+                            Style="{StaticResource OmenSegmentButtonStyle}">
+                            <FontIcon FontFamily="Segoe Fluent Icons" FontSize="11" Glyph="&#xE711;" />
+                        </Button>
                     </Grid>
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -464,13 +482,15 @@
                 Visibility="Collapsed">
                 <StackPanel Spacing="10">
                     <Grid>
-                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE950;" />
                             <TextBlock
                                 x:Name="CpuCoresDrawerTitleText"
                                 Style="{StaticResource OmenCardTitleStyle}"
                                 Text="CPU CORE TEMPERATURES" />
                             <TextBlock
                                 x:Name="CpuSourceBadgeText"
+                                Margin="6,0,0,0"
                                 VerticalAlignment="Center"
                                 FontSize="11"
                                 Foreground="{ThemeResource OmenMutedTextBrush}"
@@ -478,11 +498,11 @@
                         </StackPanel>
                         <Button
                             HorizontalAlignment="Right"
-                            Padding="8,2"
+                            Padding="8,4"
                             Click="CloseCpuDetailsButton_Click"
-                            Content="✕"
-                            FontSize="11"
-                            Style="{StaticResource OmenSegmentButtonStyle}" />
+                            Style="{StaticResource OmenSegmentButtonStyle}">
+                            <FontIcon FontFamily="Segoe Fluent Icons" FontSize="11" Glyph="&#xE711;" />
+                        </Button>
                     </Grid>
                     <TextBlock
                         x:Name="CpuCoresEmptyText"
@@ -537,10 +557,13 @@
                             VerticalAlignment="Center"
                             Background="Transparent"
                             PointerPressed="LiveChartsHeader_PointerPressed">
-                            <TextBlock
-                                x:Name="LiveChartsCardTitle"
-                                Style="{StaticResource OmenCardTitleStyle}"
-                                Text="LIVE TELEMETRY (60s)" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE9D2;" />
+                                <TextBlock
+                                    x:Name="LiveChartsCardTitle"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="LIVE TELEMETRY (60s)" />
+                            </StackPanel>
                         </Border>
                         <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
                             <Button
@@ -700,10 +723,13 @@
                 <!-- 1. Your Settings Card -->
                 <Border Grid.Column="0" Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="14">
-                        <TextBlock
-                            x:Name="YourSettingsTitle"
-                            Style="{StaticResource OmenCardTitleStyle}"
-                            Text="YOUR SETTINGS" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE9E9;" />
+                            <TextBlock
+                                x:Name="YourSettingsTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="YOUR SETTINGS" />
+                        </StackPanel>
 
                         <Button
                             x:Name="YourSettingsBadgeButton"
@@ -780,10 +806,13 @@
                 <Border Grid.Column="1" Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="12">
                         <Grid>
-                            <TextBlock
-                                x:Name="PowerCardTitle"
-                                Style="{StaticResource OmenCardTitleStyle}"
-                                Text="POWER &amp; BATTERY" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE945;" />
+                                <TextBlock
+                                    x:Name="PowerCardTitle"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="POWER &amp; BATTERY" />
+                            </StackPanel>
                             <Border
                                 HorizontalAlignment="Right"
                                 Padding="8,2"
@@ -846,10 +875,13 @@
                 <!-- 3. Network Card (Clean bandwidth monitor, no Network Booster) -->
                 <Border Grid.Column="2" Style="{StaticResource OmenCardStyle}">
                     <StackPanel Spacing="14">
-                        <TextBlock
-                            x:Name="NetworkCardTitle"
-                            Style="{StaticResource OmenCardTitleStyle}"
-                            Text="NETWORK" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE968;" />
+                            <TextBlock
+                                x:Name="NetworkCardTitle"
+                                Style="{StaticResource OmenCardTitleStyle}"
+                                Text="NETWORK" />
+                        </StackPanel>
 
                         <Border
                             Padding="12"
@@ -901,10 +933,13 @@
                             VerticalAlignment="Center"
                             Background="Transparent"
                             PointerPressed="TopProcsHeader_PointerPressed">
-                            <TextBlock
-                                x:Name="TopProcsCardTitle"
-                                Style="{StaticResource OmenCardTitleStyle}"
-                                Text="TOP PROCESSES &amp; dGPU ACTIVITY" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE9D5;" />
+                                <TextBlock
+                                    x:Name="TopProcsCardTitle"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="TOP PROCESSES &amp; dGPU ACTIVITY" />
+                            </StackPanel>
                         </Border>
                         <Button
                             x:Name="TopProcsToggleButton"

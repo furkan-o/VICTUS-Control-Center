@@ -15,10 +15,13 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Spacing="4">
-                    <TextBlock
-                        x:Name="PageTitleText"
-                        Style="{StaticResource OmenSectionTitleStyle}"
-                        Text="Graphics Switcher" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <FontIcon Style="{StaticResource OmenPageIconStyle}" Glyph="&#xE7F4;" />
+                        <TextBlock
+                            x:Name="PageTitleText"
+                            Style="{StaticResource OmenSectionTitleStyle}"
+                            Text="Graphics Switcher" />
+                    </StackPanel>
                     <TextBlock
                         x:Name="PageSubtitleText"
                         FontSize="13"
@@ -75,16 +78,19 @@
                     BorderBrush="{ThemeResource OmenCardBorderBrush}"
                     BorderThickness="2"
                     Click="GpuModeCard_Click"
-                    CornerRadius="12"
+                    CornerRadius="8"
                     Tag="Hybrid">
                     <StackPanel Spacing="12">
                         <Grid>
-                            <TextBlock
-                                x:Name="HybridTitleText"
-                                FontSize="18"
-                                FontWeight="Bold"
-                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
-                                Text="HYBRID" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE83F;" />
+                                <TextBlock
+                                    x:Name="HybridTitleText"
+                                    FontSize="16"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="HYBRID" />
+                            </StackPanel>
                             <Border
                                 x:Name="HybridActiveBadge"
                                 HorizontalAlignment="Right"
@@ -130,16 +136,19 @@
                     BorderBrush="{ThemeResource OmenCardBorderBrush}"
                     BorderThickness="2"
                     Click="GpuModeCard_Click"
-                    CornerRadius="12"
+                    CornerRadius="8"
                     Tag="Discrete">
                     <StackPanel Spacing="12">
                         <Grid>
-                            <TextBlock
-                                x:Name="DiscreteTitleText"
-                                FontSize="18"
-                                FontWeight="Bold"
-                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
-                                Text="DISCRETE" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE7FC;" />
+                                <TextBlock
+                                    x:Name="DiscreteTitleText"
+                                    FontSize="16"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="DISCRETE" />
+                            </StackPanel>
                             <Border
                                 x:Name="DiscreteActiveBadge"
                                 HorizontalAlignment="Right"
@@ -186,17 +195,20 @@
                     BorderBrush="{ThemeResource OmenCardBorderBrush}"
                     BorderThickness="2"
                     Click="GpuModeCard_Click"
-                    CornerRadius="12"
+                    CornerRadius="8"
                     Tag="Optimus"
                     Visibility="Collapsed">
                     <StackPanel Spacing="12">
                         <Grid>
-                            <TextBlock
-                                x:Name="OptimusTitleText"
-                                FontSize="18"
-                                FontWeight="Bold"
-                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
-                                Text="OPTIMUS" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE8AB;" />
+                                <TextBlock
+                                    x:Name="OptimusTitleText"
+                                    FontSize="16"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                    Text="OPTIMUS" />
+                            </StackPanel>
                             <Border
                                 x:Name="OptimusActiveBadge"
                                 HorizontalAlignment="Right"
@@ -226,10 +238,13 @@
             <!-- Hardware Adapter Summary -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="8">
-                    <TextBlock
-                        x:Name="DetectedAdaptersTitle"
-                        Style="{StaticResource OmenCardTitleStyle}"
-                        Text="DETECTED DISPLAY ADAPTERS" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE946;" />
+                        <TextBlock
+                            x:Name="DetectedAdaptersTitle"
+                            Style="{StaticResource OmenCardTitleStyle}"
+                            Text="DETECTED DISPLAY ADAPTERS" />
+                    </StackPanel>
                     <TextBlock
                         x:Name="DetectedAdaptersText"
                         FontSize="13"

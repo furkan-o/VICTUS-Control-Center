@@ -60,12 +60,12 @@ public partial class App : Application
 
         if (TryRedirectToExistingInstance(currentActivation))
         {
-            Exit();
+            Environment.Exit(0);
             return;
         }
 
         ParsedCommandRequest cmd = ParseActivationCommands(currentActivation, args.Arguments, Environment.GetCommandLineArgs());
-        if (cmd.IsSilent && cmd.HasHardwareCommands && !IsStartupOrTrayLaunch(currentActivation))
+        if (cmd.IsSilent && cmd.HasHardwareCommands && !IsStartupOrTrayLaunch(currentActivation) && string.IsNullOrEmpty(cmd.WinKeyAction))
         {
             try
             {
@@ -76,15 +76,11 @@ public partial class App : Application
                 // Ignore command execution timeouts during silent one-shot invocation.
             }
 
-            Exit();
+            Environment.Exit(0);
             return;
         }
 
         bool startInTray = IsStartupOrTrayLaunch(currentActivation) || cmd.IsSilent;
-        if (startInTray && !AppServiceLocator.Preferences.ShowTrayIcon)
-        {
-            AppServiceLocator.Preferences.ShowTrayIcon = true;
-        }
 
         MainWindow window = new();
         CurrentMainWindow = window;
@@ -106,7 +102,7 @@ public partial class App : Application
             _ = ExecuteCommandsAsync(cmd, window);
         }
 
-        if (startInTray)
+        if (startInTray && AppServiceLocator.Preferences.ShowTrayIcon)
         {
             window.HideToTray();
         }
@@ -124,7 +120,7 @@ public partial class App : Application
             AppInstance mainInstance = AppInstance.FindOrRegisterForKey(SingleInstanceKey);
             if (!mainInstance.IsCurrent)
             {
-                mainInstance.RedirectActivationToAsync(activatedArgs).AsTask().GetAwaiter().GetResult();
+                Task.Run(() => mainInstance.RedirectActivationToAsync(activatedArgs).AsTask()).GetAwaiter().GetResult();
                 return true;
             }
 
@@ -151,7 +147,7 @@ public partial class App : Application
             _ = ExecuteCommandsAsync(cmd, window);
         }
 
-        if (window is not null && !cmd.IsSilent)
+        if (window is not null && !cmd.IsSilent && !IsStartupOrTrayLaunch(e))
         {
             window.DispatcherQueue.TryEnqueue(window.RestoreFromTray);
         }
@@ -165,7 +161,8 @@ public partial class App : Application
         }
 
         var pipe = AppServiceLocator.PipeClient;
-        ServiceStateDto? current = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState;
+        ServiceStateDto? current = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState
+            ?? await pipe.GetStateAsync().ConfigureAwait(false);
 
         var (okPower, errPower) = await pipe.SetPowerModeAsync(new SetPowerModeRequest
         {
@@ -181,34 +178,39 @@ public partial class App : Application
         {
             ThermalMode = preset.ThermalMode,
             ManualFanPercent = preset.ManualFanPercent,
-            IndependentFanControl = current?.IndependentFanControl ?? false,
-            ManualFan2Percent = current?.ManualFan2Percent ?? preset.ManualFanPercent,
+            IndependentFanControl = preset.IndependentFanControl ?? current?.IndependentFanControl ?? false,
+            ManualFan2Percent = preset.ManualFan2Percent ?? current?.ManualFan2Percent ?? preset.ManualFanPercent,
             DynamicFanCurveEnabled = preset.DynamicFanCurveEnabled,
             ReferenceTemp = preset.ReferenceTemp,
             CustomFanCurve = preset.CustomFanCurve,
             ZeroRpmTempC = preset.ZeroRpmTempC,
             FanHysteresisC = preset.FanHysteresisC,
             EwmaRampUp = preset.EwmaRampUp,
-            EwmaRampDown = preset.EwmaRampDown
+            EwmaRampDown = preset.EwmaRampDown,
+            BypassIrSensor = current?.BypassIrSensor ?? false
         }).ConfigureAwait(false);
 
         var (okCpu, errCpu) = await pipe.SetCpuPowerTuningAsync(new SetCpuPowerTuningRequest
         {
             CpuBoostMode = preset.CpuBoostMode,
-            MaxCpuStateOnBatteryPercent = current?.MaxCpuStateOnBatteryPercent ?? 100,
+            MaxCpuStateOnBatteryPercent = preset.MaxCpuStateOnBatteryPercent ?? current?.MaxCpuStateOnBatteryPercent ?? 100,
             CustomPowerLimitsEnabled = preset.CustomPowerLimitsEnabled,
             Pl1Watts = preset.Pl1Watts,
             Pl2Watts = preset.Pl2Watts,
             TccOffsetC = preset.TccOffsetC
         }).ConfigureAwait(false);
 
-        if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake() &&
-            (preset.GpuCoreOffsetMhz != 0 || preset.GpuMemOffsetMhz != 0))
+        bool shouldApplyGpuTuning = preset.GpuCoreOffsetMhz != 0 ||
+                                    preset.GpuMemOffsetMhz != 0 ||
+                                    preset.GpuPowerLimitWatts is > 0 ||
+                                    (current is not null && (current.GpuCoreOffsetMhz != 0 || current.GpuMemOffsetMhz != 0 || current.GpuPowerLimitWatts is > 0));
+        if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake() && shouldApplyGpuTuning)
         {
             await pipe.SetGpuTuningAsync(new SetGpuTuningRequest
             {
                 CoreOffsetMhz = preset.GpuCoreOffsetMhz,
-                MemOffsetMhz = preset.GpuMemOffsetMhz
+                MemOffsetMhz = preset.GpuMemOffsetMhz,
+                PowerLimitWatts = preset.GpuPowerLimitWatts
             }).ConfigureAwait(false);
         }
 
@@ -218,12 +220,18 @@ public partial class App : Application
             ? [.. preset.FourZoneColors]
             : (current?.FourZoneColors is { Count: >= 4 } ? [.. current.FourZoneColors] : [0xFFE5223Eu, 0xFFE5223Eu, 0xFFE5223Eu, 0xFFFFFFFFu]);
 
+        if (preset.LightingEffect == LightingEffectMode.Static)
+        {
+            AppServiceLocator.LightingService.StopEffect();
+        }
+
         await pipe.SetFourZoneLightingAsync(new SetFourZoneLightingRequest
         {
-            Enabled = current?.FourZoneEnabled ?? true,
-            Brightness = current?.FourZoneBrightness ?? 100,
+            Enabled = preset.FourZoneEnabled ?? current?.FourZoneEnabled ?? true,
+            Brightness = preset.FourZoneBrightness ?? current?.FourZoneBrightness ?? 100,
             ZoneColors = colors,
-            EffectMode = preset.LightingEffect
+            EffectMode = preset.LightingEffect,
+            EffectSpeed = preset.LightingEffectSpeed ?? current?.LightingEffectSpeed ?? 50
         }).ConfigureAwait(false);
 
         AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
@@ -261,7 +269,23 @@ public partial class App : Application
 
             if (cmd.ThermalMode.HasValue)
             {
-                await pipe.SetThermalControlAsync(new SetThermalControlRequest { ThermalMode = cmd.ThermalMode.Value }).ConfigureAwait(false);
+                ServiceStateDto? state = AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState
+                    ?? await pipe.GetStateAsync().ConfigureAwait(false);
+                await pipe.SetThermalControlAsync(new SetThermalControlRequest
+                {
+                    ThermalMode = cmd.ThermalMode.Value,
+                    ManualFanPercent = state?.ManualFanPercent ?? 50,
+                    IndependentFanControl = state?.IndependentFanControl ?? false,
+                    ManualFan2Percent = state?.ManualFan2Percent ?? 50,
+                    DynamicFanCurveEnabled = cmd.ThermalMode.Value == OmenThermalMode.Manual && (state?.DynamicFanCurveEnabled ?? false),
+                    ReferenceTemp = state?.ReferenceTemp ?? FanReferenceTemp.Cpu,
+                    CustomFanCurve = state?.CustomFanCurve,
+                    ZeroRpmTempC = state?.ZeroRpmTempC ?? 0,
+                    FanHysteresisC = state?.FanHysteresisC ?? 2,
+                    EwmaRampUp = state?.EwmaRampUp ?? 0.50,
+                    EwmaRampDown = state?.EwmaRampDown ?? 0.30,
+                    BypassIrSensor = state?.BypassIrSensor ?? false
+                }).ConfigureAwait(false);
             }
 
             if (cmd.StopPurge)
@@ -329,8 +353,7 @@ public partial class App : Application
         {
             tokens.AddRange(rawCliArgs.Skip(1));
         }
-
-        if (!string.IsNullOrWhiteSpace(launchArgsString))
+        else if (!string.IsNullOrWhiteSpace(launchArgsString))
         {
             tokens.AddRange(SplitCommandLineTokens(launchArgsString));
         }
@@ -338,14 +361,18 @@ public partial class App : Application
         for (int i = 0; i < tokens.Count; i++)
         {
             string tok = tokens[i];
-            if (tok.StartsWith("victuscontrolcenter://", StringComparison.OrdinalIgnoreCase) &&
+            if ((tok.StartsWith("victuscontrolcenter:", StringComparison.OrdinalIgnoreCase) ||
+                 tok.StartsWith("omencommandcenter:", StringComparison.OrdinalIgnoreCase)) &&
                 Uri.TryCreate(tok, UriKind.Absolute, out Uri? inlineUri))
             {
                 ParseProtocolUri(inlineUri, req);
                 continue;
             }
 
-            if (tok.Equals("--silent", StringComparison.OrdinalIgnoreCase) || tok.Equals("-s", StringComparison.OrdinalIgnoreCase))
+            if (tok.Equals("--silent", StringComparison.OrdinalIgnoreCase) ||
+                tok.Equals("-s", StringComparison.OrdinalIgnoreCase) ||
+                tok.Equals("--tray", StringComparison.OrdinalIgnoreCase) ||
+                tok.Equals("--startup", StringComparison.OrdinalIgnoreCase))
             {
                 req.IsSilent = true;
             }
@@ -420,6 +447,12 @@ public partial class App : Application
 
         string action = uri.Host?.Trim().ToLowerInvariant() ?? string.Empty;
         string arg = Uri.UnescapeDataString(uri.AbsolutePath.Trim('/'));
+        if (string.IsNullOrEmpty(action) && !string.IsNullOrEmpty(arg))
+        {
+            string[] parts = arg.Split('/', 2, StringSplitOptions.RemoveEmptyEntries);
+            action = parts.Length > 0 ? parts[0].Trim().ToLowerInvariant() : string.Empty;
+            arg = parts.Length > 1 ? parts[1] : string.Empty;
+        }
 
         switch (action)
         {

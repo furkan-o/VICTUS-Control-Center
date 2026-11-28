@@ -165,37 +165,40 @@ public sealed class OmenKeyWatcher : IDisposable
 
     private void EnsureActivateEvent()
     {
-        if (_activateEvent is not null)
+        lock (_syncLock)
         {
-            return;
-        }
+            if (_activateEvent is not null)
+            {
+                return;
+            }
 
-        try
-        {
-            var security = new EventWaitHandleSecurity();
-            security.AddAccessRule(new EventWaitHandleAccessRule(
-                new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
-                EventWaitHandleRights.FullControl,
-                AccessControlType.Allow));
-            security.AddAccessRule(new EventWaitHandleAccessRule(
-                new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
-                EventWaitHandleRights.FullControl,
-                AccessControlType.Allow));
-            security.AddAccessRule(new EventWaitHandleAccessRule(
-                new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null),
-                EventWaitHandleRights.Modify | EventWaitHandleRights.Synchronize,
-                AccessControlType.Allow));
+            try
+            {
+                var security = new EventWaitHandleSecurity();
+                security.AddAccessRule(new EventWaitHandleAccessRule(
+                    new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+                    EventWaitHandleRights.FullControl,
+                    AccessControlType.Allow));
+                security.AddAccessRule(new EventWaitHandleAccessRule(
+                    new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+                    EventWaitHandleRights.FullControl,
+                    AccessControlType.Allow));
+                security.AddAccessRule(new EventWaitHandleAccessRule(
+                    new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null),
+                    EventWaitHandleRights.Modify | EventWaitHandleRights.Synchronize,
+                    AccessControlType.Allow));
 
-            _activateEvent = EventWaitHandleAcl.Create(
-                initialState: false,
-                mode: EventResetMode.AutoReset,
-                name: ActivateEventName,
-                createdNew: out _,
-                eventSecurity: security);
-        }
-        catch (Exception ex)
-        {
-            _lastError = $"Create activate event failed: {ex.Message}";
+                _activateEvent = EventWaitHandleAcl.Create(
+                    initialState: false,
+                    mode: EventResetMode.AutoReset,
+                    name: ActivateEventName,
+                    createdNew: out _,
+                    eventSecurity: security);
+            }
+            catch (Exception ex)
+            {
+                _lastError = $"Create activate event failed: {ex.Message}";
+            }
         }
     }
 
@@ -211,10 +214,14 @@ public sealed class OmenKeyWatcher : IDisposable
 
             try
             {
-                StartWatcher();
+                StartWatcher(ct);
                 await stoppedTcs.Task.WaitAsync(ct);
             }
             catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (ObjectDisposedException)
             {
                 break;
             }
@@ -239,13 +246,21 @@ public sealed class OmenKeyWatcher : IDisposable
                 {
                     break;
                 }
+                catch (ObjectDisposedException)
+                {
+                    break;
+                }
             }
         }
     }
 
-    private void StartWatcher()
+    private void StartWatcher(CancellationToken ct)
     {
         StopWatcher();
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
 
         var scope = new ManagementScope(@"\\.\root\wmi");
         scope.Connect();
@@ -256,11 +271,31 @@ public sealed class OmenKeyWatcher : IDisposable
         watcher.Stopped += OnWatcherStopped;
         watcher.Start();
 
+        bool aborted = false;
         lock (_syncLock)
         {
-            _watcher = watcher;
-            _isSubscribed = true;
-            _lastError = null;
+            if (ct.IsCancellationRequested || _cts is null || _cts.IsCancellationRequested)
+            {
+                aborted = true;
+            }
+            else
+            {
+                _watcher = watcher;
+                _isSubscribed = true;
+                _lastError = null;
+            }
+        }
+
+        if (aborted)
+        {
+            try
+            {
+                watcher.EventArrived -= OnHpqBiosEventArrived;
+                watcher.Stopped -= OnWatcherStopped;
+                watcher.Stop();
+            }
+            catch { }
+            try { watcher.Dispose(); } catch { }
         }
     }
 
@@ -317,30 +352,43 @@ public sealed class OmenKeyWatcher : IDisposable
 
     private void OnHpqBiosEventArrived(object sender, EventArrivedEventArgs e)
     {
-        int eventId = TryGetInt32(e.NewEvent, "EventID");
-        int eventData = TryGetInt32(e.NewEvent, "EventData");
-
-        bool isOmenKey = eventData == OmenKeyIdentifier &&
-                         eventId is EventHotkey or EventBezelButtonPressed;
-        if (!isOmenKey)
+        try
         {
-            RecordEvent($"hpqBEvnt EventID={eventId} EventData={eventData} (0x{eventData:X}) => ignored");
-            return;
-        }
-
-        long now = Environment.TickCount64;
-        lock (_syncLock)
-        {
-            if (now - _lastTriggerTickMs < DebounceMs)
+            using ManagementBaseObject? evt = e.NewEvent;
+            if (evt is null)
             {
-                RecordEvent($"hpqBEvnt EventID={eventId} EventData={eventData} => debounced");
                 return;
             }
-            _lastTriggerTickMs = now;
-        }
 
-        string outcome = ActivateOrLaunchApp($"hpqBEvnt({eventId},{eventData})");
-        RecordEvent($"hpqBEvnt EventID={eventId} EventData={eventData} (OMEN Key) => {outcome}");
+            int eventId = TryGetInt32(evt, "EventID");
+            int eventData = TryGetInt32(evt, "EventData");
+
+            bool isOmenKey = eventData == OmenKeyIdentifier &&
+                             eventId is EventHotkey or EventBezelButtonPressed;
+            if (!isOmenKey)
+            {
+                RecordEvent($"hpqBEvnt EventID={eventId} EventData={eventData} (0x{eventData:X}) => ignored");
+                return;
+            }
+
+            long now = Environment.TickCount64;
+            lock (_syncLock)
+            {
+                if (now - _lastTriggerTickMs < DebounceMs)
+                {
+                    RecordEvent($"hpqBEvnt EventID={eventId} EventData={eventData} => debounced");
+                    return;
+                }
+                _lastTriggerTickMs = now;
+            }
+
+            string outcome = ActivateOrLaunchApp($"hpqBEvnt({eventId},{eventData})");
+            RecordEvent($"hpqBEvnt EventID={eventId} EventData={eventData} (OMEN Key) => {outcome}");
+        }
+        catch (Exception ex)
+        {
+            RecordEvent($"hpqBEvnt handler error: {ex.Message}");
+        }
     }
 
     private string ActivateOrLaunchApp(string source)
@@ -348,16 +396,27 @@ public sealed class OmenKeyWatcher : IDisposable
         EnsureActivateEvent();
 
         bool appRunning = IsAppRunningInActiveSession();
-        if (appRunning && _activateEvent is not null)
+        if (appRunning)
         {
-            try
+            EventWaitHandle? evt;
+            lock (_syncLock)
             {
-                _activateEvent.Set();
-                return $"Signaled running app ({source})";
+                evt = _activateEvent;
             }
-            catch (Exception ex)
+            if (evt is not null)
             {
-                _lastError = ex.Message;
+                try
+                {
+                    evt.Set();
+                    return $"Signaled running app ({source})";
+                }
+                catch (Exception ex)
+                {
+                    lock (_syncLock)
+                    {
+                        _lastError = ex.Message;
+                    }
+                }
             }
         }
 
@@ -367,20 +426,38 @@ public sealed class OmenKeyWatcher : IDisposable
     private static bool IsAppRunningInActiveSession()
     {
         uint activeSession = WTSGetActiveConsoleSessionId();
-        Process[] procs = Process.GetProcessesByName("VictusControlCenter.App");
+        if (activeSession == InvalidSessionId)
+        {
+            return false;
+        }
+
+        Process[] procs;
         try
         {
-            if (procs.Length == 0)
-            {
-                return false;
-            }
+            procs = Process.GetProcessesByName("VictusControlCenter.App");
+        }
+        catch
+        {
+            return false;
+        }
 
-            if (activeSession == InvalidSessionId)
+        try
+        {
+            foreach (Process p in procs)
             {
-                return true;
+                try
+                {
+                    if ((uint)p.SessionId == activeSession)
+                    {
+                        return true;
+                    }
+                }
+                catch
+                {
+                    // Process exited or access denied during enumeration.
+                }
             }
-
-            return procs.Any(p => (uint)p.SessionId == activeSession);
+            return false;
         }
         finally
         {
@@ -494,7 +571,10 @@ public sealed class OmenKeyWatcher : IDisposable
     {
         Stop();
         _cts?.Dispose();
-        _activateEvent?.Dispose();
-        _activateEvent = null;
+        lock (_syncLock)
+        {
+            _activateEvent?.Dispose();
+            _activateEvent = null;
+        }
     }
 }

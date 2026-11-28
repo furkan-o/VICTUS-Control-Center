@@ -469,6 +469,24 @@
   <data name="Perf_BoostEffAggressive" xml:space="preserve">
     <value>Efficient Aggressive</value>
   </data>
+  <data name="Perf_BoostDefaultDesc" xml:space="preserve">
+    <value>Uses the Windows power plan&apos;s default boost behavior without overriding it.</value>
+  </data>
+  <data name="Perf_BoostDisabledDesc" xml:space="preserve">
+    <value>Locks CPU to base clock with Turbo Boost off. Lowest temperatures, fan noise, and power draw.</value>
+  </data>
+  <data name="Perf_BoostEnabledDesc" xml:space="preserve">
+    <value>Allows Turbo Boost when workload demands it while keeping standard power and thermal scaling.</value>
+  </data>
+  <data name="Perf_BoostEfficientDesc" xml:space="preserve">
+    <value>Uses Turbo Boost only when it improves energy efficiency. Great balance of performance and cooler temps.</value>
+  </data>
+  <data name="Perf_BoostAggressiveDesc" xml:space="preserve">
+    <value>Boosts to maximum Turbo frequencies as quickly and often as thermal limits allow. Best for peak gaming/burst speed, highest heat.</value>
+  </data>
+  <data name="Perf_BoostEffAggressiveDesc" xml:space="preserve">
+    <value>Aggressively boosts to high frequencies while respecting hardware efficiency hints. Strong performance with slightly less heat than Aggressive.</value>
+  </data>
   <data name="Perf_MaxCpuBattery" xml:space="preserve">
     <value>Max CPU State on Battery</value>
   </data>

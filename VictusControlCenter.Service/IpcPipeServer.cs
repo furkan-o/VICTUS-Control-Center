@@ -71,10 +71,22 @@ public sealed class IpcPipeServer : IDisposable
                 server?.Dispose();
                 break;
             }
+            catch (ObjectDisposedException)
+            {
+                server?.Dispose();
+                break;
+            }
             catch
             {
                 server?.Dispose();
-                await Task.Delay(250, ct);
+                try
+                {
+                    await Task.Delay(250, ct);
+                }
+                catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+                {
+                    break;
+                }
             }
         }
     }
@@ -85,20 +97,29 @@ public sealed class IpcPipeServer : IDisposable
         {
             try
             {
-                string requestJson = await ReadMessageAsync(pipe, ct);
+                using var reqCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                reqCts.CancelAfter(TimeSpan.FromSeconds(30));
+
+                string requestJson = await ReadMessageAsync(pipe, reqCts.Token);
                 if (string.IsNullOrWhiteSpace(requestJson))
                 {
                     return;
                 }
 
                 IpcRequest? request = JsonSerializer.Deserialize(requestJson, IpcJsonContext.Default.IpcRequest);
+                bool isClientAdmin = false;
+                if (request is not null && RequiresElevationForCommand(request))
+                {
+                    isClientAdmin = IsClientAdministrator(pipe);
+                }
+
                 IpcResponse response = request is null
                     ? new IpcResponse(false, "Malformed IPC request.")
-                    : DispatchCommand(request);
+                    : DispatchCommand(request, isClientAdmin);
 
                 byte[] responseBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(response, IpcJsonContext.Default.IpcResponse));
-                await pipe.WriteAsync(responseBytes, ct);
-                await pipe.FlushAsync(ct);
+                await pipe.WriteAsync(responseBytes, reqCts.Token);
+                await pipe.FlushAsync(reqCts.Token);
             }
             catch
             {
@@ -107,7 +128,47 @@ public sealed class IpcPipeServer : IDisposable
         }
     }
 
-    private IpcResponse DispatchCommand(IpcRequest request)
+    private static bool RequiresElevationForCommand(IpcRequest request)
+    {
+        if (request.Command == IpcConstants.CommandInstallOmenLightingDriver)
+        {
+            return true;
+        }
+
+        if (request.Command == IpcConstants.CommandRunDebugCommand)
+        {
+            DebugCommandRequest? req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.DebugCommandRequest);
+            string firstToken = (req?.CommandLine ?? string.Empty)
+                .Trim()
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .FirstOrDefault() ?? string.Empty;
+            return firstToken.Equals("wmi", StringComparison.OrdinalIgnoreCase) ||
+                   firstToken.StartsWith("test-", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
+    }
+
+    private static bool IsClientAdministrator(NamedPipeServerStream pipe)
+    {
+        bool isAdmin = false;
+        try
+        {
+            pipe.RunAsClient(() =>
+            {
+                using var identity = WindowsIdentity.GetCurrent();
+                var principal = new WindowsPrincipal(identity);
+                isAdmin = principal.IsInRole(WindowsBuiltInRole.Administrator);
+            });
+        }
+        catch
+        {
+            isAdmin = false;
+        }
+        return isAdmin;
+    }
+
+    private IpcResponse DispatchCommand(IpcRequest request, bool isClientAdmin)
     {
         try
         {
@@ -353,12 +414,25 @@ public sealed class IpcPipeServer : IDisposable
                 case IpcConstants.CommandRunDebugCommand:
                 {
                     DebugCommandRequest? req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.DebugCommandRequest);
-                    DebugCommandResponse result = _engine.RunDebugCommand(req?.CommandLine ?? string.Empty);
+                    string cmdLine = req?.CommandLine ?? string.Empty;
+                    string firstToken = cmdLine.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? string.Empty;
+                    if (!isClientAdmin && (firstToken.Equals("wmi", StringComparison.OrdinalIgnoreCase) || firstToken.StartsWith("test-", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        var denied = new DebugCommandResponse(false, string.Empty, "Administrator privileges required for raw WMI / test commands.");
+                        return new IpcResponse(false, denied.Error, JsonSerializer.Serialize(denied, IpcJsonContext.Default.DebugCommandResponse));
+                    }
+
+                    DebugCommandResponse result = _engine.RunDebugCommand(cmdLine);
                     return new IpcResponse(result.Success, result.Error, JsonSerializer.Serialize(result, IpcJsonContext.Default.DebugCommandResponse));
                 }
 
                 case IpcConstants.CommandInstallOmenLightingDriver:
                 {
+                    if (!isClientAdmin)
+                    {
+                        return new IpcResponse(false, "Administrator privileges required to install the OMENLighting driver.");
+                    }
+
                     var (ok, err) = _engine.InstallOmenLightingDriver();
                     return new IpcResponse(ok, err);
                 }
@@ -428,6 +502,8 @@ public sealed class IpcPipeServer : IDisposable
         return trimmed;
     }
 
+    private const int MaxMessageBytes = 256 * 1024;
+
     private static async Task<string> ReadMessageAsync(NamedPipeServerStream pipe, CancellationToken ct)
     {
         byte[] buffer = ArrayPool<byte>.Shared.Rent(4096);
@@ -440,6 +516,10 @@ public sealed class IpcPipeServer : IDisposable
                 if (read == 0)
                 {
                     break;
+                }
+                if (ms.Length + read > MaxMessageBytes)
+                {
+                    throw new InvalidDataException($"IPC message exceeded {MaxMessageBytes} bytes.");
                 }
                 ms.Write(buffer, 0, read);
             }

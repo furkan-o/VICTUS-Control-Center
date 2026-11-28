@@ -163,7 +163,14 @@ public sealed class IpcPipeClient
             return default;
         }
 
-        return JsonSerializer.Deserialize(resp.PayloadJson, responseTypeInfo);
+        try
+        {
+            return JsonSerializer.Deserialize(resp.PayloadJson, responseTypeInfo);
+        }
+        catch
+        {
+            return default;
+        }
     }
 
     private Task<(bool Success, string? Error)> SendCommandAsync<TPayload>(
@@ -228,21 +235,32 @@ public sealed class IpcPipeClient
                 PipeDirection.InOut,
                 PipeOptions.Asynchronous);
 
-            await pipe.ConnectAsync(ConnectTimeoutMs, ct).ConfigureAwait(false);
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
+            CancellationToken ioCt = timeoutCts.Token;
+
+            await pipe.ConnectAsync(ConnectTimeoutMs, ioCt).ConfigureAwait(false);
             pipe.ReadMode = PipeTransmissionMode.Message;
 
             string reqJson = JsonSerializer.Serialize(new IpcRequest(command, payloadJson), IpcJsonContext.Default.IpcRequest);
             byte[] reqBytes = Encoding.UTF8.GetBytes(reqJson);
-            await pipe.WriteAsync(reqBytes, ct).ConfigureAwait(false);
-            await pipe.FlushAsync(ct).ConfigureAwait(false);
+            await pipe.WriteAsync(reqBytes, ioCt).ConfigureAwait(false);
+            await pipe.FlushAsync(ioCt).ConfigureAwait(false);
 
+            const int MaxResponseBytes = 4 * 1024 * 1024;
             using var ms = new MemoryStream();
             do
             {
-                int read = await pipe.ReadAsync(buffer.AsMemory(), ct).ConfigureAwait(false);
+                int read = await pipe.ReadAsync(buffer.AsMemory(), ioCt).ConfigureAwait(false);
                 if (read <= 0)
                 {
                     break;
+                }
+
+                if (ms.Length + read > MaxResponseBytes)
+                {
+                    _isConnected = false;
+                    return null;
                 }
 
                 ms.Write(buffer, 0, read);
@@ -260,7 +278,7 @@ public sealed class IpcPipeClient
             _isConnected = response is not null;
             return response;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
         }

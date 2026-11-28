@@ -68,8 +68,8 @@ public sealed class ChargeControlManager : IDisposable
 
     private readonly object _lock = new();
     private readonly BiosWmiClient _bios;
-    private readonly ServiceSettingsStore _settingsStore;
-    private readonly Func<PersistedServiceSettings> _getSettings;
+    private readonly Func<ChargeControlConfigDto?> _getChargeConfig;
+    private readonly Action<ChargeControlConfigDto> _saveChargeConfig;
     private readonly string _dataDir;
     private readonly string _offStatePath;
     private readonly string _lastOffReportPath;
@@ -77,12 +77,14 @@ public sealed class ChargeControlManager : IDisposable
 
     private ChargeControlConfigDto _config = new();
     private ChargeLimiterState _limiterState = ChargeLimiterState.Charging;
+    private bool _wasChargingBeforeThermal;
     private ChargeBypassType _bypassMode = ChargeBypassType.Off;
     private DateTime? _bypassExpiresUtc;
     private byte _lastCapacity;
     private byte _reportedModeCode = 0xFF;
     private bool _wmiSupported;
     private bool _suspended;
+    private bool _loggedOff;
     private bool _running;
     private bool _shutdownModeApplied;
     private string? _lastError;
@@ -111,12 +113,12 @@ public sealed class ChargeControlManager : IDisposable
 
     public ChargeControlManager(
         BiosWmiClient bios,
-        ServiceSettingsStore settingsStore,
-        Func<PersistedServiceSettings> getSettings)
+        Func<ChargeControlConfigDto?> getChargeConfig,
+        Action<ChargeControlConfigDto> saveChargeConfig)
     {
         _bios = bios;
-        _settingsStore = settingsStore;
-        _getSettings = getSettings;
+        _getChargeConfig = getChargeConfig;
+        _saveChargeConfig = saveChargeConfig;
 
         string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         _dataDir = Path.Combine(programData, "VictusControlCenter");
@@ -130,6 +132,7 @@ public sealed class ChargeControlManager : IDisposable
         lock (_lock)
         {
             _shutdownModeApplied = false;
+            _loggedOff = false;
             LoadOrMigrateConfig();
             LoadHealthHistoryLocked();
             RecoverBypassFromVolatileRegistry();
@@ -165,6 +168,7 @@ public sealed class ChargeControlManager : IDisposable
     {
         lock (_lock)
         {
+            _loggedOff = true;
             ApplyOffOrStopAction(_config.OffMode, markOffState: true, "session-logoff", out bool writeOk);
             if (writeOk)
             {
@@ -177,7 +181,9 @@ public sealed class ChargeControlManager : IDisposable
     {
         lock (_lock)
         {
+            _loggedOff = false;
             _shutdownModeApplied = false;
+            ClearOffState();
         }
 
         RefreshStatusInternal(evaluateLimiter: true);
@@ -284,11 +290,9 @@ public sealed class ChargeControlManager : IDisposable
         lock (_lock)
         {
             _config = normalized;
-            PersistedServiceSettings persisted = _getSettings();
-            persisted.ChargeConfig = CloneConfig(normalized);
-            _settingsStore.Save(persisted);
-            ApplyStartupCorrection();
         }
+
+        _saveChargeConfig(CloneConfig(normalized));
 
         RefreshStatusInternal(evaluateLimiter: true);
         lock (_lock)
@@ -333,18 +337,23 @@ public sealed class ChargeControlManager : IDisposable
 
     public (bool Success, string? Error) SetBatteryCalibration(BatteryCalibrationRequestDto req)
     {
-        lock (_lock)
+        if (!req.Start)
         {
-            if (!req.Start)
+            lock (_lock)
             {
                 _calibration.Phase = BatteryCalibrationPhase.Cancelled;
                 _calibration.CompletedUtc = DateTime.UtcNow;
                 _calibration.StatusMessage = "Calibration cancelled. Normal charge limits restored.";
-                RefreshStatusInternal(evaluateLimiter: true);
-                return (true, null);
             }
 
-            RefreshStatusInternal(evaluateLimiter: false);
+            RefreshStatusInternal(evaluateLimiter: true);
+            return (true, null);
+        }
+
+        RefreshStatusInternal(evaluateLimiter: false);
+
+        lock (_lock)
+        {
             byte target = Math.Clamp(req.TargetDischargePercent, (byte)5, (byte)20);
             byte cap = _latestStatus.CapacityPercent;
             bool onAc = _latestStatus.OnAc;
@@ -372,10 +381,10 @@ public sealed class ChargeControlManager : IDisposable
                     ? $"Charging to 100% ({cap}%). Charge limit temporarily bypassed."
                     : $"Plug in the AC adapter to charge to 100% ({cap}%).";
             }
-
-            RefreshStatusInternal(evaluateLimiter: true);
-            return (true, null);
         }
+
+        RefreshStatusInternal(evaluateLimiter: true);
+        return (true, null);
     }
 
     public (bool Success, string? Error) SetManualFirmwareMode(BatteryChargeMode mode)
@@ -474,9 +483,10 @@ public sealed class ChargeControlManager : IDisposable
                         inParams["Value"] = targetValue;
                         inParams["Password"] = pwd;
 
-                        using ManagementBaseObject? outParams = iface.InvokeMethod("SetBIOSSetting", inParams, null);
+                        var invokeOpts = new InvokeMethodOptions { Timeout = TimeSpan.FromSeconds(10) };
+                        using ManagementBaseObject? outParams = iface.InvokeMethod("SetBIOSSetting", inParams, invokeOpts);
                         invoked = true;
-                        lastReturnCode = outParams?["Return"] is not null ? Convert.ToUInt32(outParams["Return"]) : 0u;
+                        lastReturnCode = outParams?["Return"] is not null ? Convert.ToUInt32(outParams["Return"]) : 0xFFFFu;
                         if (lastReturnCode == 0)
                         {
                             break;
@@ -510,12 +520,16 @@ public sealed class ChargeControlManager : IDisposable
                 return (false, $"Failed to set {settingName} to {targetValue}: {reason}.");
             }
 
+            var queried = QueryAdaptiveBatteryOptimizerWmi();
             lock (_lock)
             {
-                var queried = QueryAdaptiveBatteryOptimizerWmi();
                 _cachedAbo = (queried.Enabled ?? enabled, queried.Activated);
                 _lastAboQueryUtc = DateTime.UtcNow;
-                RefreshStatusInternal(evaluateLimiter: false);
+            }
+
+            RefreshStatusInternal(evaluateLimiter: false);
+            lock (_lock)
+            {
                 _latestStatus.AboEnabled = _cachedAbo.Enabled ?? enabled;
             }
 
@@ -659,7 +673,7 @@ public sealed class ChargeControlManager : IDisposable
             RecordHealthHistoryLocked(fullMwh, designMwh, healthPct, cycleCount);
             UpdateCalibrationState(instant.CapacityPercent, instant.OnAc, instant.IsCharging, fullMwh, healthPct);
 
-            if (evaluateLimiter && !_suspended && _running)
+            if (evaluateLimiter && !_suspended && !_loggedOff && _running)
             {
                 EvaluateLimiterTick(instant.CapacityPercent, instant.OnAc, tempC);
                 // Re-read reported code if state just changed so snapshot reflects latest firmware state
@@ -831,6 +845,26 @@ public sealed class ChargeControlManager : IDisposable
             return;
         }
 
+        if (_calibration.Phase == BatteryCalibrationPhase.WaitingForUnplug)
+        {
+            _limiterState = ChargeLimiterState.Limiting;
+            if (_reportedModeCode != 3)
+            {
+                TrySetFirmwareMode(BatteryChargeMode.Hold, out _);
+            }
+            return;
+        }
+
+        if (_calibration.Phase == BatteryCalibrationPhase.Discharging)
+        {
+            _limiterState = ChargeLimiterState.Limiting;
+            if (_reportedModeCode != 4 && _reportedModeCode != 5)
+            {
+                TrySetFirmwareMode(BatteryChargeMode.Inhibit, out _);
+            }
+            return;
+        }
+
         // Handle active bypass expiration / completion
         if (_bypassMode == ChargeBypassType.Timed && _bypassExpiresUtc.HasValue && DateTime.UtcNow >= _bypassExpiresUtc.Value)
         {
@@ -858,7 +892,12 @@ public sealed class ChargeControlManager : IDisposable
         // Thermal guard overrides normal charging above configured °C
         if (_config.ThermalGuardEnabled && tempC.HasValue && tempC.Value >= _config.ThermalGuardThresholdC)
         {
-            _limiterState = ChargeLimiterState.ThermalLimiting;
+            if (_limiterState != ChargeLimiterState.ThermalLimiting)
+            {
+                _wasChargingBeforeThermal = _limiterState == ChargeLimiterState.Charging;
+                _limiterState = ChargeLimiterState.ThermalLimiting;
+            }
+
             if (_reportedModeCode != 4 && _reportedModeCode != 5)
             {
                 TrySetFirmwareMode(BatteryChargeMode.Inhibit, out _);
@@ -866,11 +905,22 @@ public sealed class ChargeControlManager : IDisposable
             return;
         }
 
-        // If previously thermally limited and temperature dropped safely (>= 2°C hysteresis)
-        if (_limiterState == ChargeLimiterState.ThermalLimiting &&
-            (!tempC.HasValue || tempC.Value <= _config.ThermalGuardThresholdC - 2.0))
+        // If previously thermally limited, keep ThermalLimiting until temp drops by >= 2°C hysteresis
+        if (_limiterState == ChargeLimiterState.ThermalLimiting)
         {
-            _limiterState = capacity <= _config.StartThreshold ? ChargeLimiterState.Charging : ChargeLimiterState.Limiting;
+            if (tempC.HasValue && tempC.Value > _config.ThermalGuardThresholdC - 2.0)
+            {
+                if (_reportedModeCode != 4 && _reportedModeCode != 5)
+                {
+                    TrySetFirmwareMode(BatteryChargeMode.Inhibit, out _);
+                }
+                return;
+            }
+
+            _limiterState = (capacity <= _config.StartThreshold || (_wasChargingBeforeThermal && capacity < _config.StopThreshold))
+                ? ChargeLimiterState.Charging
+                : ChargeLimiterState.Limiting;
+            _wasChargingBeforeThermal = false;
         }
 
         if (_limiterState == ChargeLimiterState.Charging)
@@ -1003,7 +1053,8 @@ public sealed class ChargeControlManager : IDisposable
             _ => BatteryChargeMode.Auto
         };
 
-        if (_bypassMode != ChargeBypassType.Off)
+        if (_bypassMode != ChargeBypassType.Off ||
+            _calibration.Phase is BatteryCalibrationPhase.ChargingToFull or BatteryCalibrationPhase.RechargingToFull)
         {
             targetMode = BatteryChargeMode.Auto;
         }
@@ -1028,10 +1079,10 @@ public sealed class ChargeControlManager : IDisposable
 
     private void LoadOrMigrateConfig()
     {
-        PersistedServiceSettings persisted = _getSettings();
-        if (persisted.ChargeConfig is not null)
+        ChargeControlConfigDto? existing = _getChargeConfig();
+        if (existing is not null)
         {
-            _config = NormalizeConfig(persisted.ChargeConfig);
+            _config = NormalizeConfig(existing);
             return;
         }
 
@@ -1064,8 +1115,7 @@ public sealed class ChargeControlManager : IDisposable
                         ThermalGuardThresholdC = legacy.ThermalGuardThresholdC ?? 35.0
                     };
                     _config = NormalizeConfig(imported);
-                    persisted.ChargeConfig = CloneConfig(_config);
-                    _settingsStore.Save(persisted);
+                    _saveChargeConfig(CloneConfig(_config));
                     return;
                 }
             }
@@ -1453,12 +1503,21 @@ public sealed class ChargeControlManager : IDisposable
             {
                 CreateNoWindow = true,
                 UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
+                RedirectStandardOutput = false,
+                RedirectStandardError = false
             };
 
             using var proc = Process.Start(psi);
-            if (proc is null || !proc.WaitForExit(5000) || proc.ExitCode != 0 || !File.Exists(tempXml))
+            if (proc is null)
+            {
+                return null;
+            }
+            if (!proc.WaitForExit(5000))
+            {
+                try { proc.Kill(entireProcessTree: true); } catch { }
+                return null;
+            }
+            if (proc.ExitCode != 0 || !File.Exists(tempXml))
             {
                 return null;
             }
@@ -1977,7 +2036,9 @@ public sealed class ChargeControlManager : IDisposable
             status.FullChargeCapacityMwh is > 0 and var fullMwh &&
             status.RemainingCapacityMwh.HasValue)
         {
-            int targetPct = status.BypassActive ? 100 : Math.Clamp((int)status.Config.StopThreshold, 50, 100);
+            bool chargeToFull = status.BypassActive ||
+                                status.Calibration.Phase is BatteryCalibrationPhase.ChargingToFull or BatteryCalibrationPhase.RechargingToFull;
+            int targetPct = chargeToFull ? 100 : Math.Clamp((int)status.Config.StopThreshold, 50, 100);
             double targetMwh = fullMwh * (targetPct / 100.0);
             if (status.RemainingCapacityMwh.Value < targetMwh)
             {

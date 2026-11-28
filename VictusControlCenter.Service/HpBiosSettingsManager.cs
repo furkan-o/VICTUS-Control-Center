@@ -105,9 +105,10 @@ public sealed class HpBiosSettingsManager
                             inParams["Value"] = targetValue;
                             inParams["Password"] = pwd;
 
-                            using ManagementBaseObject? outParams = iface.InvokeMethod("SetBIOSSetting", inParams, null);
+                            var invokeOpts = new InvokeMethodOptions { Timeout = TimeSpan.FromSeconds(10) };
+                            using ManagementBaseObject? outParams = iface.InvokeMethod("SetBIOSSetting", inParams, invokeOpts);
                             invoked = true;
-                            lastReturnCode = outParams?["Return"] is not null ? Convert.ToUInt32(outParams["Return"]) : 0u;
+                            lastReturnCode = outParams?["Return"] is not null ? Convert.ToUInt32(outParams["Return"]) : 0xFFFFu;
                             if (lastReturnCode == 0)
                             {
                                 break;
@@ -161,47 +162,34 @@ public sealed class HpBiosSettingsManager
             var scope = new ManagementScope(HpInstrumentedBiosNamespace);
             scope.Connect();
 
-            ManagementObjectCollection? results = null;
-            try
+            using var searcher = new ManagementObjectSearcher(scope, new SelectQuery("SELECT * FROM HP_BIOSSetting"));
+            using ManagementObjectCollection results = searcher.Get();
+            foreach (ManagementObject obj in results)
             {
-                using var searcher = new ManagementObjectSearcher(scope, new SelectQuery("SELECT Name, Value, IsReadOnly FROM HP_BIOSSetting"));
-                results = searcher.Get();
-            }
-            catch
-            {
-                using var fallbackSearcher = new ManagementObjectSearcher(scope, new SelectQuery("SELECT Name, Value FROM HP_BIOSSetting"));
-                results = fallbackSearcher.Get();
-            }
-
-            using (results)
-            {
-                foreach (ManagementObject obj in results)
+                using (obj)
                 {
-                    using (obj)
+                    string? name = obj["Name"]?.ToString()?.Trim();
+                    string? val = obj["Value"]?.ToString()?.Trim();
+                    if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(val))
                     {
-                        string? name = obj["Name"]?.ToString()?.Trim();
-                        string? val = obj["Value"]?.ToString()?.Trim();
-                        if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(val))
-                        {
-                            continue;
-                        }
-
-                        bool isReadOnly = false;
-                        try
-                        {
-                            object? roObj = obj["IsReadOnly"];
-                            if (roObj is not null)
-                            {
-                                isReadOnly = Convert.ToBoolean(roObj);
-                            }
-                        }
-                        catch
-                        {
-                            // Property absent on some BIOS versions.
-                        }
-
-                        discovered[name] = (name, val, isReadOnly);
+                        continue;
                     }
+
+                    bool isReadOnly = false;
+                    try
+                    {
+                        object? roObj = obj["IsReadOnly"];
+                        if (roObj is not null)
+                        {
+                            isReadOnly = Convert.ToBoolean(roObj);
+                        }
+                    }
+                    catch
+                    {
+                        // Property absent on some BIOS versions.
+                    }
+
+                    discovered[name] = (name, val, isReadOnly);
                 }
             }
         }

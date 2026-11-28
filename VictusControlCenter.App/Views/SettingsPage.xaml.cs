@@ -27,6 +27,7 @@ public sealed partial class SettingsPage : Page
     };
 
     private bool _isInitializing = true;
+    private bool _isLoaded;
     private readonly List<string> _termHistory = [];
     private int _termHistoryIndex = -1;
     private readonly StringBuilder _termBuffer = new();
@@ -41,6 +42,8 @@ public sealed partial class SettingsPage : Page
 
     private async void SettingsPage_Loaded(object sender, RoutedEventArgs e)
     {
+        _isLoaded = true;
+        AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
         LoadControlValues();
         ApplyLocalization();
@@ -55,16 +58,21 @@ public sealed partial class SettingsPage : Page
 
     private void SettingsPage_Unloaded(object sender, RoutedEventArgs e)
     {
+        _isLoaded = false;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
     }
 
     private void OnPreferencesChanged()
     {
-        _ = DispatcherQueue.TryEnqueue(async () =>
+        _ = DispatcherQueue.TryEnqueue(() =>
         {
+            if (!_isLoaded)
+            {
+                return;
+            }
+
             ApplyLocalization();
             UpdateHardlinkStatus();
-            await CheckServiceAsync();
         });
     }
 
@@ -481,9 +489,10 @@ public sealed partial class SettingsPage : Page
             p.ApplyTheme(root);
         }
 
+        bool ipcAllOk = true;
         if (importedState is not null)
         {
-            await AppServiceLocator.PipeClient.SetPowerModeAsync(new SetPowerModeRequest
+            var (okPwr, _) = await AppServiceLocator.PipeClient.SetPowerModeAsync(new SetPowerModeRequest
             {
                 PowerMode = importedState.PowerMode,
                 DynamicPowerEnabled = importedState.DynamicPowerEnabled,
@@ -492,8 +501,9 @@ public sealed partial class SettingsPage : Page
                 AutoPerformanceOnGame = importedState.AutoPerformanceOnGame,
                 Win11PowerModeSync = importedState.Win11PowerModeSync
             });
+            ipcAllOk &= okPwr;
 
-            await AppServiceLocator.PipeClient.SetThermalControlAsync(new SetThermalControlRequest
+            var (okThm, _) = await AppServiceLocator.PipeClient.SetThermalControlAsync(new SetThermalControlRequest
             {
                 ThermalMode = importedState.ThermalMode,
                 ManualFanPercent = importedState.ManualFanPercent,
@@ -508,8 +518,14 @@ public sealed partial class SettingsPage : Page
                 EwmaRampUp = importedState.EwmaRampUp,
                 EwmaRampDown = importedState.EwmaRampDown
             });
+            ipcAllOk &= okThm;
 
-            await AppServiceLocator.PipeClient.SetFourZoneLightingAsync(new SetFourZoneLightingRequest
+            if (importedState.LightingEffect == LightingEffectMode.Static)
+            {
+                AppServiceLocator.LightingService.StopEffect();
+            }
+
+            var (okLit, _) = await AppServiceLocator.PipeClient.SetFourZoneLightingAsync(new SetFourZoneLightingRequest
             {
                 Enabled = importedState.FourZoneEnabled,
                 Brightness = importedState.FourZoneBrightness,
@@ -522,8 +538,9 @@ public sealed partial class SettingsPage : Page
                 AutoOffOnLowBattery = importedState.AutoOffLightingOnLowBattery,
                 LowBatteryThresholdPercent = importedState.LowBatteryLightingThresholdPercent
             });
+            ipcAllOk &= okLit;
 
-            await AppServiceLocator.PipeClient.SetCpuPowerTuningAsync(new SetCpuPowerTuningRequest
+            var (okCpu, _) = await AppServiceLocator.PipeClient.SetCpuPowerTuningAsync(new SetCpuPowerTuningRequest
             {
                 CpuBoostMode = importedState.CpuBoostMode,
                 MaxCpuStateOnBatteryPercent = importedState.MaxCpuStateOnBatteryPercent,
@@ -532,28 +549,33 @@ public sealed partial class SettingsPage : Page
                 Pl2Watts = importedState.Pl2Watts,
                 TccOffsetC = importedState.TccOffsetC
             });
+            ipcAllOk &= okCpu;
 
             if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake() &&
                 (importedState.GpuCoreOffsetMhz != 0 || importedState.GpuMemOffsetMhz != 0 || importedState.GpuPowerLimitWatts.HasValue))
             {
-                await AppServiceLocator.PipeClient.SetGpuTuningAsync(new SetGpuTuningRequest
+                var (okGpu, _, _) = await AppServiceLocator.PipeClient.SetGpuTuningAsync(new SetGpuTuningRequest
                 {
                     CoreOffsetMhz = importedState.GpuCoreOffsetMhz,
                     MemOffsetMhz = importedState.GpuMemOffsetMhz,
                     PowerLimitWatts = importedState.GpuPowerLimitWatts
                 });
+                ipcAllOk &= okGpu;
             }
         }
 
         if (importedCharge is not null)
         {
-            await AppServiceLocator.PipeClient.SetChargeConfigAsync(importedCharge);
+            var (okChg, _) = await AppServiceLocator.PipeClient.SetChargeConfigAsync(importedCharge);
+            ipcAllOk &= okChg;
         }
 
         AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
 
-        StatusInfoBar.Message = p.GetString("Settings_ImportSuccess");
-        StatusInfoBar.Severity = InfoBarSeverity.Success;
+        StatusInfoBar.Message = ipcAllOk
+            ? p.GetString("Settings_ImportSuccess")
+            : p.GetString("Error_ServiceUnreachable");
+        StatusInfoBar.Severity = ipcAllOk ? InfoBarSeverity.Success : InfoBarSeverity.Warning;
         StatusInfoBar.IsOpen = true;
     }
 

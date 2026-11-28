@@ -285,14 +285,14 @@ public sealed class TelemetryHubService : IDisposable
 
         try
         {
-            if (_wakeSignal.CurrentCount == 0)
+            if (!_disposed && _wakeSignal.CurrentCount == 0)
             {
                 _wakeSignal.Release();
             }
         }
-        catch (SemaphoreFullException)
+        catch (Exception ex) when (ex is SemaphoreFullException or ObjectDisposedException)
         {
-            // Already signaled.
+            // Already signaled or shutting down.
         }
     }
 
@@ -474,12 +474,12 @@ public sealed class TelemetryHubService : IDisposable
             state?.DgpuLoadPercent);
 
         IReadOnlyList<DgpuProcessDto> dgpuProcs = _latestDgpuProcesses;
-        if (!GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+        if (!isConnected || !GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
         {
             dgpuProcs = [];
             _latestDgpuProcesses = dgpuProcs;
         }
-        else if (isConnected && _isWindowVisible && _tickCounter % 2 == 0)
+        else if (_isWindowVisible && _tickCounter % 2 == 0)
         {
             List<DgpuProcessDto>? fetchedProcs = await AppServiceLocator.PipeClient.GetDgpuProcessesAsync(ct).ConfigureAwait(false);
             dgpuProcs = fetchedProcs is not null ? fetchedProcs : [];

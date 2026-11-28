@@ -23,6 +23,9 @@ public sealed class WindowsPowerModeService
     private uint? _lastAcFreqMhz;
     private uint? _lastDcThrottlePct;
     private uint? _lastDcFreqMhz;
+    private uint? _defaultAcBoostIndex;
+    private uint? _defaultDcBoostIndex;
+    private bool _hasOverriddenBoost;
     private int _batteryMaxCpuStatePercent = 100;
 
     [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
@@ -30,6 +33,22 @@ public sealed class WindowsPowerModeService
 
     [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
     private static extern uint PowerSetActiveScheme(IntPtr userRootPowerKey, ref Guid schemeGuid);
+
+    [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
+    private static extern uint PowerReadACValueIndex(
+        IntPtr rootPowerKey,
+        ref Guid schemeGuid,
+        ref Guid subGroupOfPowerSettingsGuid,
+        ref Guid powerSettingGuid,
+        out uint acValueIndex);
+
+    [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
+    private static extern uint PowerReadDCValueIndex(
+        IntPtr rootPowerKey,
+        ref Guid schemeGuid,
+        ref Guid subGroupOfPowerSettingsGuid,
+        ref Guid powerSettingGuid,
+        out uint dcValueIndex);
 
     [DllImport("powrprof.dll", CallingConvention = CallingConvention.Winapi)]
     private static extern uint PowerWriteACValueIndex(
@@ -116,6 +135,45 @@ public sealed class WindowsPowerModeService
         }
     }
 
+    public void CaptureBaselineBoostMode(CpuBoostMode persistedBoostMode)
+    {
+        if (persistedBoostMode != CpuBoostMode.SystemDefault)
+        {
+            _hasOverriddenBoost = true;
+            return;
+        }
+
+        IntPtr schemePtr = IntPtr.Zero;
+        try
+        {
+            if (PowerGetActiveScheme(IntPtr.Zero, out schemePtr) == 0 && schemePtr != IntPtr.Zero)
+            {
+                Guid scheme = Marshal.PtrToStructure<Guid>(schemePtr);
+                Guid subProc = GuidSubProcessor;
+                Guid boostGuid = GuidPerfBoostMode;
+                if (PowerReadACValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref boostGuid, out uint acIdx) == 0 && acIdx <= 6)
+                {
+                    _defaultAcBoostIndex = acIdx;
+                }
+                if (PowerReadDCValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref boostGuid, out uint dcIdx) == 0 && dcIdx <= 6)
+                {
+                    _defaultDcBoostIndex = dcIdx;
+                }
+            }
+        }
+        catch
+        {
+            // Ignore baseline capture errors and fall back to stock Windows defaults (2 = Aggressive).
+        }
+        finally
+        {
+            if (schemePtr != IntPtr.Zero)
+            {
+                LocalFree(schemePtr);
+            }
+        }
+    }
+
     public bool TryApplyCpuPowerTuning(CpuBoostMode boostMode, int maxCpuStateOnBatteryPercent, out string? error)
     {
         IntPtr schemePtr = IntPtr.Zero;
@@ -130,10 +188,23 @@ public sealed class WindowsPowerModeService
 
             Guid scheme = Marshal.PtrToStructure<Guid>(schemePtr);
             Guid subProc = GuidSubProcessor;
+            Guid boostGuid = GuidPerfBoostMode;
 
             if (boostMode != CpuBoostMode.SystemDefault)
             {
-                Guid boostGuid = GuidPerfBoostMode;
+                if (!_hasOverriddenBoost && !_defaultAcBoostIndex.HasValue)
+                {
+                    if (PowerReadACValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref boostGuid, out uint acIdx) == 0 && acIdx <= 6)
+                    {
+                        _defaultAcBoostIndex = acIdx;
+                    }
+                    if (PowerReadDCValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref boostGuid, out uint dcIdx) == 0 && dcIdx <= 6)
+                    {
+                        _defaultDcBoostIndex = dcIdx;
+                    }
+                }
+
+                _hasOverriddenBoost = true;
                 uint boostVal = (uint)Math.Clamp((int)boostMode, 0, 4);
                 uint acRes = PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref boostGuid, boostVal);
                 uint dcRes = PowerWriteDCValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref boostGuid, boostVal);
@@ -142,6 +213,19 @@ public sealed class WindowsPowerModeService
                     error = $"PowerWriteValueIndex(PERFBOOSTMODE) failed (AC={acRes}, DC={dcRes}).";
                     return false;
                 }
+            }
+            else if (_hasOverriddenBoost)
+            {
+                uint acRestore = _defaultAcBoostIndex ?? 2u;
+                uint dcRestore = _defaultDcBoostIndex ?? 2u;
+                uint acRes = PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref boostGuid, acRestore);
+                uint dcRes = PowerWriteDCValueIndex(IntPtr.Zero, ref scheme, ref subProc, ref boostGuid, dcRestore);
+                if (acRes != 0 || dcRes != 0)
+                {
+                    error = $"PowerWriteValueIndex(PERFBOOSTMODE restore) failed (AC={acRes}, DC={dcRes}).";
+                    return false;
+                }
+                _hasOverriddenBoost = false;
             }
 
             Guid maxGuid = GuidProcThrottleMax;

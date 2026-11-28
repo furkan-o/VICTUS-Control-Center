@@ -39,12 +39,18 @@ Write-Host "Checking for previously published omenlighting.inf packages..." -For
 $enumOut = (& pnputil.exe /enum-drivers /class HIDClass | Out-String)
 $blocks = $enumOut -split "(\r?\n){2,}"
 foreach ($block in $blocks) {
-    if ($block -match "omenlighting\.inf" -and $block -match "Published Name\s*:\s*(oem\d+\.inf)") {
+    if ($block -match "omenlighting\.inf" -and $block -match "(?m)^[^\r\n:]+:\s*(oem\d+\.inf)\b") {
         $oldInf = $Matches[1]
         Write-Host "Removing old driver package $oldInf..." -ForegroundColor Yellow
         & pnputil.exe /delete-driver $oldInf /uninstall /force | Out-Host
     }
 }
+
+$ParamsKey = "HKLM:\SYSTEM\CurrentControlSet\Services\OMENLighting\Parameters"
+if (-not (Test-Path $ParamsKey)) {
+    New-Item -Path $ParamsKey -Force | Out-Null
+}
+Set-ItemProperty -Path $ParamsKey -Name "LightingDevice" -Value $LightingDevice -Type DWord
 
 Write-Host "Installing '$InfPath' via pnputil..." -ForegroundColor Cyan
 & pnputil.exe /add-driver $InfPath /install | Out-Host
@@ -53,11 +59,8 @@ if ($pnpExit -ne 0 -and $pnpExit -ne 3010) {
     throw "pnputil /add-driver failed with exit code $pnpExit."
 }
 
-$ParamsKey = "HKLM:\SYSTEM\CurrentControlSet\Services\OMENLighting\Parameters"
-if (-not (Test-Path $ParamsKey)) {
-    New-Item -Path $ParamsKey -Force | Out-Null
-}
 Set-ItemProperty -Path $ParamsKey -Name "LightingDevice" -Value $LightingDevice -Type DWord
+& pnputil.exe /restart-device "ROOT\OMENLighting\0" 2>$null | Out-Null
 
 Write-Host "Configured HKLM\...\OMENLighting\Parameters\LightingDevice = $LightingDevice" -ForegroundColor Green
 

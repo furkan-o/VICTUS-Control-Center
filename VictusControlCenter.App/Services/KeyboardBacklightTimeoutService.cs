@@ -87,6 +87,10 @@ public sealed class KeyboardBacklightTimeoutService : IDisposable
             {
                 _timedOutOff = true;
             }
+            else
+            {
+                AppServiceLocator.LightingService.SetIdlePaused(false);
+            }
         }
         else if (_timedOutOff)
         {
@@ -119,5 +123,23 @@ public sealed class KeyboardBacklightTimeoutService : IDisposable
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = null;
+
+        if (_timedOutOff)
+        {
+            _timedOutOff = false;
+            AppServiceLocator.LightingService.SetIdlePaused(false);
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var restoreCts = new CancellationTokenSource(500);
+                    await AppServiceLocator.PipeClient.SetLightingIdlePauseAsync(false, restoreCts.Token).ConfigureAwait(false);
+                }
+                catch
+                {
+                    // Best-effort restore on shutdown.
+                }
+            });
+        }
     }
 }

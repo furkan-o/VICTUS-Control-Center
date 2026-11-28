@@ -5,6 +5,8 @@
 /// </summary>
 public static class AppServiceLocator
 {
+    public static AppPreferencesService Preferences { get; } = new();
+
     public static IpcPipeClient PipeClient { get; } = new();
 
     public static SystemVitalsReader VitalsReader { get; } = new();
@@ -12,8 +14,6 @@ public static class AppServiceLocator
     public static ProcessMonitorService ProcessMonitor { get; } = new();
 
     public static LampArrayLightingService LightingService { get; } = new();
-
-    public static AppPreferencesService Preferences { get; } = new();
 
     public static HardlinkService Hardlink { get; } = new();
 

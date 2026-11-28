@@ -16,7 +16,10 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Spacing="4">
-                    <TextBlock x:Name="TitleText" Style="{StaticResource OmenSectionTitleStyle}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <FontIcon Style="{StaticResource OmenPageIconStyle}" Glyph="&#xE765;" />
+                        <TextBlock x:Name="TitleText" Style="{StaticResource OmenSectionTitleStyle}" />
+                    </StackPanel>
                     <TextBlock x:Name="SubtitleText" FontSize="13" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <Button x:Name="RefreshButton" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource OmenSegmentButtonStyle}" Click="RefreshButton_Click" />
@@ -33,7 +36,10 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="WdlTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xEA80;" />
+                                <TextBlock x:Name="WdlTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            </StackPanel>
                             <TextBlock x:Name="WdlDetailText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <Border x:Name="WdlBadge" Grid.Column="1" CornerRadius="14" Padding="12,6" VerticalAlignment="Center"
@@ -52,21 +58,30 @@
 
                         <Border Grid.Column="0" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <StackPanel Spacing="4">
-                                <TextBlock x:Name="VhfDriverLabel" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE950;" FontSize="12" />
+                                    <TextBlock x:Name="VhfDriverLabel" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                                </StackPanel>
                                 <TextBlock x:Name="VhfDriverValue" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                             </StackPanel>
                         </Border>
 
                         <Border Grid.Column="1" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <StackPanel Spacing="4">
-                                <TextBlock x:Name="LampCountLabel" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xEA80;" FontSize="12" />
+                                    <TextBlock x:Name="LampCountLabel" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                                </StackPanel>
                                 <TextBlock x:Name="LampCountValue" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                             </StackPanel>
                         </Border>
 
                         <Border Grid.Column="2" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <StackPanel Spacing="4">
-                                <TextBlock x:Name="KeyboardTypeLabel" Text="HID / Keyboard Layout" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE765;" FontSize="12" />
+                                    <TextBlock x:Name="KeyboardTypeLabel" Text="HID / Keyboard Layout" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" />
+                                </StackPanel>
                                 <TextBlock x:Name="KeyboardTypeValue" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                             </StackPanel>
                         </Border>
@@ -90,7 +105,10 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="FallbackTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE765;" />
+                                <TextBlock x:Name="FallbackTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                            </StackPanel>
                             <TextBlock x:Name="FallbackNoteText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <ToggleSwitch x:Name="KeyboardBacklightToggle" Grid.Column="1" Toggled="KeyboardBacklightToggle_Toggled" />

@@ -35,7 +35,12 @@ foreach ($svcName in @($ServiceName, "OmenControlCenterService")) {
         Write-Host "Stopping '$svcName'..." -ForegroundColor Yellow
         if ($svc.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
             Stop-Service -Name $svcName -Force -ErrorAction SilentlyContinue
-            Start-Sleep -Seconds 2
+            try {
+                $svc.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Stopped, [TimeSpan]::FromSeconds(15))
+            }
+            catch {
+                Write-Warning "Service '$svcName' did not reach Stopped within 15s."
+            }
         }
         Write-Host "Removing service '$svcName'..." -ForegroundColor Cyan
         & sc.exe delete $svcName | Out-Null

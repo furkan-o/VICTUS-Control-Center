@@ -10,6 +10,8 @@ namespace VictusControlCenter.Service;
 public sealed class NvidiaGpuTempReader : IDisposable
 {
     private static int _resolverRegistered;
+    private readonly object _lock = new();
+    private bool _disposed;
     private bool _nvidiaApiReady;
     private DateTime _lastNvidiaApiRetryUtc = DateTime.MinValue;
     private bool _nvmlReady;
@@ -49,21 +51,29 @@ public sealed class NvidiaGpuTempReader : IDisposable
             return null;
         }
 
-        // Primary: HP NvidiaApi.dll
-        double? apiTemp = TryReadViaNvidiaApi();
-        if (apiTemp is > 10 and < 120)
+        lock (_lock)
         {
-            return apiTemp;
-        }
+            if (_disposed)
+            {
+                return null;
+            }
 
-        // Fallback: NVIDIA System32\nvml.dll
-        double? nvmlTemp = TryReadViaNvml();
-        if (nvmlTemp is > 10 and < 120)
-        {
-            return nvmlTemp;
-        }
+            // Primary: HP NvidiaApi.dll
+            double? apiTemp = TryReadViaNvidiaApi();
+            if (apiTemp is > 10 and < 120)
+            {
+                return apiTemp;
+            }
 
-        return null;
+            // Fallback: NVIDIA System32\nvml.dll
+            double? nvmlTemp = TryReadViaNvml();
+            if (nvmlTemp is > 10 and < 120)
+            {
+                return nvmlTemp;
+            }
+
+            return null;
+        }
     }
 
     private double? TryReadViaNvidiaApi()
@@ -121,9 +131,17 @@ public sealed class NvidiaGpuTempReader : IDisposable
                 }
 
                 _lastNvmlRetryUtc = DateTime.UtcNow;
-                if (NvmlInit() == 0 && NvmlDeviceGetHandleByIndex(0, out _nvmlDevice) == 0 && _nvmlDevice != IntPtr.Zero)
+                if (NvmlInit() == 0)
                 {
-                    _nvmlReady = true;
+                    if (NvmlDeviceGetHandleByIndex(0, out _nvmlDevice) == 0 && _nvmlDevice != IntPtr.Zero)
+                    {
+                        _nvmlReady = true;
+                    }
+                    else
+                    {
+                        _nvmlDevice = IntPtr.Zero;
+                        try { _ = NvmlShutdown(); } catch { }
+                    }
                 }
             }
 
@@ -182,17 +200,26 @@ public sealed class NvidiaGpuTempReader : IDisposable
 
     public void Dispose()
     {
-        if (_nvmlReady)
+        lock (_lock)
         {
-            _nvmlReady = false;
-            _nvmlDevice = IntPtr.Zero;
-            try
+            if (_disposed)
             {
-                _ = NvmlShutdown();
+                return;
             }
-            catch
+            _disposed = true;
+
+            if (_nvmlReady)
             {
-                // Ignore shutdown failure on teardown.
+                _nvmlReady = false;
+                _nvmlDevice = IntPtr.Zero;
+                try
+                {
+                    _ = NvmlShutdown();
+                }
+                catch
+                {
+                    // Ignore shutdown failure on teardown.
+                }
             }
         }
     }
