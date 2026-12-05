@@ -39,13 +39,23 @@
                 </StackPanel>
 
                 <!-- Primary Tabs -->
-                <StackPanel x:Name="HeaderTabsPanel"
-                            Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="4"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Bottom"
-                            SizeChanged="HeaderInteractivePanel_SizeChanged">
+                <ScrollViewer x:Name="HeaderTabsScrollViewer"
+                              Grid.Column="1"
+                              HorizontalAlignment="Left"
+                              VerticalAlignment="Bottom"
+                              Margin="0,0,8,0"
+                              HorizontalScrollMode="Enabled"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollMode="Disabled"
+                              VerticalScrollBarVisibility="Hidden"
+                              IsHorizontalRailEnabled="True"
+                              ZoomMode="Disabled"
+                              SizeChanged="HeaderInteractivePanel_SizeChanged"
+                              PointerWheelChanged="HeaderTabsScrollViewer_PointerWheelChanged">
+                    <StackPanel x:Name="HeaderTabsPanel"
+                                Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Bottom">
                     <Button x:Name="TabSystemVitals"
                             Style="{StaticResource OmenNavTabButtonStyle}"
                             Click="OnTabClick"
@@ -91,7 +101,8 @@
                             <TextBlock x:Name="TabChargeControlText" Text="Charge Control" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
 
                 <!-- Right Controls: Service Status, Theme Toggle, Language Toggle, Settings -->
                 <StackPanel x:Name="HeaderRightControlsPanel"
@@ -105,8 +116,8 @@
                             Background="{ThemeResource OmenControlSurfaceBrush}"
                             BorderBrush="{ThemeResource OmenCardBorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="14"
-                            Padding="10,5">
+                            CornerRadius="6"
+                            Padding="10,6">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <Ellipse x:Name="ServiceStatusDot" Width="8" Height="8" Fill="{ThemeResource OmenStatusHotBrush}" />
                             <TextBlock x:Name="ServiceStatusText" Text="Service Offline" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource OmenSecondaryTextBrush}" />

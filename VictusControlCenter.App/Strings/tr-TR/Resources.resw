@@ -1940,7 +1940,7 @@
     <value>Sessiz Saatler ve Gece Programı</value>
   </data>
   <data name="Settings_QuietHoursDesc" xml:space="preserve">
-    <value>Kayıtlı profilinizi değiştirmeden belirlenen gece saatlerinde Sessiz fan modunu zorlar ve klavye aydınlatmasını kısar veya kapatır.</value>
+    <value>Kayıtlı profilinizi değiştirmeden belirlenen gece saatlerinde otomatik olarak Sessiz Çalışma profiline geçer (Eco güç, Sessiz fan, 25W/35W limit, boost kapalı, 60Hz) ve klavye aydınlatmasını kısar veya kapatır.</value>
   </data>
   <data name="Settings_QuietHoursEnable" xml:space="preserve">
     <value>Sessiz Saatler programını etkinleştir</value>
@@ -1952,7 +1952,7 @@
     <value>Bitiş saati</value>
   </data>
   <data name="Settings_QuietHoursForceFan" xml:space="preserve">
-    <value>Sessiz Saatlerde Sessiz fan modunu zorla</value>
+    <value>Sessiz Saatlerde Sessiz Çalışma profilini zorla</value>
   </data>
   <data name="Settings_QuietHoursDimLighting" xml:space="preserve">
     <value>Sessiz Saatlerde klavye aydınlatmasını kıs veya kapat</value>

@@ -95,6 +95,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private DateTime _lastRyzenHeartbeatUtc = DateTime.MinValue;
     private (int Stapm, int Fast, int Slow, int Tctl, int Co) _lastAppliedRyzen;
     private bool _quietHoursActive;
+    private bool _quietHoursProfileActive;
     private bool _lastQuietLightOff;
 
     private bool _userSessionFullscreenActive;
@@ -103,15 +104,25 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
     private DateTime? _fanPurgeEndUtc;
 
-    private OmenPowerMode EffectivePowerModeLocked => _runtimePowerModeOverride ?? _settings.PowerMode;
+    private bool IsQuietHoursProfileActiveLocked => _quietHoursActive && _settings.QuietHours.ForceQuietFanMode;
+    private OmenPowerMode EffectivePowerModeLocked =>
+        IsQuietHoursProfileActiveLocked ? OmenPowerMode.Eco : (_runtimePowerModeOverride ?? _settings.PowerMode);
     private OmenThermalMode EffectiveThermalModeLocked =>
         _fanPurgeEndUtc.HasValue
             ? OmenThermalMode.Max
-            : (_quietHoursActive && _settings.QuietHours.ForceQuietFanMode ? OmenThermalMode.Quiet : _settings.ThermalMode);
+            : (IsQuietHoursProfileActiveLocked ? OmenThermalMode.Quiet : _settings.ThermalMode);
     private bool EffectiveDynamicFanCurveLocked =>
         !_fanPurgeEndUtc.HasValue &&
-        !(_quietHoursActive && _settings.QuietHours.ForceQuietFanMode) &&
+        !IsQuietHoursProfileActiveLocked &&
         _settings.DynamicFanCurveEnabled;
+    private CpuBoostMode EffectiveCpuBoostModeLocked =>
+        IsQuietHoursProfileActiveLocked ? CpuBoostMode.Disabled : _settings.CpuBoostMode;
+    private bool EffectiveCustomPowerLimitsEnabledLocked =>
+        IsQuietHoursProfileActiveLocked || _settings.CustomPowerLimitsEnabled;
+    private int EffectiveTccOffsetCLocked =>
+        IsQuietHoursProfileActiveLocked ? 15 : Math.Clamp(_settings.TccOffsetC, 0, 35);
+    private LightingEffectMode EffectiveLightingEffectLocked =>
+        IsQuietHoursProfileActiveLocked ? LightingEffectMode.Static : _settings.LightingEffect;
 
     private bool _lightingIdlePaused;
     private bool _lightingLowBatteryPaused;
@@ -350,7 +361,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
                     int targetBright = ResolveTargetLightingBrightnessLocked();
                     _lastAppliedLightingBrightness = targetBright;
                     _bios.SetFourZoneBrightness(true, targetBright);
-                    if (_settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
+                    if (EffectiveLightingEffectLocked == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
                     {
                         _bios.SetZoneColors(ScaleZoneColors(_settings.FourZoneColors, targetBright));
                     }
@@ -470,7 +481,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 FourZoneEnabled = _settings.FourZoneEnabled,
                 FourZoneBrightness = _settings.FourZoneBrightness,
                 FourZoneColors = [.. _settings.FourZoneColors],
-                LightingEffect = _settings.LightingEffect,
+                LightingEffect = EffectiveLightingEffectLocked,
                 LightingEffectSpeed = Math.Clamp(_settings.LightingEffectSpeed, 10, 100),
                 SeparateAcBatteryBrightness = _settings.SeparateAcBatteryBrightness,
                 AcBrightness = Math.Clamp(_settings.AcBrightness, 0, 100),
@@ -480,12 +491,12 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 GpuCoreOffsetMhz = _settings.GpuCoreOffsetMhz,
                 GpuMemOffsetMhz = _settings.GpuMemOffsetMhz,
                 GpuPowerLimitWatts = _settings.GpuPowerLimitWatts,
-                CpuBoostMode = _settings.CpuBoostMode,
+                CpuBoostMode = EffectiveCpuBoostModeLocked,
                 MaxCpuStateOnBatteryPercent = Math.Clamp(_settings.MaxCpuStateOnBatteryPercent, 5, 100),
-                CustomPowerLimitsEnabled = _settings.CustomPowerLimitsEnabled,
-                Pl1Watts = _settings.Pl1Watts > 0 ? Math.Clamp(_settings.Pl1Watts, 15, 140) : 55,
-                Pl2Watts = _settings.Pl2Watts > 0 ? Math.Clamp(_settings.Pl2Watts, 25, 175) : 90,
-                TccOffsetC = Math.Clamp(_settings.TccOffsetC, 0, 35),
+                CustomPowerLimitsEnabled = EffectiveCustomPowerLimitsEnabledLocked,
+                Pl1Watts = IsQuietHoursProfileActiveLocked ? 25 : (_settings.Pl1Watts > 0 ? Math.Clamp(_settings.Pl1Watts, 15, 140) : 55),
+                Pl2Watts = IsQuietHoursProfileActiveLocked ? 35 : (_settings.Pl2Watts > 0 ? Math.Clamp(_settings.Pl2Watts, 25, 175) : 90),
+                TccOffsetC = EffectiveTccOffsetCLocked,
                 EffectivePl1Watts = effPl1,
                 RyzenTuningEnabled = _settings.RyzenTuningEnabled,
                 RyzenStapmWatts = Math.Clamp(_settings.RyzenStapmWatts > 0 ? _settings.RyzenStapmWatts : 45, 15, 100),
@@ -517,7 +528,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             if (req.AutoPerformanceOnGame.HasValue) _settings.AutoPerformanceOnGame = req.AutoPerformanceOnGame.Value;
             if (req.Win11PowerModeSync.HasValue) _settings.Win11PowerModeSync = req.Win11PowerModeSync.Value;
 
-            bool ok = ApplyPowerModeInternal(_settings.PowerMode, out string? error);
+            bool ok = ApplyPowerModeInternal(EffectivePowerModeLocked, out string? error);
             _settingsStore.Save(_settings);
             return (ok, error);
         }
@@ -763,7 +774,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             _lastAppliedLightingBrightness = effectiveBrightness;
 
             bool ok = _bios.SetFourZoneBrightness(effectiveEnabled, effectiveBrightness);
-            if (ok && effectiveEnabled && _settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
+            if (ok && effectiveEnabled && EffectiveLightingEffectLocked == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
             {
                 ok = _bios.SetZoneColors(ScaleZoneColors(_settings.FourZoneColors, effectiveBrightness));
             }
@@ -836,7 +847,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             }
 
             bool ok = _winPower.TryApplyCpuPowerTuning(
-                _settings.CpuBoostMode,
+                EffectiveCpuBoostModeLocked,
                 _settings.MaxCpuStateOnBatteryPercent,
                 out string? error);
             if (_capabilities.CpuVendor == CpuVendor.Amd)
@@ -916,8 +927,8 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
                 ok &= _bios.SetMaxFan(false);
                 _ = _bios.SetSwFanControlLevel(0, 0, _capabilities.Is3Fan ? (byte)0 : null);
-                _ = _winPower.TryApplyCpuPowerTuning(_settings.CpuBoostMode, _settings.MaxCpuStateOnBatteryPercent, out string? boostErr);
-                ok &= ApplyPowerModeInternal(_settings.PowerMode, out error);
+                _ = _winPower.TryApplyCpuPowerTuning(EffectiveCpuBoostModeLocked, _settings.MaxCpuStateOnBatteryPercent, out string? boostErr);
+                ok &= ApplyPowerModeInternal(EffectivePowerModeLocked, out error);
                 error ??= boostErr;
                 if (!ok && string.IsNullOrEmpty(error))
                 {
@@ -1076,27 +1087,36 @@ public sealed class ThermalAndPowerEngine : IDisposable
             _winPower.CaptureBaselineBoostMode(_settings.CpuBoostMode);
             _settings.QuietHours = NormalizeQuietHours(_settings.QuietHours);
             _quietHoursActive = IsWithinQuietHours(DateTime.Now, _settings.QuietHours);
-            ApplyPowerModeInternal(_settings.PowerMode, out _);
+            _quietHoursProfileActive = IsQuietHoursProfileActiveLocked;
+            ApplyPowerModeInternal(EffectivePowerModeLocked, out _);
             ApplyThermalControlInternal(out _);
             EnsureDiscreteGraphicsForIrBypass();
-            if (_settings.CpuBoostMode != CpuBoostMode.SystemDefault || _settings.MaxCpuStateOnBatteryPercent < 100)
+            if (EffectiveCpuBoostModeLocked != CpuBoostMode.SystemDefault || _settings.MaxCpuStateOnBatteryPercent < 100)
             {
-                _winPower.TryApplyCpuPowerTuning(_settings.CpuBoostMode, _settings.MaxCpuStateOnBatteryPercent, out _);
+                _winPower.TryApplyCpuPowerTuning(EffectiveCpuBoostModeLocked, _settings.MaxCpuStateOnBatteryPercent, out _);
             }
             if (cpuVendor == CpuVendor.Amd)
             {
-                if (_settings.RyzenTuningEnabled)
+                if (_settings.RyzenTuningEnabled || IsQuietHoursProfileActiveLocked)
                 {
                     EvaluateAmdRyzenTuningLocked(forceApply: true);
                 }
             }
-            else if (_settings.CustomPowerLimitsEnabled || _settings.TccOffsetC > 0)
+            else if (EffectiveCustomPowerLimitsEnabledLocked || EffectiveTccOffsetCLocked > 0)
             {
                 EvaluateCpuPowerLimitsAndTcc(_latestCpuTempC, forceApply: true);
             }
             if (_settings.GpuCoreOffsetMhz != 0 || _settings.GpuMemOffsetMhz != 0 || _settings.GpuPowerLimitWatts.HasValue)
             {
-                if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+                if (IsQuietHoursProfileActiveLocked)
+                {
+                    if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+                    {
+                        _ = _nvidiaGpuControl.ApplyTuning(new SetGpuTuningRequest { ResetToDefault = true }, systemId);
+                    }
+                    _pendingGpuTuningReapply = false;
+                }
+                else if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
                 {
                     _ = _nvidiaGpuControl.ApplyTuning(new SetGpuTuningRequest
                     {
@@ -1218,6 +1238,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
     private void EvaluatePowerAutomation(double cpuUsage, double? gpuTemp)
     {
+        if (IsQuietHoursProfileActiveLocked)
+        {
+            return;
+        }
+
         bool onBattery = GetSystemPowerStatus(out SYSTEM_POWER_STATUS powerStatus) && powerStatus.ACLineStatus == 0;
         OmenPowerMode activePower = EffectivePowerModeLocked;
 
@@ -1416,6 +1441,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
     private (int Pl1, int Pl2) GetTargetPowerLimits()
     {
+        if (IsQuietHoursProfileActiveLocked)
+        {
+            return (25, 35);
+        }
+
         if (_settings.CustomPowerLimitsEnabled)
         {
             int pl1 = Math.Clamp(_settings.Pl1Watts > 0 ? _settings.Pl1Watts : 55, 15, 140);
@@ -1434,9 +1464,9 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private void EvaluateCpuPowerLimitsAndTcc(double? cpuTemp, bool forceApply = false)
     {
         (int basePl1, int basePl2) = GetTargetPowerLimits();
-        int tccOffset = Math.Clamp(_settings.TccOffsetC, 0, 35);
+        int tccOffset = EffectiveTccOffsetCLocked;
 
-        if (!_settings.CustomPowerLimitsEnabled && tccOffset <= 0)
+        if (!EffectiveCustomPowerLimitsEnabledLocked && tccOffset <= 0)
         {
             _effectivePl1Watts = basePl1;
             _closedLoopFreqMhz = 4800;
@@ -1553,7 +1583,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
         {
             double targetWatts = inPl2Burst ? effectivePl2 : _effectivePl1Watts;
             bool thermalOver = tccOffset > 0 && cpuTemp.HasValue && cpuTemp.Value > targetTempC;
-            bool powerOver = _settings.CustomPowerLimitsEnabled && pkgPowerW.Value > targetWatts + 2.0;
+            bool powerOver = EffectiveCustomPowerLimitsEnabledLocked && pkgPowerW.Value > targetWatts + 2.0;
 
             if (thermalOver)
             {
@@ -1568,7 +1598,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             else
             {
                 bool thermalSafe = tccOffset == 0 || !cpuTemp.HasValue || cpuTemp.Value <= targetTempC - 3.0;
-                bool powerSafe = !_settings.CustomPowerLimitsEnabled || pkgPowerW.Value <= targetWatts - 3.0;
+                bool powerSafe = !EffectiveCustomPowerLimitsEnabledLocked || pkgPowerW.Value <= targetWatts - 3.0;
                 if (thermalSafe && powerSafe && _closedLoopFreqMhz < 5200)
                 {
                     _closedLoopFreqMhz = Math.Min(5200, _closedLoopFreqMhz + 150);
@@ -2106,26 +2136,35 @@ public sealed class ThermalAndPowerEngine : IDisposable
             _hysteresisRefTempC = null;
 
             _quietHoursActive = IsWithinQuietHours(DateTime.Now, _settings.QuietHours);
+            _quietHoursProfileActive = IsQuietHoursProfileActiveLocked;
             ApplyPowerModeInternal(EffectivePowerModeLocked, out _);
             ApplyThermalControlInternal(out _, enteredManual: EffectiveThermalModeLocked == OmenThermalMode.Manual);
-            if (_settings.CpuBoostMode != CpuBoostMode.SystemDefault || _settings.MaxCpuStateOnBatteryPercent < 100)
+            if (EffectiveCpuBoostModeLocked != CpuBoostMode.SystemDefault || _settings.MaxCpuStateOnBatteryPercent < 100)
             {
-                _winPower.TryApplyCpuPowerTuning(_settings.CpuBoostMode, _settings.MaxCpuStateOnBatteryPercent, out _);
+                _winPower.TryApplyCpuPowerTuning(EffectiveCpuBoostModeLocked, _settings.MaxCpuStateOnBatteryPercent, out _);
             }
             if (_capabilities.CpuVendor == CpuVendor.Amd)
             {
-                if (_settings.RyzenTuningEnabled)
+                if (_settings.RyzenTuningEnabled || IsQuietHoursProfileActiveLocked)
                 {
                     EvaluateAmdRyzenTuningLocked(forceApply: true);
                 }
             }
-            else if (_settings.CustomPowerLimitsEnabled || _settings.TccOffsetC > 0)
+            else if (EffectiveCustomPowerLimitsEnabledLocked || EffectiveTccOffsetCLocked > 0)
             {
                 EvaluateCpuPowerLimitsAndTcc(_latestCpuTempC, forceApply: true);
             }
             if (_settings.GpuCoreOffsetMhz != 0 || _settings.GpuMemOffsetMhz != 0 || _settings.GpuPowerLimitWatts.HasValue)
             {
-                if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+                if (IsQuietHoursProfileActiveLocked)
+                {
+                    if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+                    {
+                        _ = _nvidiaGpuControl.ApplyTuning(new SetGpuTuningRequest { ResetToDefault = true }, _capabilities.SystemId);
+                    }
+                    _pendingGpuTuningReapply = false;
+                }
+                else if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
                 {
                     _ = _nvidiaGpuControl.ApplyTuning(new SetGpuTuningRequest
                     {
@@ -2173,7 +2212,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
         _lastQuietLightOff = quietLightOff;
         _lastAppliedLightingBrightness = brightness;
         _bios.SetFourZoneBrightness(effectiveOn, brightness);
-        if (effectiveOn && _settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
+        if (effectiveOn && EffectiveLightingEffectLocked == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
         {
             _bios.SetZoneColors(ScaleZoneColors(_settings.FourZoneColors, brightness));
         }
@@ -2254,7 +2293,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
             _lastAppliedLightingBrightness = desiredBrightness;
             bool enableBacklight = !lowBatPause && !quietLightOff;
             _bios.SetFourZoneBrightness(enableBacklight, desiredBrightness);
-            if (enableBacklight && _settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
+            if (enableBacklight && EffectiveLightingEffectLocked == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
             {
                 _bios.SetZoneColors(ScaleZoneColors(_settings.FourZoneColors, desiredBrightness));
             }
@@ -2267,10 +2306,63 @@ public sealed class ThermalAndPowerEngine : IDisposable
     {
         bool shouldBeActive = IsWithinQuietHours(DateTime.Now, _settings.QuietHours);
         bool stateChanged = shouldBeActive != _quietHoursActive;
+        bool prevProfileActive = _quietHoursProfileActive;
         _quietHoursActive = shouldBeActive;
+        bool profileActive = IsQuietHoursProfileActiveLocked;
+        bool profileChanged = profileActive != prevProfileActive;
+        _quietHoursProfileActive = profileActive;
 
-        if (stateChanged || forceApply)
+        if (stateChanged || profileChanged || forceApply)
         {
+            if (profileChanged || forceApply)
+            {
+                _autoBatteryEcoActive = false;
+                _autoGamePerfActive = false;
+                _dynamicBoostActive = false;
+                _runtimePowerModeOverride = null;
+
+                ApplyPowerModeInternal(EffectivePowerModeLocked, out _);
+                _ = _winPower.TryApplyCpuPowerTuning(
+                    EffectiveCpuBoostModeLocked,
+                    _settings.MaxCpuStateOnBatteryPercent,
+                    out _);
+
+                if (_capabilities.CpuVendor == CpuVendor.Amd)
+                {
+                    EvaluateAmdRyzenTuningLocked(forceApply: true);
+                }
+                else
+                {
+                    EvaluateCpuPowerLimitsAndTcc(_latestCpuTempC, forceApply: true);
+                }
+
+                if (_settings.GpuCoreOffsetMhz != 0 || _settings.GpuMemOffsetMhz != 0 || _settings.GpuPowerLimitWatts.HasValue)
+                {
+                    if (profileActive)
+                    {
+                        if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+                        {
+                            _ = _nvidiaGpuControl.ApplyTuning(new SetGpuTuningRequest { ResetToDefault = true }, _capabilities.SystemId);
+                        }
+                        _pendingGpuTuningReapply = false;
+                    }
+                    else if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake())
+                    {
+                        _ = _nvidiaGpuControl.ApplyTuning(new SetGpuTuningRequest
+                        {
+                            CoreOffsetMhz = _settings.GpuCoreOffsetMhz,
+                            MemOffsetMhz = _settings.GpuMemOffsetMhz,
+                            PowerLimitWatts = _settings.GpuPowerLimitWatts
+                        }, _capabilities.SystemId);
+                        _pendingGpuTuningReapply = false;
+                    }
+                    else
+                    {
+                        _pendingGpuTuningReapply = true;
+                    }
+                }
+            }
+
             ApplyThermalControlInternal(out _, enteredManual: EffectiveThermalModeLocked == OmenThermalMode.Manual);
             EvaluateLightingPowerPolicyLocked();
             SignalLightingLoop();
@@ -2325,13 +2417,14 @@ public sealed class ThermalAndPowerEngine : IDisposable
             return;
         }
 
-        int stapm = Math.Clamp(_settings.RyzenStapmWatts > 0 ? _settings.RyzenStapmWatts : 45, 15, 100);
-        int slow = Math.Clamp(Math.Max(_settings.RyzenSlowPptWatts > 0 ? _settings.RyzenSlowPptWatts : 54, stapm), 15, 120);
-        int fast = Math.Clamp(Math.Max(_settings.RyzenFastPptWatts > 0 ? _settings.RyzenFastPptWatts : 65, slow), 20, 140);
-        int tctl = Math.Clamp(_settings.RyzenTctlTempC > 0 ? _settings.RyzenTctlTempC : 95, 65, 100);
-        int coAll = Math.Clamp(_settings.RyzenCurveOptimizerAllCore, -30, 0);
+        bool quietProfile = IsQuietHoursProfileActiveLocked;
+        int stapm = quietProfile ? 25 : Math.Clamp(_settings.RyzenStapmWatts > 0 ? _settings.RyzenStapmWatts : 45, 15, 100);
+        int slow = quietProfile ? 30 : Math.Clamp(Math.Max(_settings.RyzenSlowPptWatts > 0 ? _settings.RyzenSlowPptWatts : 54, stapm), 15, 120);
+        int fast = quietProfile ? 35 : Math.Clamp(Math.Max(_settings.RyzenFastPptWatts > 0 ? _settings.RyzenFastPptWatts : 65, slow), 20, 140);
+        int tctl = quietProfile ? 85 : Math.Clamp(_settings.RyzenTctlTempC > 0 ? _settings.RyzenTctlTempC : 95, 65, 100);
+        int coAll = _settings.RyzenTuningEnabled ? Math.Clamp(_settings.RyzenCurveOptimizerAllCore, -30, 0) : 0;
 
-        if (!_settings.RyzenTuningEnabled)
+        if (!_settings.RyzenTuningEnabled && !quietProfile)
         {
             if (forceApply && _lastAppliedRyzen != default)
             {
@@ -2408,7 +2501,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
             lock (_stateLock)
             {
-                mode = _settings.LightingEffect;
+                mode = EffectiveLightingEffectLocked;
                 speed = Math.Clamp(_settings.LightingEffectSpeed, 10, 100);
                 brightness = ResolveTargetLightingBrightnessLocked();
                 active = _capabilities.SupportsFourZoneWmi &&

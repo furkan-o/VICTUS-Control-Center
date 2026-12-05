@@ -147,14 +147,14 @@
                             <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE708;" />
                             <TextBlock x:Name="QuietHoursHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Quiet Hours &amp; Night Schedule" />
                         </StackPanel>
-                        <Border x:Name="QuietHoursStatusBadge" Grid.Column="1" CornerRadius="12" Padding="12,5"
+                        <Border x:Name="QuietHoursStatusBadge" Grid.Column="1" CornerRadius="6" Padding="12,5"
                                 Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1">
                             <TextBlock x:Name="QuietHoursStatusBadgeText" FontSize="12" FontWeight="SemiBold" Text="Off" />
                         </Border>
                     </Grid>
 
                     <TextBlock x:Name="QuietHoursDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap"
-                               Text="Automatically enforce Quiet fan mode and dim or turn off keyboard lighting during scheduled night hours without overwriting your saved settings." />
+                               Text="Automatically switch to the Silent Study profile (Eco power, Quiet fans, 25W/35W limits, boost off, 60Hz) and dim or turn off keyboard lighting during scheduled night hours without overwriting your saved profile." />
 
                     <Grid ColumnSpacing="20" RowSpacing="14">
                         <Grid.ColumnDefinitions>
@@ -181,7 +181,7 @@
                                     SelectedTimeChanged="QuietHoursTimePicker_SelectedTimeChanged" />
 
                         <ToggleSwitch x:Name="QuietHoursForceFanToggle" Grid.Row="1" Grid.Column="0"
-                                      Header="Force Quiet Fan Mode" Toggled="QuietHoursSettingChanged_Toggled" />
+                                      Header="Enforce Silent Study Profile" Toggled="QuietHoursSettingChanged_Toggled" />
 
                         <ToggleSwitch x:Name="QuietHoursDimLightingToggle" Grid.Row="1" Grid.Column="1"
                                       Header="Dim / Disable Keyboard Lighting" Toggled="QuietHoursSettingChanged_Toggled" />
@@ -213,7 +213,7 @@
                             <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE713;" />
                             <TextBlock x:Name="ServiceHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" />
                         </StackPanel>
-                        <Border x:Name="ServiceBadge" Grid.Column="1" CornerRadius="12" Padding="12,5"
+                        <Border x:Name="ServiceBadge" Grid.Column="1" CornerRadius="6" Padding="12,5"
                                 Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1">
                             <TextBlock x:Name="ServiceBadgeText" FontSize="12" FontWeight="SemiBold" />
                         </Border>

@@ -1940,7 +1940,7 @@
     <value>Тихие часы и ночное расписание</value>
   </data>
   <data name="Settings_QuietHoursDesc" xml:space="preserve">
-    <value>Автоматически включает тихий режим вентиляторов и приглушает или выключает подсветку клавиатуры в заданные ночные часы без перезаписи сохранённого профиля.</value>
+    <value>Автоматически переключает систему на профиль «Тихая учёба» (питание Эко, тихие вентиляторы, лимиты 25Вт/35Вт, турбо выкл., 60Гц) и приглушает или отключает подсветку клавиатуры в ночное время без перезаписи сохранённого профиля.</value>
   </data>
   <data name="Settings_QuietHoursEnable" xml:space="preserve">
     <value>Включить расписание «Тихие часы»</value>
@@ -1952,7 +1952,7 @@
     <value>Время окончания</value>
   </data>
   <data name="Settings_QuietHoursForceFan" xml:space="preserve">
-    <value>Принудительный тихий режим вентиляторов в «Тихие часы»</value>
+    <value>Применять профиль «Тихая учёба» в «Тихие часы»</value>
   </data>
   <data name="Settings_QuietHoursDimLighting" xml:space="preserve">
     <value>Приглушать или отключать подсветку клавиатуры в «Тихие часы»</value>

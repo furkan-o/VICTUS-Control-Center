@@ -4,6 +4,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using VictusControlCenter.App.Services;
 using VictusControlCenter.App.Views;
@@ -175,6 +176,27 @@ public sealed partial class MainWindow : Window
         UpdateTitleBarPassthroughRegions();
     }
 
+    private void HeaderTabsScrollViewer_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+    {
+        if (HeaderTabsScrollViewer.ScrollableWidth <= 0)
+        {
+            return;
+        }
+
+        int delta = e.GetCurrentPoint(HeaderTabsScrollViewer).Properties.MouseWheelDelta;
+        if (delta == 0)
+        {
+            return;
+        }
+
+        double targetOffset = Math.Clamp(
+            HeaderTabsScrollViewer.HorizontalOffset - delta,
+            0,
+            HeaderTabsScrollViewer.ScrollableWidth);
+        HeaderTabsScrollViewer.ChangeView(targetOffset, null, null);
+        e.Handled = true;
+    }
+
     private void UpdateTitleBarPassthroughRegions()
     {
         if (RootGrid.XamlRoot is null)
@@ -185,7 +207,7 @@ public sealed partial class MainWindow : Window
         try
         {
             List<RectInt32> rects = [];
-            AddElementPixelRect(rects, HeaderTabsPanel);
+            AddElementPixelRect(rects, HeaderTabsScrollViewer);
             AddElementPixelRect(rects, HeaderRightControlsPanel);
 
             InputNonClientPointerSource nonClientSource = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
@@ -386,6 +408,10 @@ public sealed partial class MainWindow : Window
             bool isSelected = string.Equals(tab.Tag as string, _activeSection, StringComparison.OrdinalIgnoreCase);
             tab.Foreground = isSelected ? primaryBrush : secondaryBrush;
             tab.BorderBrush = isSelected ? accentGradient : transparentBrush;
+            if (isSelected)
+            {
+                tab.StartBringIntoView();
+            }
         }
 
         SettingsButton.BorderBrush = string.Equals(_activeSection, "Settings", StringComparison.OrdinalIgnoreCase)

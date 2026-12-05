@@ -1940,7 +1940,7 @@
     <value>शांत घंटे और रात्रि शेड्यूल</value>
   </data>
   <data name="Settings_QuietHoursDesc" xml:space="preserve">
-    <value>आपकी सहेजी गई प्रोफ़ाइल को बदले बिना निर्धारित रात्रि घंटों के दौरान स्वचालित रूप से शांत फ़ैन मोड लागू करता है और कीबोर्ड लाइटिंग को धीमा या बंद करता है।</value>
+    <value>आपकी सहेजी गई प्रोफ़ाइल को बदले बिना निर्धारित रात्रि घंटों के दौरान स्वचालित रूप से साइलेंट स्टडी प्रोफ़ाइल (इको पावर, शांत फ़ैन, 25W/35W सीमा, बूस्ट बंद, 60Hz) पर स्विच करता है और कीबोर्ड लाइटिंग को धीमा या बंद करता है।</value>
   </data>
   <data name="Settings_QuietHoursEnable" xml:space="preserve">
     <value>शांत घंटे शेड्यूल सक्षम करें</value>
@@ -1952,7 +1952,7 @@
     <value>समाप्ति समय</value>
   </data>
   <data name="Settings_QuietHoursForceFan" xml:space="preserve">
-    <value>शांत घंटों के दौरान शांत फ़ैन मोड लागू करें</value>
+    <value>शांत घंटों के दौरान साइलेंट स्टडी प्रोफ़ाइल लागू करें</value>
   </data>
   <data name="Settings_QuietHoursDimLighting" xml:space="preserve">
     <value>शांत घंटों के दौरान कीबोर्ड लाइटिंग धीमी या बंद करें</value>

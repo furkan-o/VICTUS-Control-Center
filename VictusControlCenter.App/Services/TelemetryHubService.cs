@@ -504,6 +504,11 @@ public sealed class TelemetryHubService : IDisposable
         UpdateHistoryAndStats(frame);
         AppendCsvRowIfRecording(frame);
 
+        if (state is not null)
+        {
+            AppServiceLocator.DisplayRefreshRate.SetQuietHoursActive(state.QuietHoursActive && state.QuietHours.ForceQuietFanMode);
+        }
+
         TelemetryUpdated?.Invoke(frame);
     }
 

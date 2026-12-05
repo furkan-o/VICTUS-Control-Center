@@ -81,6 +81,8 @@ public sealed class DisplayRefreshRateService : IDisposable
     private List<int>? _cachedSupportedRates;
     private bool _started;
     private bool? _lastOnAc;
+    private bool _quietHoursOverrideActive;
+    private int _preQuietHoursRefreshRateHz;
 
     public void Start()
     {
@@ -182,6 +184,11 @@ public sealed class DisplayRefreshRateService : IDisposable
 
     public bool EvaluateAndApply(bool force = false)
     {
+        if (_quietHoursOverrideActive)
+        {
+            return true;
+        }
+
         var prefs = AppServiceLocator.Preferences;
         if (!prefs.AutoRefreshRateEnabled)
         {
@@ -232,6 +239,37 @@ public sealed class DisplayRefreshRateService : IDisposable
         }
 
         return onAc ? supported[^1] : supported[0];
+    }
+
+    public void SetQuietHoursActive(bool active)
+    {
+        if (active == _quietHoursOverrideActive)
+        {
+            return;
+        }
+
+        _quietHoursOverrideActive = active;
+        if (active)
+        {
+            _preQuietHoursRefreshRateHz = GetCurrentRefreshRateHz();
+            List<int> supported = GetSupportedRefreshRates();
+            if (supported.Count > 0)
+            {
+                int targetHz = supported.Contains(60) ? 60 : supported[0];
+                TrySetRefreshRateHz(targetHz);
+            }
+            return;
+        }
+
+        if (AppServiceLocator.Preferences.AutoRefreshRateEnabled)
+        {
+            _ = EvaluateAndApply(force: true);
+        }
+        else if (_preQuietHoursRefreshRateHz > 0)
+        {
+            TrySetRefreshRateHz(_preQuietHoursRefreshRateHz);
+        }
+        _preQuietHoursRefreshRateHz = 0;
     }
 
     public bool ApplyPresetRefreshRate(int targetHz)

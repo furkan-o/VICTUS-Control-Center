@@ -1940,7 +1940,7 @@
     <value>Quiet Hours &amp; Night Schedule</value>
   </data>
   <data name="Settings_QuietHoursDesc" xml:space="preserve">
-    <value>Automatically force Quiet fan mode and dim or turn off keyboard lighting during scheduled night hours without overwriting your saved profile.</value>
+    <value>Automatically switch to the Silent Study profile (Eco power, Quiet fans, 25W/35W limits, boost off, 60Hz) and dim or turn off keyboard lighting during scheduled night hours without overwriting your saved profile.</value>
   </data>
   <data name="Settings_QuietHoursEnable" xml:space="preserve">
     <value>Enable Quiet Hours schedule</value>
@@ -1952,7 +1952,7 @@
     <value>End time</value>
   </data>
   <data name="Settings_QuietHoursForceFan" xml:space="preserve">
-    <value>Force Quiet fan mode during Quiet Hours</value>
+    <value>Enforce Silent Study profile during Quiet Hours</value>
   </data>
   <data name="Settings_QuietHoursDimLighting" xml:space="preserve">
     <value>Dim or disable keyboard lighting during Quiet Hours</value>

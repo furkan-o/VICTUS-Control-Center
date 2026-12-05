@@ -1940,7 +1940,7 @@
     <value>Ruhezeiten &amp; Nachtzeitplan</value>
   </data>
   <data name="Settings_QuietHoursDesc" xml:space="preserve">
-    <value>Erzwingt während geplanter Nachtzeiten automatisch den leisen Lüftermodus und dimmt oder deaktiviert die Tastaturbeleuchtung, ohne Ihr gespeichertes Profil zu überschreiben.</value>
+    <value>Wechselt während geplanter Nachtzeiten automatisch in das Profil „Leises Lernen“ (Eco-Energie, leise Lüfter, 25W/35W-Limits, Boost aus, 60Hz) und dimmt oder deaktiviert die Tastaturbeleuchtung, ohne Ihr gespeichertes Profil zu überschreiben.</value>
   </data>
   <data name="Settings_QuietHoursEnable" xml:space="preserve">
     <value>Ruhezeiten-Zeitplan aktivieren</value>
@@ -1952,7 +1952,7 @@
     <value>Endzeit</value>
   </data>
   <data name="Settings_QuietHoursForceFan" xml:space="preserve">
-    <value>Leisen Lüftermodus während der Ruhezeiten erzwingen</value>
+    <value>Profil „Leises Lernen“ während der Ruhezeiten erzwingen</value>
   </data>
   <data name="Settings_QuietHoursDimLighting" xml:space="preserve">
     <value>Tastaturbeleuchtung während der Ruhezeiten dimmen oder ausschalten</value>

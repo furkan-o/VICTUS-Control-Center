@@ -1940,7 +1940,7 @@
     <value>Heures silencieuses et programme nocturne</value>
   </data>
   <data name="Settings_QuietHoursDesc" xml:space="preserve">
-    <value>Force automatiquement le mode ventilateur Silencieux et atténue ou éteint l'éclairage du clavier pendant les heures nocturnes planifiées sans écraser votre profil enregistré.</value>
+    <value>Bascule automatiquement vers le profil Étude silencieuse (mode Éco, ventilateurs silencieux, limites 25W/35W, turbo désactivé, 60Hz) et atténue ou éteint l'éclairage du clavier pendant les heures nocturnes planifiées sans écraser votre profil enregistré.</value>
   </data>
   <data name="Settings_QuietHoursEnable" xml:space="preserve">
     <value>Activer le programme Heures silencieuses</value>
@@ -1952,7 +1952,7 @@
     <value>Heure de fin</value>
   </data>
   <data name="Settings_QuietHoursForceFan" xml:space="preserve">
-    <value>Forcer le mode ventilateur Silencieux pendant les Heures silencieuses</value>
+    <value>Appliquer le profil Étude silencieuse pendant les Heures silencieuses</value>
   </data>
   <data name="Settings_QuietHoursDimLighting" xml:space="preserve">
     <value>Atténuer ou désactiver l'éclairage du clavier pendant les Heures silencieuses</value>

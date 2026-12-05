@@ -1940,7 +1940,7 @@
     <value>Horas de silencio y horario nocturno</value>
   </data>
   <data name="Settings_QuietHoursDesc" xml:space="preserve">
-    <value>Fuerza automáticamente el modo de ventilador silencioso y atenúa o apaga la iluminación del teclado durante el horario nocturno programado sin sobrescribir tu perfil guardado.</value>
+    <value>Cambia automáticamente al perfil Estudio silencioso (energía Eco, ventiladores silenciosos, límites de 25W/35W, turbo desactivado, 60Hz) y atenúa o apaga la iluminación del teclado durante el horario nocturno programado sin sobrescribir tu perfil guardado.</value>
   </data>
   <data name="Settings_QuietHoursEnable" xml:space="preserve">
     <value>Activar horario de Horas de silencio</value>
@@ -1952,7 +1952,7 @@
     <value>Hora de fin</value>
   </data>
   <data name="Settings_QuietHoursForceFan" xml:space="preserve">
-    <value>Forzar modo de ventilador silencioso durante las Horas de silencio</value>
+    <value>Aplicar el perfil Estudio silencioso durante las Horas de silencio</value>
   </data>
   <data name="Settings_QuietHoursDimLighting" xml:space="preserve">
     <value>Atenuar o desactivar la iluminación del teclado durante las Horas de silencio</value>
