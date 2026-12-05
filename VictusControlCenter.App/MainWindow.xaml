@@ -39,70 +39,127 @@
                 </StackPanel>
 
                 <!-- Primary Tabs -->
-                <ScrollViewer x:Name="HeaderTabsScrollViewer"
-                              Grid.Column="1"
-                              HorizontalAlignment="Left"
-                              VerticalAlignment="Bottom"
-                              Margin="0,0,8,0"
-                              HorizontalScrollMode="Enabled"
-                              HorizontalScrollBarVisibility="Auto"
-                              VerticalScrollMode="Disabled"
-                              VerticalScrollBarVisibility="Hidden"
-                              IsHorizontalRailEnabled="True"
-                              ZoomMode="Disabled"
-                              SizeChanged="HeaderInteractivePanel_SizeChanged"
-                              PointerWheelChanged="HeaderTabsScrollViewer_PointerWheelChanged">
-                    <StackPanel x:Name="HeaderTabsPanel"
-                                Orientation="Horizontal"
-                                Spacing="4"
-                                VerticalAlignment="Bottom">
-                    <Button x:Name="TabSystemVitals"
-                            Style="{StaticResource OmenNavTabButtonStyle}"
-                            Click="OnTabClick"
-                            Tag="SystemVitals">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE9D9;" />
-                            <TextBlock x:Name="TabSystemVitalsText" Text="System Vitals" VerticalAlignment="Center" />
+                <Grid x:Name="HeaderTabsContainer"
+                      Grid.Column="1"
+                      HorizontalAlignment="Left"
+                      VerticalAlignment="Bottom"
+                      Margin="0,0,8,0"
+                      SizeChanged="HeaderInteractivePanel_SizeChanged">
+                    <ScrollViewer x:Name="HeaderTabsScrollViewer"
+                                  HorizontalScrollMode="Enabled"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollMode="Disabled"
+                                  VerticalScrollBarVisibility="Hidden"
+                                  IsHorizontalRailEnabled="True"
+                                  ZoomMode="Disabled"
+                                  ViewChanged="HeaderTabsScrollViewer_ViewChanged"
+                                  SizeChanged="HeaderTabsScrollViewer_SizeChanged"
+                                  PointerWheelChanged="HeaderTabsScrollViewer_PointerWheelChanged">
+                        <StackPanel x:Name="HeaderTabsPanel"
+                                    Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Bottom"
+                                    SizeChanged="HeaderTabsScrollViewer_SizeChanged">
+                            <Button x:Name="TabSystemVitals"
+                                    Style="{StaticResource OmenNavTabButtonStyle}"
+                                    Click="OnTabClick"
+                                    Tag="SystemVitals">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE9D9;" />
+                                    <TextBlock x:Name="TabSystemVitalsText" Text="System Vitals" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="TabPerformanceControl"
+                                    Style="{StaticResource OmenNavTabButtonStyle}"
+                                    Click="OnTabClick"
+                                    Tag="PerformanceControl">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xEC4A;" />
+                                    <TextBlock x:Name="TabPerformanceControlText" Text="Performance Control" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="TabGraphicsSwitcher"
+                                    Style="{StaticResource OmenNavTabButtonStyle}"
+                                    Click="OnTabClick"
+                                    Tag="GraphicsSwitcher">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE7F4;" />
+                                    <TextBlock x:Name="TabGraphicsSwitcherText" Text="Graphics Switcher" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="TabLighting"
+                                    Style="{StaticResource OmenNavTabButtonStyle}"
+                                    Click="OnTabClick"
+                                    Tag="Lighting">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE765;" />
+                                    <TextBlock x:Name="TabLightingText" Text="Lighting" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="TabChargeControl"
+                                    Style="{StaticResource OmenNavTabButtonStyle}"
+                                    Click="OnTabClick"
+                                    Tag="ChargeControl">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE83F;" />
+                                    <TextBlock x:Name="TabChargeControlText" Text="Charge Control" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
-                    </Button>
-                    <Button x:Name="TabPerformanceControl"
-                            Style="{StaticResource OmenNavTabButtonStyle}"
-                            Click="OnTabClick"
-                            Tag="PerformanceControl">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xEC4A;" />
-                            <TextBlock x:Name="TabPerformanceControlText" Text="Performance Control" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="TabGraphicsSwitcher"
-                            Style="{StaticResource OmenNavTabButtonStyle}"
-                            Click="OnTabClick"
-                            Tag="GraphicsSwitcher">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE7F4;" />
-                            <TextBlock x:Name="TabGraphicsSwitcherText" Text="Graphics Switcher" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="TabLighting"
-                            Style="{StaticResource OmenNavTabButtonStyle}"
-                            Click="OnTabClick"
-                            Tag="Lighting">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE765;" />
-                            <TextBlock x:Name="TabLightingText" Text="Lighting" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="TabChargeControl"
-                            Style="{StaticResource OmenNavTabButtonStyle}"
-                            Click="OnTabClick"
-                            Tag="ChargeControl">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <FontIcon Style="{StaticResource OmenNavTabIconStyle}" Glyph="&#xE83F;" />
-                            <TextBlock x:Name="TabChargeControlText" Text="Charge Control" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    </StackPanel>
-                </ScrollViewer>
+                    </ScrollViewer>
+
+                    <Grid x:Name="HeaderTabsLeftFade"
+                          HorizontalAlignment="Left"
+                          VerticalAlignment="Stretch"
+                          Width="48"
+                          Margin="0,0,0,2"
+                          Visibility="Collapsed">
+                        <Border x:Name="HeaderTabsLeftGradient" IsHitTestVisible="False" />
+                        <Button x:Name="HeaderTabsScrollLeftButton"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Margin="0,0,0,4"
+                                Width="26"
+                                Height="26"
+                                Padding="0"
+                                CornerRadius="6"
+                                Background="{ThemeResource OmenCardElevatedBrush}"
+                                BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                BorderThickness="1"
+                                Click="HeaderTabsScrollLeftButton_Click">
+                            <FontIcon FontFamily="Segoe Fluent Icons"
+                                      Glyph="&#xE76B;"
+                                      FontSize="11"
+                                      Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        </Button>
+                    </Grid>
+
+                    <Grid x:Name="HeaderTabsRightFade"
+                          HorizontalAlignment="Right"
+                          VerticalAlignment="Stretch"
+                          Width="48"
+                          Margin="0,0,0,2"
+                          Visibility="Collapsed">
+                        <Border x:Name="HeaderTabsRightGradient" IsHitTestVisible="False" />
+                        <Button x:Name="HeaderTabsScrollRightButton"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Margin="0,0,0,4"
+                                Width="26"
+                                Height="26"
+                                Padding="0"
+                                CornerRadius="6"
+                                Background="{ThemeResource OmenCardElevatedBrush}"
+                                BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                BorderThickness="1"
+                                Click="HeaderTabsScrollRightButton_Click">
+                            <FontIcon FontFamily="Segoe Fluent Icons"
+                                      Glyph="&#xE76C;"
+                                      FontSize="11"
+                                      Foreground="{ThemeResource OmenPrimaryTextBrush}" />
+                        </Button>
+                    </Grid>
+                </Grid>
 
                 <!-- Right Controls: Service Status, Theme Toggle, Language Toggle, Settings -->
                 <StackPanel x:Name="HeaderRightControlsPanel"

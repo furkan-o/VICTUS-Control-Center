@@ -163,7 +163,16 @@ public sealed partial class MainWindow : Window
 
     private void RootGrid_Loaded(object sender, RoutedEventArgs e)
     {
+        RootGrid.ActualThemeChanged -= OnRootGridActualThemeChanged;
+        RootGrid.ActualThemeChanged += OnRootGridActualThemeChanged;
+        UpdateHeaderTabFadeBrushes();
+        UpdateHeaderTabScrollOverflow();
         UpdateTitleBarPassthroughRegions();
+    }
+
+    private void OnRootGridActualThemeChanged(FrameworkElement sender, object args)
+    {
+        UpdateHeaderTabFadeBrushes();
     }
 
     private void HeaderBar_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -173,7 +182,73 @@ public sealed partial class MainWindow : Window
 
     private void HeaderInteractivePanel_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        UpdateHeaderTabScrollOverflow();
         UpdateTitleBarPassthroughRegions();
+    }
+
+    private void HeaderTabsScrollViewer_ViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
+    {
+        UpdateHeaderTabScrollOverflow();
+    }
+
+    private void HeaderTabsScrollViewer_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateHeaderTabScrollOverflow();
+        UpdateTitleBarPassthroughRegions();
+    }
+
+    private void HeaderTabsScrollLeftButton_Click(object sender, RoutedEventArgs e)
+    {
+        double targetOffset = Math.Max(0, HeaderTabsScrollViewer.HorizontalOffset - 180);
+        HeaderTabsScrollViewer.ChangeView(targetOffset, null, null, false);
+    }
+
+    private void HeaderTabsScrollRightButton_Click(object sender, RoutedEventArgs e)
+    {
+        double targetOffset = Math.Min(HeaderTabsScrollViewer.ScrollableWidth, HeaderTabsScrollViewer.HorizontalOffset + 180);
+        HeaderTabsScrollViewer.ChangeView(targetOffset, null, null, false);
+    }
+
+    private void UpdateHeaderTabFadeBrushes()
+    {
+        if (HeaderTabsLeftGradient is null || HeaderTabsRightGradient is null)
+        {
+            return;
+        }
+
+        bool isDark = IsEffectiveDarkTheme();
+        Color baseColor = isDark
+            ? Color.FromArgb(255, 32, 32, 32)
+            : Color.FromArgb(255, 243, 243, 243);
+        if (Application.Current.Resources.TryGetValue("SolidBackgroundFillColorBase", out object? resObj) && resObj is Color resColor)
+        {
+            baseColor = resColor;
+        }
+
+        LinearGradientBrush leftBrush = new() { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+        leftBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(245, baseColor.R, baseColor.G, baseColor.B), Offset = 0.0 });
+        leftBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(220, baseColor.R, baseColor.G, baseColor.B), Offset = 0.55 });
+        leftBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0, baseColor.R, baseColor.G, baseColor.B), Offset = 1.0 });
+        HeaderTabsLeftGradient.Background = leftBrush;
+
+        LinearGradientBrush rightBrush = new() { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+        rightBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0, baseColor.R, baseColor.G, baseColor.B), Offset = 0.0 });
+        rightBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(220, baseColor.R, baseColor.G, baseColor.B), Offset = 0.45 });
+        rightBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(245, baseColor.R, baseColor.G, baseColor.B), Offset = 1.0 });
+        HeaderTabsRightGradient.Background = rightBrush;
+    }
+
+    private void UpdateHeaderTabScrollOverflow()
+    {
+        if (HeaderTabsScrollViewer is null || HeaderTabsLeftFade is null || HeaderTabsRightFade is null)
+        {
+            return;
+        }
+
+        double scrollable = HeaderTabsScrollViewer.ScrollableWidth;
+        double offset = HeaderTabsScrollViewer.HorizontalOffset;
+        HeaderTabsLeftFade.Visibility = scrollable > 2 && offset > 2 ? Visibility.Visible : Visibility.Collapsed;
+        HeaderTabsRightFade.Visibility = scrollable > 2 && offset < scrollable - 2 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void HeaderTabsScrollViewer_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
@@ -207,7 +282,7 @@ public sealed partial class MainWindow : Window
         try
         {
             List<RectInt32> rects = [];
-            AddElementPixelRect(rects, HeaderTabsScrollViewer);
+            AddElementPixelRect(rects, HeaderTabsContainer);
             AddElementPixelRect(rects, HeaderRightControlsPanel);
 
             InputNonClientPointerSource nonClientSource = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
@@ -362,8 +437,10 @@ public sealed partial class MainWindow : Window
         ToolTipService.SetToolTip(SettingsButton, Loc("Tooltip_Settings", "Settings"));
 
         UpdateServiceBadgeVisual(AppServiceLocator.PipeClient.IsConnected);
+        UpdateHeaderTabFadeBrushes();
         UpdateTabHighlight();
         UpdateTitleBarPassthroughRegions();
+        DispatcherQueue.TryEnqueue(UpdateHeaderTabScrollOverflow);
     }
 
     public void NavigateToSection(string section)
