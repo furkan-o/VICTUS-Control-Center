@@ -361,7 +361,7 @@ public sealed class SystemVitalsReader : IDisposable
         public string StorageSub { get; init; } = string.Empty;
         public string BiosVersion { get; init; } = string.Empty;
         public string OsVersion { get; init; } = string.Empty;
-        public string AppVersion { get; init; } = "1.4.8.0";
+        public string AppVersion { get; init; } = "1.4.8.1";
     }
 
     public SystemHardwareInfoSnapshot GetHardwareInfoSnapshot(VitalsSnapshot? liveVitals, HardwareCapabilitiesDto? caps)
@@ -410,7 +410,7 @@ public sealed class SystemVitalsReader : IDisposable
 
         string biosVersion = ReadBiosVersionFromRegistry();
         string osVersion = ReadWindowsVersionFromRegistry();
-        string appVersion = typeof(SystemVitalsReader).Assembly.GetName().Version?.ToString(4) ?? "1.4.8.0";
+        string appVersion = typeof(SystemVitalsReader).Assembly.GetName().Version?.ToString(4) ?? "1.4.8.1";
 
         return new SystemHardwareInfoSnapshot
         {

@@ -6,8 +6,11 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using Microsoft.Win32.SafeHandles;
 using Windows.ApplicationModel;
 
 namespace VictusControlCenter.App.Services;
@@ -35,6 +38,7 @@ public sealed record AppUpdateInfo(
 public sealed class AppUpdateService
 {
     public const string LatestReleaseApiUrl = "https://api.github.com/repos/furkan-o/VICTUS-Control-Center/releases/latest";
+    public const string ReleasesListApiUrl = "https://api.github.com/repos/furkan-o/VICTUS-Control-Center/releases?per_page=5";
     public const string ReleasesPageUrl = "https://github.com/furkan-o/VICTUS-Control-Center/releases";
 
     private static readonly string[] AllowedDownloadHosts =
@@ -80,7 +84,7 @@ public sealed class AppUpdateService
         Version? asmVer = typeof(AppUpdateService).Assembly.GetName().Version;
         if (asmVer is null)
         {
-            return new Version(1, 4, 7, 0);
+            return new Version(1, 4, 8, 1);
         }
 
         return new Version(
@@ -173,109 +177,127 @@ public sealed class AppUpdateService
                 req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
 
                 using HttpResponseMessage resp = await ApiHttp.SendAsync(req, ct).ConfigureAwait(false);
-                if (resp.StatusCode == HttpStatusCode.NotFound)
+                JsonDocument? doc = null;
+                try
                 {
-                    var noRel = new AppUpdateInfo(
-                        CurrentVersion: current,
-                        LatestVersion: null,
-                        TagName: string.Empty,
-                        ReleaseName: string.Empty,
-                        ReleaseUrl: ReleasesPageUrl,
-                        ReleaseNotes: string.Empty,
-                        PublishedAt: null,
-                        BundleDownloadUrl: null,
-                        BundleFileName: null,
-                        BundleSizeBytes: null,
-                        ChecksumsDownloadUrl: null,
-                        IsUpdateAvailable: false,
-                        NoReleasesPublished: true,
-                        ErrorMessage: null);
-                    SetLatestResult(noRel);
-                    return noRel;
-                }
-
-                resp.EnsureSuccessStatusCode();
-                await using Stream stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-                using JsonDocument doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
-                JsonElement root = doc.RootElement;
-
-                string tagName = GetStringProp(root, "tag_name");
-                string releaseName = GetStringProp(root, "name");
-                string htmlUrl = GetStringProp(root, "html_url");
-                if (string.IsNullOrWhiteSpace(htmlUrl))
-                {
-                    htmlUrl = ReleasesPageUrl;
-                }
-                string body = GetStringProp(root, "body");
-                DateTimeOffset? publishedAt = root.TryGetProperty("published_at", out JsonElement pubEl) &&
-                                              pubEl.ValueKind == JsonValueKind.String &&
-                                              DateTimeOffset.TryParse(pubEl.GetString(), out DateTimeOffset dto)
-                    ? dto
-                    : null;
-
-                Version? latestVer = TryParseReleaseVersion(tagName, out Version parsed) ? parsed : null;
-                bool isNewer = latestVer is not null && latestVer > current;
-
-                string? bundleUrl = null;
-                string? bundleName = null;
-                long? bundleSize = null;
-                string? checksumsUrl = null;
-                string? fallbackZipUrl = null;
-                string? fallbackZipName = null;
-                long? fallbackZipSize = null;
-
-                if (root.TryGetProperty("assets", out JsonElement assetsEl) && assetsEl.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (JsonElement asset in assetsEl.EnumerateArray())
+                    JsonElement root;
+                    if (resp.StatusCode == HttpStatusCode.NotFound)
                     {
-                        string name = GetStringProp(asset, "name");
-                        string dlUrl = GetStringProp(asset, "browser_download_url");
-                        long? size = asset.TryGetProperty("size", out JsonElement sEl) && sEl.TryGetInt64(out long sVal)
-                            ? sVal
-                            : null;
+                        JsonDocument? fallbackDoc = await TryFetchFirstNonDraftReleaseAsync(current, ct).ConfigureAwait(false);
+                        if (fallbackDoc is null)
+                        {
+                            var noRel = new AppUpdateInfo(
+                                CurrentVersion: current,
+                                LatestVersion: null,
+                                TagName: string.Empty,
+                                ReleaseName: string.Empty,
+                                ReleaseUrl: ReleasesPageUrl,
+                                ReleaseNotes: string.Empty,
+                                PublishedAt: null,
+                                BundleDownloadUrl: null,
+                                BundleFileName: null,
+                                BundleSizeBytes: null,
+                                ChecksumsDownloadUrl: null,
+                                IsUpdateAvailable: false,
+                                NoReleasesPublished: true,
+                                ErrorMessage: null);
+                            SetLatestResult(noRel);
+                            return noRel;
+                        }
 
-                        if (string.Equals(name, "SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
+                        doc = fallbackDoc;
+                        root = FindFirstNonDraftReleaseElement(doc.RootElement);
+                    }
+                    else
+                    {
+                        resp.EnsureSuccessStatusCode();
+                        await using Stream stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                        doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+                        root = doc.RootElement;
+                    }
+
+                    string tagName = GetStringProp(root, "tag_name");
+                    string releaseName = GetStringProp(root, "name");
+                    string htmlUrl = GetStringProp(root, "html_url");
+                    if (string.IsNullOrWhiteSpace(htmlUrl))
+                    {
+                        htmlUrl = ReleasesPageUrl;
+                    }
+                    string body = GetStringProp(root, "body");
+                    DateTimeOffset? publishedAt = root.TryGetProperty("published_at", out JsonElement pubEl) &&
+                                                  pubEl.ValueKind == JsonValueKind.String &&
+                                                  DateTimeOffset.TryParse(pubEl.GetString(), out DateTimeOffset dto)
+                        ? dto
+                        : null;
+
+                    Version? latestVer = TryParseReleaseVersion(tagName, out Version parsed) ? parsed : null;
+                    bool isNewer = latestVer is not null && latestVer > current;
+
+                    string? bundleUrl = null;
+                    string? bundleName = null;
+                    long? bundleSize = null;
+                    string? checksumsUrl = null;
+                    string? fallbackZipUrl = null;
+                    string? fallbackZipName = null;
+                    long? fallbackZipSize = null;
+
+                    if (root.TryGetProperty("assets", out JsonElement assetsEl) && assetsEl.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (JsonElement asset in assetsEl.EnumerateArray())
                         {
-                            checksumsUrl = dlUrl;
-                        }
-                        else if (name.StartsWith("VICTUS-Control-Center-", StringComparison.OrdinalIgnoreCase) &&
-                                 name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                        {
-                            bundleUrl = dlUrl;
-                            bundleName = name;
-                            bundleSize = size;
-                        }
-                        else if (fallbackZipUrl is null && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                        {
-                            fallbackZipUrl = dlUrl;
-                            fallbackZipName = name;
-                            fallbackZipSize = size;
+                            string name = GetStringProp(asset, "name");
+                            string dlUrl = GetStringProp(asset, "browser_download_url");
+                            long? size = asset.TryGetProperty("size", out JsonElement sEl) && sEl.TryGetInt64(out long sVal)
+                                ? sVal
+                                : null;
+
+                            if (string.Equals(name, "SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
+                            {
+                                checksumsUrl = dlUrl;
+                            }
+                            else if (name.StartsWith("VICTUS-Control-Center-", StringComparison.OrdinalIgnoreCase) &&
+                                     name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                            {
+                                bundleUrl = dlUrl;
+                                bundleName = name;
+                                bundleSize = size;
+                            }
+                            else if (fallbackZipUrl is null && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                            {
+                                fallbackZipUrl = dlUrl;
+                                fallbackZipName = name;
+                                fallbackZipSize = size;
+                            }
                         }
                     }
+
+                    bundleUrl ??= fallbackZipUrl;
+                    bundleName ??= fallbackZipName;
+                    bundleSize ??= fallbackZipSize;
+
+                    var info = new AppUpdateInfo(
+                        CurrentVersion: current,
+                        LatestVersion: latestVer,
+                        TagName: tagName,
+                        ReleaseName: string.IsNullOrWhiteSpace(releaseName) ? tagName : releaseName,
+                        ReleaseUrl: htmlUrl,
+                        ReleaseNotes: body,
+                        PublishedAt: publishedAt,
+                        BundleDownloadUrl: bundleUrl,
+                        BundleFileName: bundleName,
+                        BundleSizeBytes: bundleSize,
+                        ChecksumsDownloadUrl: checksumsUrl,
+                        IsUpdateAvailable: isNewer,
+                        NoReleasesPublished: false,
+                        ErrorMessage: null);
+
+                    SetLatestResult(info);
+                    return info;
                 }
-
-                bundleUrl ??= fallbackZipUrl;
-                bundleName ??= fallbackZipName;
-                bundleSize ??= fallbackZipSize;
-
-                var info = new AppUpdateInfo(
-                    CurrentVersion: current,
-                    LatestVersion: latestVer,
-                    TagName: tagName,
-                    ReleaseName: string.IsNullOrWhiteSpace(releaseName) ? tagName : releaseName,
-                    ReleaseUrl: htmlUrl,
-                    ReleaseNotes: body,
-                    PublishedAt: publishedAt,
-                    BundleDownloadUrl: bundleUrl,
-                    BundleFileName: bundleName,
-                    BundleSizeBytes: bundleSize,
-                    ChecksumsDownloadUrl: checksumsUrl,
-                    IsUpdateAvailable: isNewer,
-                    NoReleasesPublished: false,
-                    ErrorMessage: null);
-
-                SetLatestResult(info);
-                return info;
+                finally
+                {
+                    doc?.Dispose();
+                }
             }
             catch (OperationCanceledException)
             {
@@ -335,14 +357,10 @@ public sealed class AppUpdateService
             safeZipName += ".zip";
         }
 
-        string updateDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "VictusControlCenter",
-            "Updates",
-            safeTag);
+        string updateDir = Path.Combine(GetUpdateStagingRoot(), safeTag);
         string zipPath = Path.Combine(updateDir, safeZipName);
         string partPath = zipPath + ".part";
-        string extractDir = Path.Combine(updateDir, "extracted");
+        string extractDir = Path.Combine(updateDir, "x");
 
         try
         {
@@ -459,7 +477,45 @@ public sealed class AppUpdateService
                 return (false, false, "Extracted update bundle does not contain a valid Install.ps1 + Service + App payload.");
             }
 
-            // 4. Launch elevated installer outside this MSIX process with UAC prompt
+            // 4. Launch elevated installer outside this MSIX process with UAC prompt.
+            // Resolve physical paths so any VFS redirection never leaves elevated PowerShell empty-handed,
+            // and wrap execution with Start-Transcript + Pause-on-Error so failures never close silently.
+            string physicalInstallPs1 = ResolvePhysicalFilePath(installPs1);
+            string logStubPath = Path.Combine(updateDir, "update-install.log");
+            File.WriteAllText(logStubPath, string.Empty, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            string physicalLogPath = ResolvePhysicalFilePath(logStubPath);
+
+            string wrapperPath = Path.Combine(updateDir, "Run-Update.ps1");
+            string escapedInstall = physicalInstallPs1.Replace("'", "''");
+            string escapedLog = physicalLogPath.Replace("'", "''");
+            string wrapperContent = $$"""
+                $ErrorActionPreference = 'Stop'
+                $installScript = '{{escapedInstall}}'
+                $logFile = '{{escapedLog}}'
+                try { Start-Transcript -Path $logFile -Force | Out-Null } catch {}
+                try {
+                    if (-not (Test-Path -LiteralPath $installScript)) {
+                        throw "Update installer script not found at: $installScript"
+                    }
+                    & $installScript -RelaunchApp
+                    Write-Host ''
+                    Write-Host 'Update completed successfully.' -ForegroundColor Green
+                    try { Stop-Transcript | Out-Null } catch {}
+                    Start-Sleep -Seconds 3
+                    exit 0
+                }
+                catch {
+                    Write-Host ''
+                    Write-Host "[UPDATE FAILED] $($_.Exception.Message)" -ForegroundColor Red
+                    Write-Host "Log file: $logFile" -ForegroundColor Yellow
+                    try { Stop-Transcript | Out-Null } catch {}
+                    Read-Host 'Press Enter to close this window' | Out-Null
+                    exit 1
+                }
+                """;
+            File.WriteAllText(wrapperPath, wrapperContent, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            string physicalWrapperPs1 = ResolvePhysicalFilePath(wrapperPath);
+
             string psExe = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.System),
                 "WindowsPowerShell",
@@ -469,8 +525,8 @@ public sealed class AppUpdateService
             var psi = new ProcessStartInfo
             {
                 FileName = psExe,
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{installPs1}\" -RelaunchApp",
-                WorkingDirectory = Path.GetDirectoryName(installPs1) ?? extractDir,
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{physicalWrapperPs1}\"",
+                WorkingDirectory = Path.GetDirectoryName(physicalInstallPs1) ?? Path.GetDirectoryName(physicalWrapperPs1) ?? updateDir,
                 UseShellExecute = true,
                 Verb = "runas"
             };
@@ -614,6 +670,119 @@ public sealed class AppUpdateService
         obj.TryGetProperty(name, out JsonElement el) && el.ValueKind == JsonValueKind.String
             ? el.GetString() ?? string.Empty
             : string.Empty;
+
+    private static string GetUpdateStagingRoot()
+    {
+        string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrWhiteSpace(userProfile))
+        {
+            return Path.Combine(userProfile, ".victus", "upd");
+        }
+
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "VictusControlCenter",
+            "Updates");
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandle(
+        SafeFileHandle hFile,
+        [Out] char[] lpszFilePath,
+        uint cchFilePath,
+        uint dwFlags);
+
+    private static string ResolvePhysicalFilePath(string filePath)
+    {
+        string fullPath = Path.GetFullPath(filePath);
+        try
+        {
+            using SafeFileHandle handle = File.OpenHandle(
+                fullPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+
+            char[] buffer = new char[512];
+            uint len = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Length, 0);
+            if (len >= buffer.Length)
+            {
+                buffer = new char[len + 1];
+                len = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Length, 0);
+            }
+
+            if (len > 0 && len < buffer.Length)
+            {
+                string resolved = new(buffer, 0, (int)len);
+                if (resolved.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
+                {
+                    return @"\\" + resolved[8..];
+                }
+                if (resolved.StartsWith(@"\\?\", StringComparison.OrdinalIgnoreCase))
+                {
+                    return resolved[4..];
+                }
+                return resolved;
+            }
+        }
+        catch
+        {
+            // Fall back to GetFullPath when handle query is unavailable.
+        }
+
+        return fullPath;
+    }
+
+    private static async Task<JsonDocument?> TryFetchFirstNonDraftReleaseAsync(Version currentVersion, CancellationToken ct)
+    {
+        using HttpRequestMessage req = new(HttpMethod.Get, ReleasesListApiUrl);
+        req.Headers.UserAgent.Clear();
+        req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VICTUS-Control-Center", currentVersion.ToString(4)));
+        req.Headers.Accept.Clear();
+        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+
+        using HttpResponseMessage resp = await ApiHttp.SendAsync(req, ct).ConfigureAwait(false);
+        if (resp.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        resp.EnsureSuccessStatusCode();
+        await using Stream stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        JsonDocument doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+        if (FindFirstNonDraftReleaseElement(doc.RootElement).ValueKind != JsonValueKind.Object)
+        {
+            doc.Dispose();
+            return null;
+        }
+
+        return doc;
+    }
+
+    private static JsonElement FindFirstNonDraftReleaseElement(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Array)
+        {
+            return default;
+        }
+
+        foreach (JsonElement item in root.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            bool isDraft = item.TryGetProperty("draft", out JsonElement draftEl) &&
+                           draftEl.ValueKind == JsonValueKind.True;
+            if (!isDraft)
+            {
+                return item;
+            }
+        }
+
+        return default;
+    }
 
     private static void TryDeleteFile(string path)
     {

@@ -64,7 +64,11 @@ foreach ($svcToStop in @($ServiceName, "OmenControlCenterService")) {
             }
         }
         & sc.exe delete $svcToStop | Out-Null
-        Start-Sleep -Seconds 1
+        $deleteDeadline = (Get-Date).AddSeconds(10)
+        while ((Get-Service -Name $svcToStop -ErrorAction SilentlyContinue) -and ((Get-Date) -lt $deleteDeadline)) {
+            Start-Sleep -Milliseconds 250
+        }
+        Start-Sleep -Milliseconds 500
     }
 }
 
@@ -76,12 +80,29 @@ foreach ($taskToRemove in @($TaskName, "OmenControlCenterServiceTask")) {
     }
 }
 
-Get-Process -Name "OmenControlCenter.Service" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Get-Process -Name "VictusControlCenter.Service" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+$killedServiceProcess = $false
+foreach ($procName in @("OmenControlCenter.Service", "VictusControlCenter.Service")) {
+    $procs = @(Get-Process -Name $procName -ErrorAction SilentlyContinue)
+    if ($procs.Count -gt 0) {
+        $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+        $killedServiceProcess = $true
+    }
+}
+if ($killedServiceProcess) {
+    Start-Sleep -Milliseconds 500
+}
 
 Write-Host "2/4 Copying service files to '$InstallDir'..." -ForegroundColor Cyan
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-Copy-Item -Path (Join-Path $BundleServiceDir "*") -Destination $InstallDir -Recurse -Force
+# Use robocopy so deep extraction paths (>260 chars in Windows PowerShell 5.1) never fail on long OmenData JSON filenames.
+$roboSrc = $BundleServiceDir.TrimEnd('\')
+$roboDst = $InstallDir.TrimEnd('\')
+$roboOut = & robocopy.exe $roboSrc $roboDst /E /IS /IT /R:3 /W:1 /NFL /NDL /NJH /NJS /NC /NS /NP 2>&1
+$roboRc = $LASTEXITCODE
+if ($roboRc -ge 8) {
+    $detail = ($roboOut | Out-String).Trim()
+    throw "Failed to copy service files from '$roboSrc' to '$roboDst' (robocopy exit code $roboRc). $detail"
+}
 
 # Install WHQL-signed PawnIO kernel driver if not already installed.
 $pawnIoExe = Join-Path $InstallDir "Drivers\PawnIO\PawnIO_setup.exe"
@@ -159,12 +180,27 @@ Get-Service -Name $ServiceName -ErrorAction SilentlyContinue | Format-Table Name
 Get-AppxPackage -Name "*VictusControlCenter*" | Select-Object Name, PackageFullName, Version | Format-List
 
 # Remind if .NET 11 Desktop Runtime (x64) is missing on the target machine.
-$fxCheck = (& dotnet --list-runtimes 2>$null) | Out-String
-if ($fxCheck -notmatch "Microsoft\.WindowsDesktop\.App\s+11\.") {
-    Write-Warning ".NET 11 Windows Desktop Runtime (x64) was not detected on PATH. Install .NET 11 Desktop Runtime (x64) if the app fails to launch."
+try {
+    $dotnetCmd = Get-Command dotnet -ErrorAction SilentlyContinue
+    if ($null -ne $dotnetCmd) {
+        $fxCheck = (& $dotnetCmd.Source --list-runtimes 2>$null) | Out-String
+        if ($fxCheck -notmatch "Microsoft\.WindowsDesktop\.App\s+11\.") {
+            Write-Warning ".NET 11 Windows Desktop Runtime (x64) was not detected on PATH. Install .NET 11 Desktop Runtime (x64) if the app fails to launch."
+        }
+    }
+}
+catch {
+    Write-Warning "Skipped .NET runtime check: $($_.Exception.Message)"
 }
 
 if ($RelaunchApp) {
     Write-Host "Relaunching VICTUS Control Center..." -ForegroundColor Cyan
-    Start-Process -FilePath "explorer.exe" -ArgumentList "victuscontrolcenter://open"
+    Start-Sleep -Seconds 1
+    $installedPkg = Get-AppxPackage -Name "VictusControlCenter.App" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -ne $installedPkg -and -not [string]::IsNullOrWhiteSpace($installedPkg.PackageFamilyName)) {
+        Start-Process -FilePath "explorer.exe" -ArgumentList "shell:AppsFolder\$($installedPkg.PackageFamilyName)!App"
+    }
+    else {
+        Start-Process -FilePath "explorer.exe" -ArgumentList "victuscontrolcenter://open"
+    }
 }
