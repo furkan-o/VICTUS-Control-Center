@@ -26,6 +26,12 @@ if (-not (Test-IsAdministrator)) {
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $InfPath = Join-Path $RepoRoot "Drivers\OMENLighting\OMENLighting.inf"
+if (-not (Test-Path $InfPath)) {
+    $BundleServiceInf = Join-Path $RepoRoot "Service\Drivers\OMENLighting\OMENLighting.inf"
+    if (Test-Path $BundleServiceInf) {
+        $InfPath = $BundleServiceInf
+    }
+}
 
 if (-not (Test-Path $InfPath)) {
     throw "OMENLighting.inf not found at '$InfPath'."

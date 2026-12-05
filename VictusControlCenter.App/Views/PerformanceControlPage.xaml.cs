@@ -1448,16 +1448,6 @@ public sealed partial class PerformanceControlPage : Page
         BoostEfficientItem.Content = MainWindow.Loc("Perf_BoostEfficient", "Efficient Enabled");
         BoostAggressiveItem.Content = MainWindow.Loc("Perf_BoostAggressive", "Aggressive");
         BoostEffAggressiveItem.Content = MainWindow.Loc("Perf_BoostEffAggressive", "Efficient Aggressive");
-        ToolTipService.SetToolTip(BoostDefaultItem, MainWindow.Loc("Perf_BoostDefaultDesc", "Uses the Windows power plan's default boost behavior without overriding it."));
-        ToolTipService.SetToolTip(BoostDisabledItem, MainWindow.Loc("Perf_BoostDisabledDesc", "Locks CPU to base clock with Turbo Boost off. Lowest temperatures, fan noise, and power draw."));
-        ToolTipService.SetToolTip(BoostEnabledItem, MainWindow.Loc("Perf_BoostEnabledDesc", "Allows Turbo Boost when workload demands it while keeping standard power and thermal scaling."));
-        ToolTipService.SetToolTip(BoostEfficientItem, MainWindow.Loc("Perf_BoostEfficientDesc", "Uses Turbo Boost only when it improves energy efficiency. Great balance of performance and cooler temps."));
-        ToolTipService.SetToolTip(BoostAggressiveItem, MainWindow.Loc("Perf_BoostAggressiveDesc", "Boosts to maximum Turbo frequencies as quickly and often as thermal limits allow. Best for peak gaming/burst speed, highest heat."));
-        ToolTipService.SetToolTip(BoostEffAggressiveItem, MainWindow.Loc("Perf_BoostEffAggressiveDesc", "Aggressively boosts to high frequencies while respecting hardware efficiency hints. Strong performance with slightly less heat than Aggressive."));
-        foreach (ComboBoxItem item in new[] { BoostDefaultItem, BoostDisabledItem, BoostEnabledItem, BoostEfficientItem, BoostAggressiveItem, BoostEffAggressiveItem })
-        {
-            ToolTipService.SetPlacement(item, Microsoft.UI.Xaml.Controls.Primitives.PlacementMode.Right);
-        }
         UpdateCpuBoostDescription();
         MaxCpuBatteryLabelText.Text = MainWindow.Loc("Perf_MaxCpuBattery", "Max CPU State on Battery");
 

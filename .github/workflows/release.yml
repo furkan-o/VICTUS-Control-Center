@@ -1,0 +1,209 @@
+name: Release Bot
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: 'Mark release as pre-release'
+        required: false
+        type: boolean
+        default: false
+      draft:
+        description: 'Create release as draft'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Publish Windows x64 Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate version
+        shell: pwsh
+        run: |
+          [xml]$propsXml = Get-Content -Path "Directory.Build.props" -Encoding UTF8
+          $propsVer = ([string]$propsXml.Project.PropertyGroup.Version).Trim()
+
+          [xml]$manifestXml = Get-Content -Path "VictusControlCenter.App\Package.appxmanifest" -Encoding UTF8
+          $ns = New-Object System.Xml.XmlNamespaceManager($manifestXml.NameTable)
+          $ns.AddNamespace("m", "http://schemas.microsoft.com/appx/manifest/foundation/windows10")
+          $identity = $manifestXml.SelectSingleNode("/m:Package/m:Identity", $ns)
+          $manifestVer = ([string]$identity.GetAttribute("Version")).Trim()
+
+          if ([string]::IsNullOrWhiteSpace($propsVer) -or $propsVer -ne $manifestVer) {
+            throw "Version mismatch: Directory.Build.props='$propsVer' vs Package.appxmanifest='$manifestVer'."
+          }
+
+          $tag = "v$propsVer"
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne $tag) {
+            throw "Git tag '${{ github.ref_name }}' does not match app version '$tag'. Update Directory.Build.props and Package.appxmanifest first."
+          }
+
+          "APP_VERSION=$propsVer" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Validated release version: $propsVer (tag: $tag)"
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Restore solution dependencies
+        shell: pwsh
+        run: |
+          $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+          dotnet restore VictusControlCenter.sln -p:Platform=x64
+
+      - name: Build Control Service (Release|x64)
+        shell: pwsh
+        run: |
+          $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+          dotnet build VictusControlCenter.Service\VictusControlCenter.Service.csproj -c Release -p:Platform=x64 --no-restore
+
+      - name: Build and sign MSIX App Package (Release|x64)
+        shell: pwsh
+        env:
+          MSIX_CERT_BASE64: ${{ secrets.MSIX_CERT_BASE64 }}
+          MSIX_CERT_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
+        run: |
+          $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+          $pfxPath = "VictusControlCenter.App\VictusControlCenter_Dev.pfx"
+          $ephemeralThumbprint = $null
+
+          try {
+            if (-not [string]::IsNullOrWhiteSpace($env:MSIX_CERT_BASE64)) {
+              Write-Host "Using repository secret MSIX_CERT_BASE64 for package signing."
+              [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:MSIX_CERT_BASE64))
+              $env:PackageCertificatePassword = $env:MSIX_CERT_PASSWORD
+              "USING_EPHEMERAL_CERT=false" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+            }
+            else {
+              Write-Host "No repository secret cert configured; generating ephemeral CI code-signing certificate."
+              $bytes = New-Object byte[] 24
+              [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+              $pwd = ([BitConverter]::ToString($bytes)).Replace("-", "").ToLowerInvariant()
+              Write-Output "::add-mask::$pwd"
+
+              $cert = New-SelfSignedCertificate `
+                -Type Custom `
+                -Subject "CN=OmenControlCenterDev" `
+                -KeyUsage DigitalSignature `
+                -FriendlyName "VICTUS Control Center CI Ephemeral Cert" `
+                -CertStoreLocation "Cert:\CurrentUser\My" `
+                -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}") `
+                -NotAfter (Get-Date).AddYears(2)
+
+              $ephemeralThumbprint = $cert.Thumbprint
+              $secPwd = ConvertTo-SecureString -String $pwd -Force -AsPlainText
+              Export-PfxCertificate -Cert $cert -FilePath $pfxPath -Password $secPwd | Out-Null
+              $env:PackageCertificatePassword = $pwd
+              "USING_EPHEMERAL_CERT=true" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+            }
+
+            dotnet build VictusControlCenter.App\VictusControlCenter.App.csproj -c Release -p:Platform=x64 -p:GenerateAppxPackageOnBuild=true --no-restore
+          }
+          finally {
+            $env:PackageCertificatePassword = $null
+            if (Test-Path $pfxPath) {
+              Remove-Item -Path $pfxPath -Force -ErrorAction SilentlyContinue
+            }
+            if (-not [string]::IsNullOrWhiteSpace($ephemeralThumbprint)) {
+              Get-ChildItem "Cert:\CurrentUser\My\$ephemeralThumbprint" -ErrorAction SilentlyContinue |
+                Remove-Item -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: Cleanup residual signing files
+        if: always()
+        shell: pwsh
+        run: |
+          $pfxPath = "VictusControlCenter.App\VictusControlCenter_Dev.pfx"
+          if (Test-Path $pfxPath) {
+            Remove-Item -Path $pfxPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Package Release Bundle and Checksums
+        shell: pwsh
+        run: |
+          .\Scripts\Package-ReleaseBundle.ps1 -Configuration Release -OutputDir release-out -Version "$env:APP_VERSION"
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          $ver = $env:APP_VERSION
+          $certNote = if ($env:USING_EPHEMERAL_CERT -eq "true") {
+            "Signed with an ephemeral CI self-signed certificate; the bundled ``Install.cmd`` / ``Install.ps1`` trusts the included ``.cer`` automatically before sideloading."
+          } else {
+            "Signed with the repository release certificate."
+          }
+
+          $generatedNotes = $null
+          try {
+            $genJson = gh api "repos/${{ github.repository }}/releases/generate-notes" -f "tag_name=$tag" 2>$null
+            if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($genJson)) {
+              $generatedNotes = ($genJson | ConvertFrom-Json).body
+            }
+          } catch {
+            $generatedNotes = $null
+          }
+
+          $notesPath = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          $body = @"
+          ## VICTUS Control Center v$ver
+
+          ### Quick Install (Windows 10 / 11 x64)
+          1. Ensure **.NET 11 Windows Desktop Runtime (x64)** is installed.
+          2. Download and extract ``VICTUS-Control-Center-v$ver-win-x64.zip``.
+          3. Right-click or double-click ``Install.cmd`` (or run ``.\Install.ps1`` from an elevated PowerShell prompt) to install the elevated ``VictusControlCenterService``, trust the signing certificate, and sideload the MSIX app.
+             - Add ``-InstallLightingDriver`` to ``Install.ps1`` if you also want the optional OMENLighting Windows Dynamic Lighting driver.
+
+          > $certNote
+          "@
+          if (-not [string]::IsNullOrWhiteSpace($generatedNotes)) {
+            $body = "$body`n`n---`n`n$generatedNotes"
+          }
+          $body | Set-Content -Path $notesPath -Encoding UTF8
+
+          $assets = Get-ChildItem -Path "release-out" -File | Select-Object -ExpandProperty FullName
+          $exists = $true
+          try {
+            gh release view $tag *> $null
+            if ($LASTEXITCODE -ne 0) { $exists = $false }
+          } catch {
+            $exists = $false
+          }
+
+          if ($exists) {
+            Write-Host "Release $tag already exists; uploading updated assets..."
+            gh release upload $tag @assets --clobber
+          }
+          else {
+            $createArgs = @(
+              "release", "create", $tag,
+              "--title", "VICTUS Control Center $tag",
+              "--notes-file", $notesPath
+            )
+            if ("${{ inputs.prerelease }}" -eq "true" -or $tag -match "-") {
+              $createArgs += "--prerelease"
+            }
+            if ("${{ inputs.draft }}" -eq "true") {
+              $createArgs += "--draft"
+            }
+            gh @createArgs @assets
+          }
