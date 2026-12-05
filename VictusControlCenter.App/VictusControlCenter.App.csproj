@@ -65,4 +65,11 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
   </ItemGroup>
+
+  <Target Name="_ClearReadOnlyOnAppxOutputFolder"
+          BeforeTargets="_DeleteAppxOutputFolderIfNecessary"
+          Condition="'$(AppxPackageTestDir)' != '' and Exists('$(AppxPackageTestDir)')">
+    <Exec Command="attrib -R &quot;$(AppxPackageTestDir)*&quot; /S /D" IgnoreExitCode="true" />
+    <Exec Command="attrib -R &quot;$(AppxPackageTestDir.TrimEnd('\'))&quot;" IgnoreExitCode="true" />
+  </Target>
 </Project>

@@ -155,3 +155,13 @@ public enum CpuThrottleFlags
     PowerLimit = 2,
     TccCeiling = 4
 }
+
+/// <summary>
+/// Detected CPU silicon vendor for gating vendor-specific power and SMU controls.
+/// </summary>
+public enum CpuVendor
+{
+    Unknown = 0,
+    Intel = 1,
+    Amd = 2
+}

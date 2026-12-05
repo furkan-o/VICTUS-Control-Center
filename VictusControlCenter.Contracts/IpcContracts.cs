@@ -38,6 +38,7 @@ public static class IpcConstants
     public const string CommandSetLightingIdlePause = "SetLightingIdlePause";
     public const string CommandInstallOmenLightingDriver = "InstallOmenLightingDriver";
     public const string CommandRebootSystem = "RebootSystem";
+    public const string CommandSetQuietHours = "SetQuietHours";
 }
 
 public sealed record DebugCommandRequest(string CommandLine);
@@ -78,6 +79,11 @@ public sealed class HardwareCapabilitiesDto
     public string MatchedProfileName { get; set; } = string.Empty;
     public bool IsPowerAwareSupported { get; set; }
     public bool IsMaxFanSupported { get; set; }
+    public CpuVendor CpuVendor { get; set; } = CpuVendor.Unknown;
+    public bool SupportsRyzenSmuTuning { get; set; }
+    public bool SupportsRyzenCurveOptimizer { get; set; }
+    public string RyzenCodeName { get; set; } = string.Empty;
+    public string RyzenSmuStatus { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -143,6 +149,15 @@ public sealed class ServiceStateDto
     public int Pl2Watts { get; set; } = 90;
     public int TccOffsetC { get; set; }
     public int? EffectivePl1Watts { get; set; }
+    public bool RyzenTuningEnabled { get; set; }
+    public int RyzenStapmWatts { get; set; } = 45;
+    public int RyzenFastPptWatts { get; set; } = 65;
+    public int RyzenSlowPptWatts { get; set; } = 54;
+    public int RyzenTctlTempC { get; set; } = 95;
+    public int RyzenCurveOptimizerAllCore { get; set; }
+    public string? RyzenLastApplyStatus { get; set; }
+    public QuietHoursConfigDto QuietHours { get; set; } = new();
+    public bool QuietHoursActive { get; set; }
     public string? LastWmiError { get; set; }
 }
 
@@ -157,6 +172,12 @@ public sealed class SetCpuPowerTuningRequest
     public int? Pl1Watts { get; set; }
     public int? Pl2Watts { get; set; }
     public int? TccOffsetC { get; set; }
+    public bool? RyzenTuningEnabled { get; set; }
+    public int? RyzenStapmWatts { get; set; }
+    public int? RyzenFastPptWatts { get; set; }
+    public int? RyzenSlowPptWatts { get; set; }
+    public int? RyzenTctlTempC { get; set; }
+    public int? RyzenCurveOptimizerAllCore { get; set; }
 }
 
 /// <summary>
@@ -496,4 +517,19 @@ public sealed class UserProfilePresetDto
     public int? LightingEffectSpeed { get; set; }
     public LightingEffectMode LightingEffect { get; set; } = LightingEffectMode.Static;
     public List<uint> FourZoneColors { get; set; } = [];
+}
+
+/// <summary>
+/// Service-enforced quiet hours automation schedule configuration.
+/// </summary>
+public sealed class QuietHoursConfigDto
+{
+    public bool Enabled { get; set; }
+    public int StartHour { get; set; } = 23;
+    public int StartMinute { get; set; }
+    public int EndHour { get; set; } = 7;
+    public int EndMinute { get; set; }
+    public bool ForceQuietFanMode { get; set; } = true;
+    public bool DimKeyboardLighting { get; set; } = true;
+    public int QuietKeyboardBrightness { get; set; }
 }

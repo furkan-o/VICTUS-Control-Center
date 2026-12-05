@@ -45,6 +45,8 @@ public sealed partial class SettingsPage : Page
         _isLoaded = true;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
+        AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
+        AppServiceLocator.TelemetryHub.TelemetryUpdated += OnTelemetryUpdated;
         LoadControlValues();
         ApplyLocalization();
         if (_termBuffer.Length == 0)
@@ -60,6 +62,23 @@ public sealed partial class SettingsPage : Page
     {
         _isLoaded = false;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
+        AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
+    }
+
+    private void OnTelemetryUpdated(TelemetryFrame frame)
+    {
+        if (!_isLoaded || frame.ServiceState is null)
+        {
+            return;
+        }
+
+        _ = DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_isLoaded && frame.ServiceState is not null)
+            {
+                UpdateQuietHoursBadge(frame.ServiceState.QuietHours, frame.ServiceState.QuietHoursActive);
+            }
+        });
     }
 
     private void OnPreferencesChanged()
@@ -157,6 +176,24 @@ public sealed partial class SettingsPage : Page
         LowBatteryAlertToggle.Header = p.GetString("Settings_LowBatteryAlert");
         LowBatteryThresholdBox.Header = p.GetString("Settings_ThresholdPercent");
 
+        QuietHoursHeaderText.Text = p.GetString("Settings_QuietHoursSection");
+        QuietHoursDescText.Text = p.GetString("Settings_QuietHoursDesc");
+        QuietHoursEnableToggle.Header = p.GetString("Settings_QuietHoursEnable");
+        QuietHoursStartPicker.Header = p.GetString("Settings_QuietHoursStart");
+        QuietHoursEndPicker.Header = p.GetString("Settings_QuietHoursEnd");
+        QuietHoursForceFanToggle.Header = p.GetString("Settings_QuietHoursForceFan");
+        QuietHoursDimLightingToggle.Header = p.GetString("Settings_QuietHoursDimLighting");
+        QuietHoursBrightnessLabel.Text = p.GetString("Settings_QuietHoursBrightness");
+        UpdateQuietHoursBrightnessLabel();
+        if (AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState is { } qState)
+        {
+            UpdateQuietHoursBadge(qState.QuietHours, qState.QuietHoursActive);
+        }
+        else
+        {
+            UpdateQuietHoursBadge(BuildQuietHoursFromUi(), false);
+        }
+
         ServiceHeaderText.Text = p.GetString("Settings_ServiceSection");
         ServiceDescText.Text = p.GetString("Settings_ServiceDesc");
         InstallHintText.Text = p.GetString("Settings_InstallHint");
@@ -208,6 +245,142 @@ public sealed partial class SettingsPage : Page
                 caps.ThermalPolicyVersion,
                 wmiErr)
             : string.Format(p.GetString("Settings_PipeNotResponding"), IpcConstants.PipeName);
+
+        if (state is not null)
+        {
+            ApplyQuietHoursToUi(state.QuietHours, state.QuietHoursActive);
+        }
+    }
+
+    private void ApplyQuietHoursToUi(QuietHoursConfigDto? cfg, bool isActive)
+    {
+        cfg ??= new QuietHoursConfigDto();
+        _isInitializing = true;
+        try
+        {
+            QuietHoursEnableToggle.IsOn = cfg.Enabled;
+            QuietHoursStartPicker.SelectedTime = new TimeSpan(Math.Clamp(cfg.StartHour, 0, 23), Math.Clamp(cfg.StartMinute, 0, 59), 0);
+            QuietHoursEndPicker.SelectedTime = new TimeSpan(Math.Clamp(cfg.EndHour, 0, 23), Math.Clamp(cfg.EndMinute, 0, 59), 0);
+            QuietHoursForceFanToggle.IsOn = cfg.ForceQuietFanMode;
+            QuietHoursDimLightingToggle.IsOn = cfg.DimKeyboardLighting;
+            QuietHoursBrightnessSlider.Value = Math.Clamp(cfg.QuietKeyboardBrightness, 0, 50);
+            UpdateQuietHoursControlsEnabled();
+            UpdateQuietHoursBrightnessLabel();
+            UpdateQuietHoursBadge(cfg, isActive);
+        }
+        finally
+        {
+            _isInitializing = false;
+        }
+    }
+
+    private void UpdateQuietHoursControlsEnabled()
+    {
+        bool enabled = QuietHoursEnableToggle.IsOn;
+        QuietHoursStartPicker.IsEnabled = enabled;
+        QuietHoursEndPicker.IsEnabled = enabled;
+        QuietHoursForceFanToggle.IsEnabled = enabled;
+        QuietHoursDimLightingToggle.IsEnabled = enabled;
+        QuietHoursBrightnessSlider.IsEnabled = enabled && QuietHoursDimLightingToggle.IsOn;
+    }
+
+    private void UpdateQuietHoursBrightnessLabel()
+    {
+        int pct = (int)Math.Round(QuietHoursBrightnessSlider.Value);
+        QuietHoursBrightnessValueText.Text = pct <= 0
+            ? AppServiceLocator.Preferences.GetString("Settings_QuietHoursBrightnessOff")
+            : $"{pct}%";
+    }
+
+    private void UpdateQuietHoursBadge(QuietHoursConfigDto cfg, bool isActive)
+    {
+        var p = AppServiceLocator.Preferences;
+        if (!cfg.Enabled)
+        {
+            QuietHoursStatusBadgeText.Text = p.GetString("Settings_QuietHoursOff");
+            QuietHoursStatusBadge.Background = new SolidColorBrush(Color.FromArgb(40, 128, 128, 144));
+        }
+        else if (isActive)
+        {
+            QuietHoursStatusBadgeText.Text = p.GetString("Settings_QuietHoursActive");
+            QuietHoursStatusBadge.Background = new SolidColorBrush(Color.FromArgb(64, 46, 204, 113));
+        }
+        else
+        {
+            QuietHoursStatusBadgeText.Text = p.GetString("Settings_QuietHoursScheduled");
+            QuietHoursStatusBadge.Background = new SolidColorBrush(Color.FromArgb(64, 243, 156, 18));
+        }
+    }
+
+    private QuietHoursConfigDto BuildQuietHoursFromUi()
+    {
+        TimeSpan start = QuietHoursStartPicker.SelectedTime ?? new TimeSpan(23, 0, 0);
+        TimeSpan end = QuietHoursEndPicker.SelectedTime ?? new TimeSpan(7, 0, 0);
+        return new QuietHoursConfigDto
+        {
+            Enabled = QuietHoursEnableToggle.IsOn,
+            StartHour = start.Hours,
+            StartMinute = start.Minutes,
+            EndHour = end.Hours,
+            EndMinute = end.Minutes,
+            ForceQuietFanMode = QuietHoursForceFanToggle.IsOn,
+            DimKeyboardLighting = QuietHoursDimLightingToggle.IsOn,
+            QuietKeyboardBrightness = Math.Clamp((int)Math.Round(QuietHoursBrightnessSlider.Value), 0, 50)
+        };
+    }
+
+    private async void QuietHoursSettingChanged_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        UpdateQuietHoursControlsEnabled();
+        await SaveQuietHoursAsync();
+    }
+
+    private async void QuietHoursTimePicker_SelectedTimeChanged(TimePicker sender, TimePickerSelectedValueChangedEventArgs args)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        await SaveQuietHoursAsync();
+    }
+
+    private void QuietHoursBrightnessSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (QuietHoursBrightnessValueText is not null)
+        {
+            UpdateQuietHoursBrightnessLabel();
+        }
+    }
+
+    private async void QuietHoursBrightnessSlider_Commit(object sender, PointerRoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        await SaveQuietHoursAsync();
+    }
+
+    private async Task SaveQuietHoursAsync()
+    {
+        QuietHoursConfigDto cfg = BuildQuietHoursFromUi();
+        var (ok, err) = await AppServiceLocator.PipeClient.SetQuietHoursAsync(cfg);
+        if (!ok)
+        {
+            StatusInfoBar.Message = err ?? AppServiceLocator.Preferences.GetString("Error_ServiceUnreachable");
+            StatusInfoBar.Severity = InfoBarSeverity.Warning;
+            StatusInfoBar.IsOpen = true;
+            return;
+        }
+
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
     }
 
     private void UpdateHardlinkStatus()
@@ -550,6 +723,13 @@ public sealed partial class SettingsPage : Page
                 TccOffsetC = importedState.TccOffsetC
             });
             ipcAllOk &= okCpu;
+
+            if (importedState.QuietHours is not null)
+            {
+                var (okQuiet, _) = await AppServiceLocator.PipeClient.SetQuietHoursAsync(importedState.QuietHours);
+                ipcAllOk &= okQuiet;
+                ApplyQuietHoursToUi(importedState.QuietHours, importedState.QuietHoursActive);
+            }
 
             if (GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake() &&
                 (importedState.GpuCoreOffsetMhz != 0 || importedState.GpuMemOffsetMhz != 0 || importedState.GpuPowerLimitWatts.HasValue))

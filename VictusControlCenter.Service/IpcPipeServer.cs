@@ -443,6 +443,14 @@ public sealed class IpcPipeServer : IDisposable
                     return new IpcResponse(ok, err);
                 }
 
+                case IpcConstants.CommandSetQuietHours:
+                {
+                    var req = DeserializePayload(request.PayloadJson, IpcJsonContext.Default.QuietHoursConfigDto);
+                    if (req is null) return new IpcResponse(false, "Invalid SetQuietHours payload.");
+                    var (ok, err) = _engine.SetQuietHours(req);
+                    return new IpcResponse(ok, err);
+                }
+
                 default:
                     return new IpcResponse(false, $"Unknown IPC command: {request.Command}");
             }

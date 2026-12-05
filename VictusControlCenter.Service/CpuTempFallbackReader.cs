@@ -102,6 +102,8 @@ public sealed class CpuTempFallbackReader : IDisposable
                 return null;
             }
 
+            PollInternalStorageHealthIfDue();
+
             // Priority 1: LibreHardwareMonitorLib (uses WHQL-signed PawnIO driver + embedded IntelMSR/AMDFamily17 modules)
             if (IsPawnIoAvailable())
             {
@@ -374,7 +376,9 @@ public sealed class CpuTempFallbackReader : IDisposable
                     IsMotherboardEnabled = false,
                     IsControllerEnabled = false,
                     IsNetworkEnabled = false,
-                    IsStorageEnabled = true
+                    // Keep LHM Storage disabled: LHM's StorageGroup loads DiskInfoToolkit, which hooks WM_DEVICECHANGE
+                    // and opens SYSTEM handles to plugged-in USB storage drives (blocking Rufus / bootable USB tools / eject).
+                    IsStorageEnabled = false
                 };
                 _lhmComputer.Open();
             }
@@ -389,13 +393,6 @@ public sealed class CpuTempFallbackReader : IDisposable
             double? clockMax = null;
 
             bool pollNvidia = GpuPowerStateHelper.IsNvidiaDiscreteGpuAwake();
-            DateTime now = DateTime.UtcNow;
-            bool pollStorage = (now - _lastStoragePollUtc).TotalSeconds >= 30;
-            List<StorageHealthDto>? storageList = pollStorage ? [] : null;
-            if (pollStorage)
-            {
-                _lastStoragePollUtc = now;
-            }
 
             foreach (IHardware hw in _lhmComputer.Hardware)
             {
@@ -538,70 +535,12 @@ public sealed class CpuTempFallbackReader : IDisposable
                         }
                     }
                 }
-                else if (hw.HardwareType == HardwareType.Storage && storageList is not null)
-                {
-                    try
-                    {
-                        hw.Update();
-                        double? driveTemp = null;
-                        double? healthPct = null;
-                        double? writtenTb = null;
-
-                        foreach (ISensor sensor in hw.Sensors)
-                        {
-                            if (sensor.Value is not float sVal || float.IsNaN(sVal))
-                            {
-                                continue;
-                            }
-
-                            string sName = sensor.Name ?? string.Empty;
-                            if (sensor.SensorType == SensorType.Temperature && sVal is >= 5 and <= 110)
-                            {
-                                driveTemp ??= Math.Round(sVal, 1);
-                            }
-                            else if (sensor.SensorType == SensorType.Level)
-                            {
-                                if (sName.Contains("Remaining Life", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    healthPct = Math.Round(Math.Clamp(sVal, 0, 100), 0);
-                                }
-                                else if (sName.Contains("Percentage Used", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    healthPct ??= Math.Round(Math.Clamp(100.0 - sVal, 0, 100), 0);
-                                }
-                                else if (sName.Contains("Available Spare", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    healthPct ??= Math.Round(Math.Clamp(sVal, 0, 100), 0);
-                                }
-                            }
-                            else if (sensor.SensorType == SensorType.Data &&
-                                     sName.Contains("Data Written", StringComparison.OrdinalIgnoreCase) &&
-                                     sVal >= 0)
-                            {
-                                writtenTb = Math.Round(sVal / 1000.0, 2);
-                            }
-                        }
-
-                        if (driveTemp.HasValue || healthPct.HasValue || writtenTb.HasValue)
-                        {
-                            storageList.Add(new StorageHealthDto(hw.Name ?? "NVMe Drive", driveTemp, healthPct, writtenTb));
-                        }
-                    }
-                    catch
-                    {
-                        // Ignore individual storage SMART errors.
-                    }
-                }
             }
 
             LatestCpuPackagePowerW = packagePower;
             LatestDistanceToTjMaxC = minDistToTjMax;
             LatestCpuClockMaxMhz = clockMax;
             LatestCpuClockAvgMhz = clockCount > 0 ? Math.Round(clockSum / clockCount, 0) : null;
-            if (storageList is not null)
-            {
-                LatestStorageHealth = storageList;
-            }
 
             double? resolvedCpuTemp = packageTemp ?? coreMaxTemp ?? maxCoreTemp;
             igpuTemp ??= resolvedCpuTemp;
@@ -615,6 +554,25 @@ public sealed class CpuTempFallbackReader : IDisposable
             try { _lhmComputer?.Close(); } catch { }
             _lhmComputer = null;
             return null;
+        }
+    }
+
+    private void PollInternalStorageHealthIfDue()
+    {
+        DateTime now = DateTime.UtcNow;
+        if ((now - _lastStoragePollUtc).TotalSeconds < 30)
+        {
+            return;
+        }
+
+        _lastStoragePollUtc = now;
+        try
+        {
+            LatestStorageHealth = InternalStorageHealthReader.ReadFixedInternalDrives();
+        }
+        catch
+        {
+            // Ignore transient storage health query failures.
         }
     }
 

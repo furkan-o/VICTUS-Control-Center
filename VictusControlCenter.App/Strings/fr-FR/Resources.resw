@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -1869,5 +1869,107 @@
   </data>
   <data name="Error_ServiceUnreachable" xml:space="preserve">
     <value>Le service de contrôle d&apos;arrière-plan n&apos;est pas en cours d&apos;exécution ou est inaccessible.</value>
+  </data>
+  <data name="Lighting_DriverInstallCancelled" xml:space="preserve">
+    <value>L'autorisation administrateur (UAC) a été annulée.</value>
+  </data>
+  <data name="Vitals_DeviceSpecsTitle" xml:space="preserve">
+    <value>SPÉCIFICATIONS DE L'APPAREIL ET DU MATÉRIEL</value>
+  </data>
+  <data name="Vitals_CopySpecsBtn" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="Vitals_CopiedSpecsBtn" xml:space="preserve">
+    <value>Copié</value>
+  </data>
+  <data name="Vitals_SpecProcessor" xml:space="preserve">
+    <value>Processeur</value>
+  </data>
+  <data name="Vitals_SpecRam" xml:space="preserve">
+    <value>RAM installée</value>
+  </data>
+  <data name="Vitals_SpecGraphics" xml:space="preserve">
+    <value>Carte graphique</value>
+  </data>
+  <data name="Vitals_SpecStorage" xml:space="preserve">
+    <value>Stockage</value>
+  </data>
+  <data name="Vitals_SpecDeviceName" xml:space="preserve">
+    <value>Nom de l'appareil</value>
+  </data>
+  <data name="Vitals_SpecLaptopModel" xml:space="preserve">
+    <value>Modèle d'ordinateur</value>
+  </data>
+  <data name="Vitals_SpecBiosVersion" xml:space="preserve">
+    <value>Version du BIOS</value>
+  </data>
+  <data name="Vitals_SpecOsAppVersion" xml:space="preserve">
+    <value>Version OS / Application</value>
+  </data>
+  <data name="Perf_RyzenTuningToggle" xml:space="preserve">
+    <value>Réglage alimentation et courbe AMD Ryzen SMU</value>
+  </data>
+  <data name="Perf_RyzenStapmLabel" xml:space="preserve">
+    <value>STAPM (Soutenu)</value>
+  </data>
+  <data name="Perf_RyzenSlowPptLabel" xml:space="preserve">
+    <value>PPT lent (Soutenu)</value>
+  </data>
+  <data name="Perf_RyzenFastPptLabel" xml:space="preserve">
+    <value>PPT rapide (Boost)</value>
+  </data>
+  <data name="Perf_RyzenTctlLabel" xml:space="preserve">
+    <value>Limite thermique Tctl</value>
+  </data>
+  <data name="Perf_RyzenCoLabel" xml:space="preserve">
+    <value>Curve Optimizer (Tous les cœurs)</value>
+  </data>
+  <data name="Perf_RyzenSmuReadyFormat" xml:space="preserve">
+    <value>SMU prêt ({0})</value>
+  </data>
+  <data name="Perf_RyzenSmuUnavailable" xml:space="preserve">
+    <value>SMU indisponible</value>
+  </data>
+  <data name="Perf_RyzenCoLocked" xml:space="preserve">
+    <value>Curve Optimizer non pris en charge sur ce SMU</value>
+  </data>
+  <data name="Perf_RyzenLiveStatusFormat" xml:space="preserve">
+    <value>SMU : {0}</value>
+  </data>
+  <data name="Settings_QuietHoursSection" xml:space="preserve">
+    <value>Heures silencieuses et programme nocturne</value>
+  </data>
+  <data name="Settings_QuietHoursDesc" xml:space="preserve">
+    <value>Force automatiquement le mode ventilateur Silencieux et atténue ou éteint l'éclairage du clavier pendant les heures nocturnes planifiées sans écraser votre profil enregistré.</value>
+  </data>
+  <data name="Settings_QuietHoursEnable" xml:space="preserve">
+    <value>Activer le programme Heures silencieuses</value>
+  </data>
+  <data name="Settings_QuietHoursStart" xml:space="preserve">
+    <value>Heure de début</value>
+  </data>
+  <data name="Settings_QuietHoursEnd" xml:space="preserve">
+    <value>Heure de fin</value>
+  </data>
+  <data name="Settings_QuietHoursForceFan" xml:space="preserve">
+    <value>Forcer le mode ventilateur Silencieux pendant les Heures silencieuses</value>
+  </data>
+  <data name="Settings_QuietHoursDimLighting" xml:space="preserve">
+    <value>Atténuer ou désactiver l'éclairage du clavier pendant les Heures silencieuses</value>
+  </data>
+  <data name="Settings_QuietHoursBrightness" xml:space="preserve">
+    <value>Luminosité du clavier (Heures silencieuses)</value>
+  </data>
+  <data name="Settings_QuietHoursBrightnessOff" xml:space="preserve">
+    <value>Éteint (0 %)</value>
+  </data>
+  <data name="Settings_QuietHoursOff" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="Settings_QuietHoursActive" xml:space="preserve">
+    <value>Actif</value>
+  </data>
+  <data name="Settings_QuietHoursScheduled" xml:space="preserve">
+    <value>Planifié</value>
   </data>
 </root>

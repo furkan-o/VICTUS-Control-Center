@@ -841,6 +841,7 @@
 
                         <!-- CPU Power Limits (PL1 / PL2) & TCC Offset -->
                         <Border
+                            x:Name="IntelPowerLimitsPanel"
                             Padding="0,12,0,0"
                             BorderBrush="{ThemeResource OmenCardBorderBrush}"
                             BorderThickness="0,1,0,0">
@@ -952,6 +953,184 @@
 
                                 <TextBlock
                                     x:Name="LiveCpuTelemetryBadgeText"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource OmenMutedTextBrush}"
+                                    Text=""
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- AMD Ryzen SMU Power & Curve Optimizer (Shown only on AMD CPUs) -->
+                        <Border
+                            x:Name="AmdRyzenTuningPanel"
+                            Padding="0,12,0,0"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="0,1,0,0"
+                            Visibility="Collapsed">
+                            <StackPanel Spacing="12">
+                                <Grid>
+                                    <ToggleSwitch
+                                        x:Name="RyzenTuningToggle"
+                                        MinWidth="0"
+                                        OffContent="AMD Ryzen SMU Power &amp; Curve Tuning"
+                                        OnContent="AMD Ryzen SMU Power &amp; Curve Tuning"
+                                        Toggled="RyzenTuningToggle_Toggled" />
+                                    <TextBlock
+                                        x:Name="RyzenSmuStatusBadgeText"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                        Text="" />
+                                </Grid>
+
+                                <Grid ColumnSpacing="20">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <Grid>
+                                            <TextBlock
+                                                x:Name="RyzenStapmLabelText"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                Text="STAPM (Sustained)" />
+                                            <TextBlock
+                                                x:Name="RyzenStapmValueText"
+                                                HorizontalAlignment="Right"
+                                                FontSize="12"
+                                                FontWeight="Bold"
+                                                Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                                Text="45 W" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="RyzenStapmSlider"
+                                            Minimum="15"
+                                            Maximum="100"
+                                            StepFrequency="1"
+                                            Value="45"
+                                            ValueChanged="RyzenSlider_ValueChanged"
+                                            PointerCaptureLost="PowerLimitSlider_Commit" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <Grid>
+                                            <TextBlock
+                                                x:Name="RyzenSlowPptLabelText"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                Text="Slow PPT (Sustained)" />
+                                            <TextBlock
+                                                x:Name="RyzenSlowPptValueText"
+                                                HorizontalAlignment="Right"
+                                                FontSize="12"
+                                                FontWeight="Bold"
+                                                Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                                Text="54 W" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="RyzenSlowPptSlider"
+                                            Minimum="15"
+                                            Maximum="120"
+                                            StepFrequency="1"
+                                            Value="54"
+                                            ValueChanged="RyzenSlider_ValueChanged"
+                                            PointerCaptureLost="PowerLimitSlider_Commit" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" Spacing="4">
+                                        <Grid>
+                                            <TextBlock
+                                                x:Name="RyzenFastPptLabelText"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                Text="Fast PPT (Boost)" />
+                                            <TextBlock
+                                                x:Name="RyzenFastPptValueText"
+                                                HorizontalAlignment="Right"
+                                                FontSize="12"
+                                                FontWeight="Bold"
+                                                Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                                Text="65 W" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="RyzenFastPptSlider"
+                                            Minimum="20"
+                                            Maximum="140"
+                                            StepFrequency="1"
+                                            Value="65"
+                                            ValueChanged="RyzenSlider_ValueChanged"
+                                            PointerCaptureLost="PowerLimitSlider_Commit" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid ColumnSpacing="20">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <Grid>
+                                            <TextBlock
+                                                x:Name="RyzenTctlLabelText"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                Text="Tctl Thermal Limit" />
+                                            <TextBlock
+                                                x:Name="RyzenTctlValueText"
+                                                HorizontalAlignment="Right"
+                                                FontSize="12"
+                                                FontWeight="Bold"
+                                                Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                                Text="95°C" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="RyzenTctlSlider"
+                                            Minimum="65"
+                                            Maximum="100"
+                                            StepFrequency="1"
+                                            Value="95"
+                                            ValueChanged="RyzenSlider_ValueChanged"
+                                            PointerCaptureLost="PowerLimitSlider_Commit" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <Grid>
+                                            <TextBlock
+                                                x:Name="RyzenCoLabelText"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                Text="Curve Optimizer (All-Core)" />
+                                            <TextBlock
+                                                x:Name="RyzenCoValueText"
+                                                HorizontalAlignment="Right"
+                                                FontSize="12"
+                                                FontWeight="Bold"
+                                                Foreground="{ThemeResource OmenAccentSolidBrush}"
+                                                Text="0" />
+                                        </Grid>
+                                        <Slider
+                                            x:Name="RyzenCoSlider"
+                                            Minimum="-30"
+                                            Maximum="0"
+                                            StepFrequency="1"
+                                            Value="0"
+                                            ValueChanged="RyzenSlider_ValueChanged"
+                                            PointerCaptureLost="PowerLimitSlider_Commit" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock
+                                    x:Name="RyzenLiveStatusText"
                                     FontSize="12"
                                     Foreground="{ThemeResource OmenMutedTextBrush}"
                                     Text=""

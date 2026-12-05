@@ -135,6 +135,72 @@
                 </StackPanel>
             </Border>
 
+            <!-- Quiet Hours / Schedule Automation -->
+            <Border Style="{StaticResource OmenCardStyle}">
+                <StackPanel Spacing="14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE708;" />
+                            <TextBlock x:Name="QuietHoursHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Quiet Hours &amp; Night Schedule" />
+                        </StackPanel>
+                        <Border x:Name="QuietHoursStatusBadge" Grid.Column="1" CornerRadius="12" Padding="12,5"
+                                Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1">
+                            <TextBlock x:Name="QuietHoursStatusBadgeText" FontSize="12" FontWeight="SemiBold" Text="Off" />
+                        </Border>
+                    </Grid>
+
+                    <TextBlock x:Name="QuietHoursDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap"
+                               Text="Automatically enforce Quiet fan mode and dim or turn off keyboard lighting during scheduled night hours without overwriting your saved settings." />
+
+                    <Grid ColumnSpacing="20" RowSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <ToggleSwitch x:Name="QuietHoursEnableToggle" Grid.Row="0" Grid.Column="0"
+                                      Header="Enable Quiet Hours" Toggled="QuietHoursSettingChanged_Toggled" />
+
+                        <TimePicker x:Name="QuietHoursStartPicker" Grid.Row="0" Grid.Column="1"
+                                    Header="Start Time" ClockIdentifier="24HourClock"
+                                    HorizontalAlignment="Stretch"
+                                    SelectedTimeChanged="QuietHoursTimePicker_SelectedTimeChanged" />
+
+                        <TimePicker x:Name="QuietHoursEndPicker" Grid.Row="0" Grid.Column="2"
+                                    Header="End Time" ClockIdentifier="24HourClock"
+                                    HorizontalAlignment="Stretch"
+                                    SelectedTimeChanged="QuietHoursTimePicker_SelectedTimeChanged" />
+
+                        <ToggleSwitch x:Name="QuietHoursForceFanToggle" Grid.Row="1" Grid.Column="0"
+                                      Header="Force Quiet Fan Mode" Toggled="QuietHoursSettingChanged_Toggled" />
+
+                        <ToggleSwitch x:Name="QuietHoursDimLightingToggle" Grid.Row="1" Grid.Column="1"
+                                      Header="Dim / Disable Keyboard Lighting" Toggled="QuietHoursSettingChanged_Toggled" />
+
+                        <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4" VerticalAlignment="Center">
+                            <Grid>
+                                <TextBlock x:Name="QuietHoursBrightnessLabel" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Night Lighting Brightness" />
+                                <TextBlock x:Name="QuietHoursBrightnessValueText" HorizontalAlignment="Right" FontSize="12"
+                                           FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="Off" />
+                            </Grid>
+                            <Slider x:Name="QuietHoursBrightnessSlider" Minimum="0" Maximum="50" StepFrequency="5" Value="0"
+                                    ValueChanged="QuietHoursBrightnessSlider_ValueChanged"
+                                    PointerCaptureLost="QuietHoursBrightnessSlider_Commit" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <!-- Background Admin Service -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="12">

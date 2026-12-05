@@ -879,4 +879,40 @@ public sealed class BiosWmiClient : IDisposable
 
         return (systemId, modelName, systemSku, cpuName, gpuNames);
     }
+
+    public static CpuVendor DetectCpuVendor(string? cpuName)
+    {
+        try
+        {
+            using Microsoft.Win32.RegistryKey? cpuKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            string vendor = (cpuKey?.GetValue("VendorIdentifier")?.ToString() ?? string.Empty).Trim();
+            if (vendor.Equals("GenuineIntel", StringComparison.OrdinalIgnoreCase))
+            {
+                return CpuVendor.Intel;
+            }
+            if (vendor.Equals("AuthenticAMD", StringComparison.OrdinalIgnoreCase))
+            {
+                return CpuVendor.Amd;
+            }
+        }
+        catch
+        {
+            // Fall back to CPU name inspection.
+        }
+
+        if (!string.IsNullOrWhiteSpace(cpuName))
+        {
+            if (cpuName.Contains("Intel", StringComparison.OrdinalIgnoreCase))
+            {
+                return CpuVendor.Intel;
+            }
+            if (cpuName.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
+                cpuName.Contains("Ryzen", StringComparison.OrdinalIgnoreCase))
+            {
+                return CpuVendor.Amd;
+            }
+        }
+
+        return CpuVendor.Unknown;
+    }
 }

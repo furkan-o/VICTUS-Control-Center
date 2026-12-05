@@ -13,7 +13,9 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading.Tasks;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.UI;
 
@@ -132,7 +134,10 @@ public sealed partial class SystemVitalsPage : Page
     private ChargeControlStatusDto? _latestChargeStatus;
     private ServiceStateDto? _latestState;
     private VitalsSnapshot? _latestSnapshot;
+    private HardwareCapabilitiesDto? _latestCapabilities;
     private IReadOnlyList<DgpuProcessDto> _latestDgpuProcesses = [];
+    private SystemVitalsReader.SystemHardwareInfoSnapshot? _hardwareInfo;
+    private bool _deviceSpecsExpanded = true;
 
     public SystemVitalsPage()
     {
@@ -150,6 +155,7 @@ public sealed partial class SystemVitalsPage : Page
         ApplyLocalization();
         UpdateUnitToggleVisuals();
         UpdateCsvButtonVisuals();
+        UpdateDeviceSpecsCollapseVisuals();
 
         if (AppServiceLocator.TelemetryHub.LatestFrame is { } latest)
         {
@@ -160,6 +166,7 @@ public sealed partial class SystemVitalsPage : Page
             RenderDrives(AppServiceLocator.VitalsReader.GetDrivesSnapshot());
         }
 
+        _ = RefreshHardwareInfoAsync();
         AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
     }
 
@@ -217,7 +224,20 @@ public sealed partial class SystemVitalsPage : Page
         _latestState = frame.ServiceState;
         _latestChargeStatus = frame.ChargeStatus;
         _latestSnapshot = frame.Vitals;
+        bool capsArrived = _latestCapabilities is null && frame.Capabilities is not null;
+        if (frame.Capabilities is not null)
+        {
+            _latestCapabilities = frame.Capabilities;
+        }
         _latestDgpuProcesses = frame.DgpuProcesses;
+
+        if (capsArrived ||
+            (_hardwareInfo is not null &&
+             frame.Vitals.DiscreteGpuVramTotalGb is > 0 &&
+             _hardwareInfo.GraphicsSummary != $"{frame.Vitals.DiscreteGpuVramTotalGb:0.#} GB"))
+        {
+            _ = RefreshHardwareInfoAsync();
+        }
 
         RenderDrives(frame.Vitals.Drives);
         RenderSnapshot(frame.Vitals, frame.ServiceState);
@@ -608,9 +628,132 @@ public sealed partial class SystemVitalsPage : Page
         ResetStatsButton.Content = MainWindow.Loc("Vitals_ResetStatsBtn", "Reset Stats");
         TopProcsCardTitle.Text = MainWindow.Loc("Vitals_TopProcsTitle", "TOP PROCESSES & dGPU ACTIVITY");
         TopProcessesEmptyText.Text = MainWindow.Loc("Vitals_TopProcsEmpty", "Expand to sample live CPU, RAM, and NVIDIA dGPU process activity.");
+        DeviceSpecsCardTitle.Text = MainWindow.Loc("Vitals_DeviceSpecsTitle", "DEVICE & HARDWARE SPECS");
+        CopySpecsButtonText.Text = MainWindow.Loc("Vitals_CopySpecsBtn", "Copy");
+        SpecTileProcessorLabel.Text = MainWindow.Loc("Vitals_SpecProcessor", "Processor");
+        SpecTileRamLabel.Text = MainWindow.Loc("Vitals_SpecRam", "Installed RAM");
+        SpecTileGpuLabel.Text = MainWindow.Loc("Vitals_SpecGraphics", "Graphics card");
+        SpecTileStorageLabel.Text = MainWindow.Loc("Vitals_SpecStorage", "Storage");
+        SpecRowDeviceNameLabel.Text = MainWindow.Loc("Vitals_SpecDeviceName", "Device name");
+        SpecRowModelLabel.Text = MainWindow.Loc("Vitals_SpecLaptopModel", "Laptop model");
+        SpecRowProcessorLabel.Text = MainWindow.Loc("Vitals_SpecProcessor", "Processor");
+        SpecRowRamLabel.Text = MainWindow.Loc("Vitals_SpecRam", "Installed RAM");
+        SpecRowGpuLabel.Text = MainWindow.Loc("Vitals_SpecGraphics", "Graphics card");
+        SpecRowStorageLabel.Text = MainWindow.Loc("Vitals_SpecStorage", "Storage");
+        SpecRowBiosLabel.Text = MainWindow.Loc("Vitals_SpecBiosVersion", "BIOS version");
+        SpecRowOsLabel.Text = MainWindow.Loc("Vitals_SpecOsAppVersion", "OS / App version");
         UpdateCsvButtonVisuals();
         UpdateLiveChartsCollapseVisuals();
         UpdateTopProcsCollapseVisuals();
+        UpdateDeviceSpecsCollapseVisuals();
+        RenderHardwareInfo();
+    }
+
+    private async Task RefreshHardwareInfoAsync()
+    {
+        VitalsSnapshot? vitals = _latestSnapshot;
+        HardwareCapabilitiesDto? caps = _latestCapabilities;
+        SystemVitalsReader.SystemHardwareInfoSnapshot info = await Task.Run(
+            () => AppServiceLocator.VitalsReader.GetHardwareInfoSnapshot(vitals, caps));
+        if (!_isPageActive)
+        {
+            return;
+        }
+
+        _hardwareInfo = info;
+        RenderHardwareInfo();
+    }
+
+    private void RenderHardwareInfo()
+    {
+        if (_hardwareInfo is null)
+        {
+            return;
+        }
+
+        SpecTileProcessorValue.Text = _hardwareInfo.ProcessorName;
+        SpecTileProcessorSub.Text = _hardwareInfo.ProcessorSub;
+        SpecTileRamValue.Text = _hardwareInfo.RamSummary;
+        SpecTileRamSub.Text = _hardwareInfo.RamSub;
+        SpecTileGpuValue.Text = _hardwareInfo.GraphicsSummary;
+        SpecTileGpuSub.Text = _hardwareInfo.GraphicsSub;
+        SpecTileStorageValue.Text = _hardwareInfo.StorageSummary;
+        SpecTileStorageSub.Text = _hardwareInfo.StorageSub;
+
+        SpecRowDeviceNameValue.Text = _hardwareInfo.DeviceName;
+        SpecRowModelValue.Text = _hardwareInfo.ModelSummary;
+        SpecRowProcessorValue.Text = $"{_hardwareInfo.ProcessorName} ({_hardwareInfo.ProcessorSub})";
+        SpecRowRamValue.Text = $"{_hardwareInfo.RamSummary} ({_hardwareInfo.RamSub})";
+        SpecRowGpuValue.Text = string.IsNullOrWhiteSpace(_hardwareInfo.GraphicsDetail)
+            ? _hardwareInfo.GraphicsSummary
+            : _hardwareInfo.GraphicsDetail;
+        SpecRowStorageValue.Text = string.IsNullOrWhiteSpace(_hardwareInfo.StorageSub)
+            ? _hardwareInfo.StorageSummary
+            : $"{_hardwareInfo.StorageSummary} ({_hardwareInfo.StorageSub})";
+        SpecRowBiosValue.Text = _hardwareInfo.BiosVersion;
+        SpecRowOsValue.Text = $"{_hardwareInfo.OsVersion} · VICTUS Control Center v{_hardwareInfo.AppVersion}";
+    }
+
+    private void DeviceSpecsHeader_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        ToggleDeviceSpecsExpanded();
+    }
+
+    private void DeviceSpecsToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleDeviceSpecsExpanded();
+    }
+
+    private void ToggleDeviceSpecsExpanded()
+    {
+        _deviceSpecsExpanded = !_deviceSpecsExpanded;
+        UpdateDeviceSpecsCollapseVisuals();
+    }
+
+    private void UpdateDeviceSpecsCollapseVisuals()
+    {
+        if (DeviceSpecsDetailsPanel is null || DeviceSpecsToggleButton is null)
+        {
+            return;
+        }
+
+        DeviceSpecsDetailsPanel.Visibility = _deviceSpecsExpanded ? Visibility.Visible : Visibility.Collapsed;
+        DeviceSpecsToggleButton.Content = _deviceSpecsExpanded
+            ? MainWindow.Loc("Vitals_HideCharts", "Hide ▴")
+            : MainWindow.Loc("Vitals_ShowCharts", "Show ▾");
+    }
+
+    private async void CopySpecsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_hardwareInfo is null)
+        {
+            await RefreshHardwareInfoAsync();
+        }
+        if (_hardwareInfo is null)
+        {
+            return;
+        }
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"{MainWindow.Loc("Vitals_SpecDeviceName", "Device name")}: {_hardwareInfo.DeviceName}");
+        sb.AppendLine($"{MainWindow.Loc("Vitals_SpecLaptopModel", "Laptop model")}: {_hardwareInfo.ModelSummary}");
+        sb.AppendLine($"{MainWindow.Loc("Vitals_SpecProcessor", "Processor")}: {_hardwareInfo.ProcessorName} ({_hardwareInfo.ProcessorSub})");
+        sb.AppendLine($"{MainWindow.Loc("Vitals_SpecRam", "Installed RAM")}: {_hardwareInfo.RamSummary} ({_hardwareInfo.RamSub})");
+        sb.AppendLine($"{MainWindow.Loc("Vitals_SpecGraphics", "Graphics card")}: {_hardwareInfo.GraphicsDetail.Replace(Environment.NewLine, " | ")}");
+        sb.AppendLine($"{MainWindow.Loc("Vitals_SpecStorage", "Storage")}: {_hardwareInfo.StorageSummary} ({_hardwareInfo.StorageSub})");
+        sb.AppendLine($"{MainWindow.Loc("Vitals_SpecBiosVersion", "BIOS version")}: {_hardwareInfo.BiosVersion}");
+        sb.AppendLine($"{MainWindow.Loc("Vitals_SpecOsAppVersion", "OS / App version")}: {_hardwareInfo.OsVersion} · v{_hardwareInfo.AppVersion}");
+
+        var pkg = new DataPackage();
+        pkg.SetText(sb.ToString().TrimEnd());
+        Clipboard.SetContent(pkg);
+
+        CopySpecsButtonText.Text = MainWindow.Loc("Vitals_CopiedSpecsBtn", "Copied");
+        await Task.Delay(1800);
+        if (_isPageActive)
+        {
+            CopySpecsButtonText.Text = MainWindow.Loc("Vitals_CopySpecsBtn", "Copy");
+        }
     }
 
     private void TelemetryChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e)

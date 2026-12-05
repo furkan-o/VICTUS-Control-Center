@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -1869,5 +1869,107 @@
   </data>
   <data name="Error_ServiceUnreachable" xml:space="preserve">
     <value>Background control service is not running or unreachable.</value>
+  </data>
+  <data name="Lighting_DriverInstallCancelled" xml:space="preserve">
+    <value>Administrator approval (UAC) was cancelled.</value>
+  </data>
+  <data name="Vitals_DeviceSpecsTitle" xml:space="preserve">
+    <value>DEVICE &amp; HARDWARE SPECS</value>
+  </data>
+  <data name="Vitals_CopySpecsBtn" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Vitals_CopiedSpecsBtn" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Vitals_SpecProcessor" xml:space="preserve">
+    <value>Processor</value>
+  </data>
+  <data name="Vitals_SpecRam" xml:space="preserve">
+    <value>Installed RAM</value>
+  </data>
+  <data name="Vitals_SpecGraphics" xml:space="preserve">
+    <value>Graphics card</value>
+  </data>
+  <data name="Vitals_SpecStorage" xml:space="preserve">
+    <value>Storage</value>
+  </data>
+  <data name="Vitals_SpecDeviceName" xml:space="preserve">
+    <value>Device name</value>
+  </data>
+  <data name="Vitals_SpecLaptopModel" xml:space="preserve">
+    <value>Laptop model</value>
+  </data>
+  <data name="Vitals_SpecBiosVersion" xml:space="preserve">
+    <value>BIOS version</value>
+  </data>
+  <data name="Vitals_SpecOsAppVersion" xml:space="preserve">
+    <value>OS / App version</value>
+  </data>
+  <data name="Perf_RyzenTuningToggle" xml:space="preserve">
+    <value>AMD Ryzen SMU Power &amp; Curve Tuning</value>
+  </data>
+  <data name="Perf_RyzenStapmLabel" xml:space="preserve">
+    <value>STAPM (Sustained)</value>
+  </data>
+  <data name="Perf_RyzenSlowPptLabel" xml:space="preserve">
+    <value>Slow PPT (Sustained)</value>
+  </data>
+  <data name="Perf_RyzenFastPptLabel" xml:space="preserve">
+    <value>Fast PPT (Boost)</value>
+  </data>
+  <data name="Perf_RyzenTctlLabel" xml:space="preserve">
+    <value>Tctl Thermal Limit</value>
+  </data>
+  <data name="Perf_RyzenCoLabel" xml:space="preserve">
+    <value>Curve Optimizer (All-Core)</value>
+  </data>
+  <data name="Perf_RyzenSmuReadyFormat" xml:space="preserve">
+    <value>SMU Ready ({0})</value>
+  </data>
+  <data name="Perf_RyzenSmuUnavailable" xml:space="preserve">
+    <value>SMU Unavailable</value>
+  </data>
+  <data name="Perf_RyzenCoLocked" xml:space="preserve">
+    <value>Curve Optimizer unsupported on this SMU</value>
+  </data>
+  <data name="Perf_RyzenLiveStatusFormat" xml:space="preserve">
+    <value>SMU: {0}</value>
+  </data>
+  <data name="Settings_QuietHoursSection" xml:space="preserve">
+    <value>Quiet Hours &amp; Night Schedule</value>
+  </data>
+  <data name="Settings_QuietHoursDesc" xml:space="preserve">
+    <value>Automatically force Quiet fan mode and dim or turn off keyboard lighting during scheduled night hours without overwriting your saved profile.</value>
+  </data>
+  <data name="Settings_QuietHoursEnable" xml:space="preserve">
+    <value>Enable Quiet Hours schedule</value>
+  </data>
+  <data name="Settings_QuietHoursStart" xml:space="preserve">
+    <value>Start time</value>
+  </data>
+  <data name="Settings_QuietHoursEnd" xml:space="preserve">
+    <value>End time</value>
+  </data>
+  <data name="Settings_QuietHoursForceFan" xml:space="preserve">
+    <value>Force Quiet fan mode during Quiet Hours</value>
+  </data>
+  <data name="Settings_QuietHoursDimLighting" xml:space="preserve">
+    <value>Dim or disable keyboard lighting during Quiet Hours</value>
+  </data>
+  <data name="Settings_QuietHoursBrightness" xml:space="preserve">
+    <value>Quiet Hours keyboard brightness</value>
+  </data>
+  <data name="Settings_QuietHoursBrightnessOff" xml:space="preserve">
+    <value>Off (0%)</value>
+  </data>
+  <data name="Settings_QuietHoursOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Settings_QuietHoursActive" xml:space="preserve">
+    <value>Active Now</value>
+  </data>
+  <data name="Settings_QuietHoursScheduled" xml:space="preserve">
+    <value>Scheduled</value>
   </data>
 </root>

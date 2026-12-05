@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
@@ -1166,6 +1166,7 @@ public sealed partial class AppPreferencesService
         ["Lighting_PresetWhite"] = "White",
         ["Lighting_DriverInstallSuccess"] = "Keyboard lighting driver installed and enabled.",
         ["Lighting_DriverInstallFail"] = "Failed to install keyboard lighting driver.",
+        ["Lighting_DriverInstallCancelled"] = "Administrator approval (UAC) was cancelled.",
         ["Lighting_LampArraySuccess"] = "Colors applied via Windows Dynamic Lighting.",
         ["Lighting_LampArrayFail"] = "Windows Dynamic Lighting update failed.",
         ["Lighting_WmiSuccess"] = "4-zone keyboard lighting applied.",
@@ -1531,7 +1532,41 @@ public sealed partial class AppPreferencesService
         ["Lighting_KbType_OneZoneWithNumpad"] = "1-Zone RGB (with Numpad)",
         ["Lighting_KbType_OneZoneWithoutNumpad"] = "1-Zone RGB (Tenkeyless)",
 
-        ["Error_ServiceUnreachable"] = "Background control service is not running or unreachable."
+        ["Error_ServiceUnreachable"] = "Background control service is not running or unreachable.",
+
+        ["Vitals_DeviceSpecsTitle"] = "DEVICE & HARDWARE SPECS",
+        ["Vitals_CopySpecsBtn"] = "Copy",
+        ["Vitals_CopiedSpecsBtn"] = "Copied",
+        ["Vitals_SpecProcessor"] = "Processor",
+        ["Vitals_SpecRam"] = "Installed RAM",
+        ["Vitals_SpecGraphics"] = "Graphics card",
+        ["Vitals_SpecStorage"] = "Storage",
+        ["Vitals_SpecDeviceName"] = "Device name",
+        ["Vitals_SpecLaptopModel"] = "Laptop model",
+        ["Vitals_SpecBiosVersion"] = "BIOS version",
+        ["Vitals_SpecOsAppVersion"] = "OS / App version",
+        ["Perf_RyzenTuningToggle"] = "AMD Ryzen SMU Power & Curve Tuning",
+        ["Perf_RyzenStapmLabel"] = "STAPM (Sustained)",
+        ["Perf_RyzenSlowPptLabel"] = "Slow PPT (Sustained)",
+        ["Perf_RyzenFastPptLabel"] = "Fast PPT (Boost)",
+        ["Perf_RyzenTctlLabel"] = "Tctl Thermal Limit",
+        ["Perf_RyzenCoLabel"] = "Curve Optimizer (All-Core)",
+        ["Perf_RyzenSmuReadyFormat"] = "SMU Ready ({0})",
+        ["Perf_RyzenSmuUnavailable"] = "SMU Unavailable",
+        ["Perf_RyzenCoLocked"] = "Curve Optimizer unsupported on this SMU",
+        ["Perf_RyzenLiveStatusFormat"] = "SMU: {0}",
+        ["Settings_QuietHoursSection"] = "Quiet Hours & Night Schedule",
+        ["Settings_QuietHoursDesc"] = "Automatically force Quiet fan mode and dim or turn off keyboard lighting during scheduled night hours without overwriting your saved profile.",
+        ["Settings_QuietHoursEnable"] = "Enable Quiet Hours schedule",
+        ["Settings_QuietHoursStart"] = "Start time",
+        ["Settings_QuietHoursEnd"] = "End time",
+        ["Settings_QuietHoursForceFan"] = "Force Quiet fan mode during Quiet Hours",
+        ["Settings_QuietHoursDimLighting"] = "Dim or disable keyboard lighting during Quiet Hours",
+        ["Settings_QuietHoursBrightness"] = "Quiet Hours keyboard brightness",
+        ["Settings_QuietHoursBrightnessOff"] = "Off (0%)",
+        ["Settings_QuietHoursOff"] = "Off",
+        ["Settings_QuietHoursActive"] = "Active Now",
+        ["Settings_QuietHoursScheduled"] = "Scheduled",
     };
 
     private static readonly Dictionary<string, string> TurkishStrings = new(StringComparer.Ordinal)
@@ -1799,6 +1834,7 @@ public sealed partial class AppPreferencesService
         ["Lighting_PresetWhite"] = "Beyaz",
         ["Lighting_DriverInstallSuccess"] = "Klavye aydınlatma sürücüsü kuruldu ve etkinleştirildi.",
         ["Lighting_DriverInstallFail"] = "Klavye aydınlatma sürücüsü kurulamadı.",
+        ["Lighting_DriverInstallCancelled"] = "Yönetici onayı (UAC) iptal edildi.",
         ["Lighting_LampArraySuccess"] = "Renkler Windows Dinamik Aydınlatma üzerinden uygulandı.",
         ["Lighting_LampArrayFail"] = "Windows Dinamik Aydınlatma güncellenemedi.",
         ["Lighting_WmiSuccess"] = "4 bölgeli klavye aydınlatması uygulandı.",
@@ -2164,6 +2200,40 @@ public sealed partial class AppPreferencesService
         ["Lighting_KbType_OneZoneWithNumpad"] = "Tek Bölgeli RGB (Sayısal Tuş Takımlı)",
         ["Lighting_KbType_OneZoneWithoutNumpad"] = "Tek Bölgeli RGB (Sayısal Tuş Takımsız)",
 
-        ["Error_ServiceUnreachable"] = "Arka plan kontrol servisi çalışmıyor veya erişilemiyor."
+        ["Error_ServiceUnreachable"] = "Arka plan kontrol servisi çalışmıyor veya erişilemiyor.",
+
+        ["Vitals_DeviceSpecsTitle"] = "CİHAZ VE DONANIM ÖZELLİKLERİ",
+        ["Vitals_CopySpecsBtn"] = "Kopyala",
+        ["Vitals_CopiedSpecsBtn"] = "Kopyalandı",
+        ["Vitals_SpecProcessor"] = "İşlemci",
+        ["Vitals_SpecRam"] = "Takılı RAM",
+        ["Vitals_SpecGraphics"] = "Grafik kartı",
+        ["Vitals_SpecStorage"] = "Depolama",
+        ["Vitals_SpecDeviceName"] = "Cihaz adı",
+        ["Vitals_SpecLaptopModel"] = "Dizüstü bilgisayar modeli",
+        ["Vitals_SpecBiosVersion"] = "BIOS sürümü",
+        ["Vitals_SpecOsAppVersion"] = "İşletim Sistemi / Uygulama sürümü",
+        ["Perf_RyzenTuningToggle"] = "AMD Ryzen SMU Güç ve Eğri Ayarı",
+        ["Perf_RyzenStapmLabel"] = "STAPM (Sürekli)",
+        ["Perf_RyzenSlowPptLabel"] = "Yavaş PPT (Sürekli)",
+        ["Perf_RyzenFastPptLabel"] = "Hızlı PPT (Boost)",
+        ["Perf_RyzenTctlLabel"] = "Tctl Sıcaklık Limiti",
+        ["Perf_RyzenCoLabel"] = "Curve Optimizer (Tüm Çekirdekler)",
+        ["Perf_RyzenSmuReadyFormat"] = "SMU Hazır ({0})",
+        ["Perf_RyzenSmuUnavailable"] = "SMU Kullanılamıyor",
+        ["Perf_RyzenCoLocked"] = "Curve Optimizer bu SMU üzerinde desteklenmiyor",
+        ["Perf_RyzenLiveStatusFormat"] = "SMU: {0}",
+        ["Settings_QuietHoursSection"] = "Sessiz Saatler ve Gece Programı",
+        ["Settings_QuietHoursDesc"] = "Kayıtlı profilinizi değiştirmeden belirlenen gece saatlerinde Sessiz fan modunu zorlar ve klavye aydınlatmasını kısar veya kapatır.",
+        ["Settings_QuietHoursEnable"] = "Sessiz Saatler programını etkinleştir",
+        ["Settings_QuietHoursStart"] = "Başlangıç saati",
+        ["Settings_QuietHoursEnd"] = "Bitiş saati",
+        ["Settings_QuietHoursForceFan"] = "Sessiz Saatlerde Sessiz fan modunu zorla",
+        ["Settings_QuietHoursDimLighting"] = "Sessiz Saatlerde klavye aydınlatmasını kıs veya kapat",
+        ["Settings_QuietHoursBrightness"] = "Sessiz Saatler klavye parlaklığı",
+        ["Settings_QuietHoursBrightnessOff"] = "Kapalı (%0)",
+        ["Settings_QuietHoursOff"] = "Kapalı",
+        ["Settings_QuietHoursActive"] = "Şu An Etkin",
+        ["Settings_QuietHoursScheduled"] = "Zamanlandı",
     };
 }

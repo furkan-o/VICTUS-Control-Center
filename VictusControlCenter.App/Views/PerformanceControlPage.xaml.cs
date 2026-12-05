@@ -1,4 +1,5 @@
 ﻿using Microsoft.UI.Input;
+using Microsoft.Win32;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -54,6 +55,11 @@ public sealed partial class PerformanceControlPage : Page
     private Ellipse? _liveOperatingDot;
     private GpuTuningStatusDto? _lastGpuTuning;
     private List<BiosToggleItemDto>? _lastBiosToggles;
+    private CpuVendor _cpuVendor = DetectLocalCpuVendor();
+    private bool _supportsRyzenSmu;
+    private bool _supportsRyzenCo;
+    private string _ryzenCodeName = string.Empty;
+    private string _ryzenSmuStatus = string.Empty;
 
     private double? _liveCpuTempC;
     private double? _liveGpuTempC;
@@ -82,6 +88,7 @@ public sealed partial class PerformanceControlPage : Page
         _isPageActive = true;
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
         AppServiceLocator.TelemetryHub.TelemetryUpdated += OnTelemetryUpdated;
+        UpdateCpuVendorPanels(AppServiceLocator.TelemetryHub.LatestFrame?.Capabilities);
         ApplyLocalization();
         RebuildPresetChips();
 
@@ -252,6 +259,19 @@ public sealed partial class PerformanceControlPage : Page
             TccOffsetSlider.Value = tcc;
             UpdateCpuPowerLimitVisuals(state);
 
+            RyzenTuningToggle.IsOn = state.RyzenTuningEnabled;
+            int stapm = Math.Clamp(state.RyzenStapmWatts > 0 ? state.RyzenStapmWatts : 45, 15, 100);
+            int slowPpt = Math.Clamp(state.RyzenSlowPptWatts > 0 ? Math.Max(stapm, state.RyzenSlowPptWatts) : 54, 15, 120);
+            int fastPpt = Math.Clamp(state.RyzenFastPptWatts > 0 ? Math.Max(slowPpt, state.RyzenFastPptWatts) : 65, 20, 140);
+            int tctl = Math.Clamp(state.RyzenTctlTempC > 0 ? state.RyzenTctlTempC : 95, 65, 100);
+            int co = Math.Clamp(state.RyzenCurveOptimizerAllCore, -30, 0);
+            RyzenStapmSlider.Value = stapm;
+            RyzenSlowPptSlider.Value = Math.Clamp(slowPpt, 15, 120);
+            RyzenFastPptSlider.Value = Math.Clamp(fastPpt, 20, 140);
+            RyzenTctlSlider.Value = tctl;
+            RyzenCoSlider.Value = co;
+            UpdateRyzenTuningVisuals(state);
+
             _zeroRpmTempC = state.ZeroRpmTempC >= 35 ? Math.Clamp(state.ZeroRpmTempC, 35, 60) : 0;
             _fanHysteresisC = Math.Clamp(state.FanHysteresisC > 0 ? state.FanHysteresisC : 2, 1, 8);
             _ewmaRampUp = Math.Clamp(state.EwmaRampUp > 0 ? state.EwmaRampUp : 0.40, 0.15, 0.80);
@@ -279,6 +299,7 @@ public sealed partial class PerformanceControlPage : Page
         {
             ServiceStateDto? state = frame.ServiceState;
             VitalsSnapshot snapshot = frame.Vitals;
+            UpdateCpuVendorPanels(frame.Capabilities);
 
             _liveCpuTempC = state?.CpuTempC ?? snapshot.CpuTempC;
             _liveGpuTempC = state?.GpuTempC ?? snapshot.DiscreteGpuTempC ?? _liveGpuTempC;
@@ -331,6 +352,11 @@ public sealed partial class PerformanceControlPage : Page
                         _thermalMode = state.ThermalMode;
                         UpdateThermalControlVisuals();
                     }
+
+                    if (_cpuVendor == CpuVendor.Amd)
+                    {
+                        UpdateRyzenTuningVisuals(state);
+                    }
                     UpdateMaxFanPurgeButtonVisual();
                 }
 
@@ -346,6 +372,11 @@ public sealed partial class PerformanceControlPage : Page
                     {
                         _thermalMode = state.ThermalMode;
                         UpdateThermalControlVisuals();
+                    }
+
+                    if (_cpuVendor == CpuVendor.Amd)
+                    {
+                        UpdateRyzenTuningVisuals(state);
                     }
 
                     int expectedBoostIdx = (int)state.CpuBoostMode switch
@@ -759,12 +790,19 @@ public sealed partial class PerformanceControlPage : Page
         Pl1PowerSlider.Value = 55;
         Pl2PowerSlider.Value = 90;
         TccOffsetSlider.Value = 0;
+        RyzenTuningToggle.IsOn = false;
+        RyzenStapmSlider.Value = 45;
+        RyzenSlowPptSlider.Value = 54;
+        RyzenFastPptSlider.Value = 65;
+        RyzenTctlSlider.Value = 95;
+        RyzenCoSlider.Value = 0;
         _suppressUiEvents = false;
 
         UpdateCpuBoostDescription();
         UpdatePowerCardVisuals();
         UpdateThermalControlVisuals();
         UpdateCpuPowerLimitVisuals(null);
+        UpdateRyzenTuningVisuals(null);
         RedrawFanCurve();
 
         (bool success, string? error) = await AppServiceLocator.PipeClient.ResetToDefaultAsync("Performance");
@@ -1431,6 +1469,16 @@ public sealed partial class PerformanceControlPage : Page
         TccOffsetLabelText.Text = MainWindow.Loc("Perf_TccOffsetLabel", "TCC Offset");
         UpdateCpuPowerLimitVisuals(null);
 
+        string ryzenLabel = MainWindow.Loc("Perf_RyzenTuningToggle", "AMD Ryzen SMU Power & Curve Tuning");
+        RyzenTuningToggle.OnContent = ryzenLabel;
+        RyzenTuningToggle.OffContent = ryzenLabel;
+        RyzenStapmLabelText.Text = MainWindow.Loc("Perf_RyzenStapmLabel", "STAPM (Sustained)");
+        RyzenSlowPptLabelText.Text = MainWindow.Loc("Perf_RyzenSlowPptLabel", "Slow PPT (Sustained)");
+        RyzenFastPptLabelText.Text = MainWindow.Loc("Perf_RyzenFastPptLabel", "Fast PPT (Boost)");
+        RyzenTctlLabelText.Text = MainWindow.Loc("Perf_RyzenTctlLabel", "Tctl Thermal Limit");
+        RyzenCoLabelText.Text = MainWindow.Loc("Perf_RyzenCoLabel", "Curve Optimizer (All-Core)");
+        UpdateRyzenTuningVisuals(AppServiceLocator.TelemetryHub.LatestFrame?.ServiceState);
+
         string arrLabel = MainWindow.Loc("Perf_AutoRefreshRate", "Auto Refresh Rate (AC vs. Battery)");
         AutoRefreshRateToggle.OnContent = arrLabel;
         AutoRefreshRateToggle.OffContent = arrLabel;
@@ -1634,14 +1682,27 @@ public sealed partial class PerformanceControlPage : Page
         int pl2 = Math.Max(pl1, Math.Clamp((int)Math.Round(Pl2PowerSlider.Value), 25, 175));
         int tcc = Math.Clamp((int)Math.Round(TccOffsetSlider.Value), 0, 35);
 
+        bool isAmd = _cpuVendor == CpuVendor.Amd;
+        int stapm = Math.Clamp((int)Math.Round(RyzenStapmSlider.Value), 15, 100);
+        int slowPpt = Math.Clamp(Math.Max(stapm, (int)Math.Round(RyzenSlowPptSlider.Value)), 15, 120);
+        int fastPpt = Math.Clamp(Math.Max(slowPpt, (int)Math.Round(RyzenFastPptSlider.Value)), 20, 140);
+        int tctl = Math.Clamp((int)Math.Round(RyzenTctlSlider.Value), 65, 100);
+        int co = Math.Clamp((int)Math.Round(RyzenCoSlider.Value), -30, 0);
+
         var (ok, err) = await AppServiceLocator.PipeClient.SetCpuPowerTuningAsync(new SetCpuPowerTuningRequest
         {
             CpuBoostMode = boost,
             MaxCpuStateOnBatteryPercent = maxBattery,
-            CustomPowerLimitsEnabled = CustomPowerLimitsToggle.IsOn,
-            Pl1Watts = pl1,
-            Pl2Watts = pl2,
-            TccOffsetC = tcc
+            CustomPowerLimitsEnabled = !isAmd && CustomPowerLimitsToggle.IsOn,
+            Pl1Watts = isAmd ? null : pl1,
+            Pl2Watts = isAmd ? null : pl2,
+            TccOffsetC = isAmd ? null : tcc,
+            RyzenTuningEnabled = isAmd ? RyzenTuningToggle.IsOn : null,
+            RyzenStapmWatts = isAmd ? stapm : null,
+            RyzenSlowPptWatts = isAmd ? slowPpt : null,
+            RyzenFastPptWatts = isAmd ? fastPpt : null,
+            RyzenTctlTempC = isAmd ? tctl : null,
+            RyzenCurveOptimizerAllCore = isAmd ? co : null
         });
 
         if (!ok && !string.IsNullOrWhiteSpace(err))
@@ -1659,6 +1720,174 @@ public sealed partial class PerformanceControlPage : Page
 
         UpdateCpuPowerLimitVisuals(null);
         await SendCpuPowerTuningAsync();
+    }
+
+    private static CpuVendor DetectLocalCpuVendor()
+    {
+        try
+        {
+            using RegistryKey? key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            string? vendor = key?.GetValue("VendorIdentifier")?.ToString();
+            string? name = key?.GetValue("ProcessorNameString")?.ToString();
+            if (!string.IsNullOrWhiteSpace(vendor))
+            {
+                if (vendor.Contains("AuthenticAMD", StringComparison.OrdinalIgnoreCase)) return CpuVendor.Amd;
+                if (vendor.Contains("GenuineIntel", StringComparison.OrdinalIgnoreCase)) return CpuVendor.Intel;
+            }
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                if (name.Contains("AMD", StringComparison.OrdinalIgnoreCase) || name.Contains("Ryzen", StringComparison.OrdinalIgnoreCase)) return CpuVendor.Amd;
+                if (name.Contains("Intel", StringComparison.OrdinalIgnoreCase)) return CpuVendor.Intel;
+            }
+        }
+        catch
+        {
+        }
+        return CpuVendor.Unknown;
+    }
+
+    private void UpdateCpuVendorPanels(HardwareCapabilitiesDto? caps)
+    {
+        if (caps is not null)
+        {
+            if (caps.CpuVendor != CpuVendor.Unknown)
+            {
+                _cpuVendor = caps.CpuVendor;
+            }
+            _supportsRyzenSmu = caps.SupportsRyzenSmuTuning;
+            _supportsRyzenCo = caps.SupportsRyzenCurveOptimizer;
+            _ryzenCodeName = caps.RyzenCodeName ?? string.Empty;
+            _ryzenSmuStatus = caps.RyzenSmuStatus ?? string.Empty;
+        }
+
+        if (IntelPowerLimitsPanel is not null)
+        {
+            IntelPowerLimitsPanel.Visibility = _cpuVendor == CpuVendor.Intel
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        if (AmdRyzenTuningPanel is not null)
+        {
+            AmdRyzenTuningPanel.Visibility = _cpuVendor == CpuVendor.Amd
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+
+    private async void RyzenTuningToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        UpdateRyzenTuningVisuals(null);
+        await SendCpuPowerTuningAsync();
+    }
+
+    private void RyzenSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (!_suppressUiEvents && RyzenStapmSlider is not null && RyzenSlowPptSlider is not null && RyzenFastPptSlider is not null)
+        {
+            _suppressUiEvents = true;
+            try
+            {
+                if (ReferenceEquals(sender, RyzenStapmSlider))
+                {
+                    if (RyzenSlowPptSlider.Value < RyzenStapmSlider.Value)
+                        RyzenSlowPptSlider.Value = Math.Clamp(RyzenStapmSlider.Value, 15, 120);
+                    if (RyzenFastPptSlider.Value < RyzenSlowPptSlider.Value)
+                        RyzenFastPptSlider.Value = Math.Clamp(RyzenSlowPptSlider.Value, 20, 140);
+                }
+                else if (ReferenceEquals(sender, RyzenSlowPptSlider))
+                {
+                    if (RyzenSlowPptSlider.Value < RyzenStapmSlider.Value)
+                        RyzenStapmSlider.Value = Math.Clamp(RyzenSlowPptSlider.Value, 15, 100);
+                    if (RyzenFastPptSlider.Value < RyzenSlowPptSlider.Value)
+                        RyzenFastPptSlider.Value = Math.Clamp(RyzenSlowPptSlider.Value, 20, 140);
+                }
+                else if (ReferenceEquals(sender, RyzenFastPptSlider))
+                {
+                    if (RyzenFastPptSlider.Value < RyzenSlowPptSlider.Value)
+                        RyzenSlowPptSlider.Value = Math.Clamp(RyzenFastPptSlider.Value, 15, 120);
+                    if (RyzenSlowPptSlider.Value < RyzenStapmSlider.Value)
+                        RyzenStapmSlider.Value = Math.Clamp(RyzenSlowPptSlider.Value, 15, 100);
+                }
+            }
+            finally
+            {
+                _suppressUiEvents = false;
+            }
+        }
+
+        UpdateRyzenTuningVisuals(null);
+        if (_suppressUiEvents)
+        {
+            return;
+        }
+
+        _cpuPowerDebounceTimer.Stop();
+        _cpuPowerDebounceTimer.Start();
+    }
+
+    private void UpdateRyzenTuningVisuals(ServiceStateDto? state)
+    {
+        if (RyzenTuningToggle is null || RyzenStapmSlider is null || RyzenSlowPptSlider is null || RyzenFastPptSlider is null || RyzenTctlSlider is null || RyzenCoSlider is null)
+        {
+            return;
+        }
+
+        bool smuReady = _supportsRyzenSmu;
+        RyzenTuningToggle.IsEnabled = smuReady;
+        bool active = smuReady && RyzenTuningToggle.IsOn;
+
+        RyzenStapmSlider.IsEnabled = active;
+        RyzenSlowPptSlider.IsEnabled = active;
+        RyzenFastPptSlider.IsEnabled = active;
+        RyzenTctlSlider.IsEnabled = active;
+        RyzenCoSlider.IsEnabled = active && _supportsRyzenCo;
+
+        int stapm = Math.Clamp((int)Math.Round(RyzenStapmSlider.Value), 15, 100);
+        int slowPpt = Math.Clamp((int)Math.Round(RyzenSlowPptSlider.Value), 15, 120);
+        int fastPpt = Math.Clamp((int)Math.Round(RyzenFastPptSlider.Value), 20, 140);
+        int tctl = Math.Clamp((int)Math.Round(RyzenTctlSlider.Value), 65, 100);
+        int co = Math.Clamp((int)Math.Round(RyzenCoSlider.Value), -30, 0);
+
+        RyzenStapmValueText.Text = $"{stapm} W";
+        RyzenSlowPptValueText.Text = $"{slowPpt} W";
+        RyzenFastPptValueText.Text = $"{fastPpt} W";
+        RyzenTctlValueText.Text = FormatTemp(tctl, AppServiceLocator.Preferences.UseFahrenheit);
+        RyzenCoValueText.Text = co == 0 ? "0" : co.ToString();
+
+        if (RyzenSmuStatusBadgeText is not null)
+        {
+            RyzenSmuStatusBadgeText.Text = smuReady
+                ? string.Format(MainWindow.Loc("Perf_RyzenSmuReadyFormat", "SMU Ready ({0})"), string.IsNullOrWhiteSpace(_ryzenCodeName) ? "Ryzen" : _ryzenCodeName)
+                : MainWindow.Loc("Perf_RyzenSmuUnavailable", "SMU Unavailable");
+        }
+
+        if (RyzenLiveStatusText is not null)
+        {
+            string? liveMsg = state?.RyzenLastApplyStatus;
+            if (!smuReady && !string.IsNullOrWhiteSpace(_ryzenSmuStatus))
+            {
+                RyzenLiveStatusText.Text = _ryzenSmuStatus;
+            }
+            else if (smuReady && !_supportsRyzenCo)
+            {
+                string coMsg = MainWindow.Loc("Perf_RyzenCoLocked", "Curve Optimizer unsupported on this SMU");
+                RyzenLiveStatusText.Text = string.IsNullOrWhiteSpace(liveMsg) ? coMsg : $"{liveMsg} · {coMsg}";
+            }
+            else if (!string.IsNullOrWhiteSpace(liveMsg))
+            {
+                RyzenLiveStatusText.Text = string.Format(MainWindow.Loc("Perf_RyzenLiveStatusFormat", "SMU: {0}"), liveMsg);
+            }
+            else
+            {
+                RyzenLiveStatusText.Text = string.Empty;
+            }
+        }
     }
 
     private void PowerLimitSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)

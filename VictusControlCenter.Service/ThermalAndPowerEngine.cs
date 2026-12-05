@@ -46,6 +46,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private readonly HpBiosSettingsManager _biosSettings = new();
     private readonly DriverManager _driverManager = new();
     private readonly ServiceSettingsStore _settingsStore = new();
+    private readonly RyzenSmuTuningService _ryzenSmu = new();
     private readonly ChargeControlManager _chargeManager;
     private readonly OmenKeyWatcher _omenKeyWatcher = new();
 
@@ -90,6 +91,11 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private DateTime _pl2BurstStartedUtc = DateTime.MinValue;
     private DateTime _pl2LowPowerSinceUtc = DateTime.MinValue;
     private DateTime _lastPowerLimitHeartbeatUtc = DateTime.MinValue;
+    private string? _lastRyzenApplyStatus;
+    private DateTime _lastRyzenHeartbeatUtc = DateTime.MinValue;
+    private (int Stapm, int Fast, int Slow, int Tctl, int Co) _lastAppliedRyzen;
+    private bool _quietHoursActive;
+    private bool _lastQuietLightOff;
 
     private bool _userSessionFullscreenActive;
     private bool _userSessionIdle;
@@ -98,8 +104,14 @@ public sealed class ThermalAndPowerEngine : IDisposable
     private DateTime? _fanPurgeEndUtc;
 
     private OmenPowerMode EffectivePowerModeLocked => _runtimePowerModeOverride ?? _settings.PowerMode;
-    private OmenThermalMode EffectiveThermalModeLocked => _fanPurgeEndUtc.HasValue ? OmenThermalMode.Max : _settings.ThermalMode;
-    private bool EffectiveDynamicFanCurveLocked => !_fanPurgeEndUtc.HasValue && _settings.DynamicFanCurveEnabled;
+    private OmenThermalMode EffectiveThermalModeLocked =>
+        _fanPurgeEndUtc.HasValue
+            ? OmenThermalMode.Max
+            : (_quietHoursActive && _settings.QuietHours.ForceQuietFanMode ? OmenThermalMode.Quiet : _settings.ThermalMode);
+    private bool EffectiveDynamicFanCurveLocked =>
+        !_fanPurgeEndUtc.HasValue &&
+        !(_quietHoursActive && _settings.QuietHours.ForceQuietFanMode) &&
+        _settings.DynamicFanCurveEnabled;
 
     private bool _lightingIdlePaused;
     private bool _lightingLowBatteryPaused;
@@ -388,7 +400,12 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 LampArrayDeviceCount = _capabilities.LampArrayDeviceCount,
                 MatchedProfileName = _capabilities.MatchedProfileName,
                 IsPowerAwareSupported = _capabilities.IsPowerAwareSupported,
-                IsMaxFanSupported = _capabilities.IsMaxFanSupported
+                IsMaxFanSupported = _capabilities.IsMaxFanSupported,
+                CpuVendor = _capabilities.CpuVendor,
+                SupportsRyzenSmuTuning = _capabilities.SupportsRyzenSmuTuning,
+                SupportsRyzenCurveOptimizer = _capabilities.SupportsRyzenCurveOptimizer,
+                RyzenCodeName = _capabilities.RyzenCodeName,
+                RyzenSmuStatus = _capabilities.RyzenSmuStatus
             };
         }
     }
@@ -470,6 +487,15 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 Pl2Watts = _settings.Pl2Watts > 0 ? Math.Clamp(_settings.Pl2Watts, 25, 175) : 90,
                 TccOffsetC = Math.Clamp(_settings.TccOffsetC, 0, 35),
                 EffectivePl1Watts = effPl1,
+                RyzenTuningEnabled = _settings.RyzenTuningEnabled,
+                RyzenStapmWatts = Math.Clamp(_settings.RyzenStapmWatts > 0 ? _settings.RyzenStapmWatts : 45, 15, 100),
+                RyzenFastPptWatts = Math.Clamp(_settings.RyzenFastPptWatts > 0 ? _settings.RyzenFastPptWatts : 65, 20, 140),
+                RyzenSlowPptWatts = Math.Clamp(_settings.RyzenSlowPptWatts > 0 ? _settings.RyzenSlowPptWatts : 54, 15, 120),
+                RyzenTctlTempC = Math.Clamp(_settings.RyzenTctlTempC > 0 ? _settings.RyzenTctlTempC : 95, 65, 100),
+                RyzenCurveOptimizerAllCore = Math.Clamp(_settings.RyzenCurveOptimizerAllCore, -30, 0),
+                RyzenLastApplyStatus = _lastRyzenApplyStatus,
+                QuietHours = NormalizeQuietHours(_settings.QuietHours),
+                QuietHoursActive = _quietHoursActive,
                 LastWmiError = _bios.LastWmiError
             };
         }
@@ -776,14 +802,64 @@ public sealed class ThermalAndPowerEngine : IDisposable
             {
                 _settings.TccOffsetC = Math.Clamp(req.TccOffsetC.Value, 0, 35);
             }
+            if (req.RyzenTuningEnabled.HasValue)
+            {
+                _settings.RyzenTuningEnabled = req.RyzenTuningEnabled.Value;
+            }
+            if (req.RyzenStapmWatts.HasValue)
+            {
+                _settings.RyzenStapmWatts = Math.Clamp(req.RyzenStapmWatts.Value, 15, 100);
+            }
+            if (req.RyzenSlowPptWatts.HasValue)
+            {
+                _settings.RyzenSlowPptWatts = Math.Clamp(Math.Max(req.RyzenSlowPptWatts.Value, _settings.RyzenStapmWatts), 15, 120);
+            }
+            else if (_settings.RyzenSlowPptWatts < _settings.RyzenStapmWatts)
+            {
+                _settings.RyzenSlowPptWatts = Math.Clamp(_settings.RyzenStapmWatts, 15, 120);
+            }
+            if (req.RyzenFastPptWatts.HasValue)
+            {
+                _settings.RyzenFastPptWatts = Math.Clamp(Math.Max(req.RyzenFastPptWatts.Value, _settings.RyzenSlowPptWatts), 20, 140);
+            }
+            else if (_settings.RyzenFastPptWatts < _settings.RyzenSlowPptWatts)
+            {
+                _settings.RyzenFastPptWatts = Math.Clamp(_settings.RyzenSlowPptWatts, 20, 140);
+            }
+            if (req.RyzenTctlTempC.HasValue)
+            {
+                _settings.RyzenTctlTempC = Math.Clamp(req.RyzenTctlTempC.Value, 65, 100);
+            }
+            if (req.RyzenCurveOptimizerAllCore.HasValue)
+            {
+                _settings.RyzenCurveOptimizerAllCore = Math.Clamp(req.RyzenCurveOptimizerAllCore.Value, -30, 0);
+            }
 
             bool ok = _winPower.TryApplyCpuPowerTuning(
                 _settings.CpuBoostMode,
                 _settings.MaxCpuStateOnBatteryPercent,
                 out string? error);
-            EvaluateCpuPowerLimitsAndTcc(_latestCpuTempC, forceApply: true);
+            if (_capabilities.CpuVendor == CpuVendor.Amd)
+            {
+                EvaluateAmdRyzenTuningLocked(forceApply: true);
+            }
+            else
+            {
+                EvaluateCpuPowerLimitsAndTcc(_latestCpuTempC, forceApply: true);
+            }
             _settingsStore.Save(_settings);
             return (ok, error);
+        }
+    }
+
+    public (bool Success, string? Error) SetQuietHours(QuietHoursConfigDto req)
+    {
+        lock (_stateLock)
+        {
+            _settings.QuietHours = NormalizeQuietHours(req);
+            EvaluateQuietHoursLocked(forceApply: true);
+            _settingsStore.Save(_settings);
+            return (true, null);
         }
     }
 
@@ -824,8 +900,19 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 _settings.Pl1Watts = 55;
                 _settings.Pl2Watts = 90;
                 _settings.TccOffsetC = 0;
+                _settings.RyzenTuningEnabled = false;
+                _settings.RyzenStapmWatts = 45;
+                _settings.RyzenFastPptWatts = 65;
+                _settings.RyzenSlowPptWatts = 54;
+                _settings.RyzenTctlTempC = 95;
+                _settings.RyzenCurveOptimizerAllCore = 0;
                 _settings.CpuBoostMode = CpuBoostMode.SystemDefault;
                 _settings.MaxCpuStateOnBatteryPercent = 100;
+
+                if (_capabilities.CpuVendor == CpuVendor.Amd)
+                {
+                    EvaluateAmdRyzenTuningLocked(forceApply: true);
+                }
 
                 ok &= _bios.SetMaxFan(false);
                 _ = _bios.SetSwFanControlLevel(0, 0, _capabilities.Is3Fan ? (byte)0 : null);
@@ -949,6 +1036,9 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 }
             }
 
+            CpuVendor cpuVendor = BiosWmiClient.DetectCpuVendor(cpuName);
+            _ryzenSmu.Probe(cpuVendor);
+
             _capabilities = new HardwareCapabilitiesDto
             {
                 SystemId = systemId,
@@ -974,11 +1064,18 @@ public sealed class ThermalAndPowerEngine : IDisposable
                 LampArrayDeviceCount = 0,
                 MatchedProfileName = matchedProfileName,
                 IsPowerAwareSupported = perfPlatform?.IsPowerAwareSupported ?? false,
-                IsMaxFanSupported = perfPlatform?.IsMaxFanSupported ?? true
+                IsMaxFanSupported = perfPlatform?.IsMaxFanSupported ?? true,
+                CpuVendor = cpuVendor,
+                SupportsRyzenSmuTuning = _ryzenSmu.IsSupported,
+                SupportsRyzenCurveOptimizer = _ryzenSmu.SupportsCurveOptimizer,
+                RyzenCodeName = _ryzenSmu.CodeName,
+                RyzenSmuStatus = _ryzenSmu.StatusSummary
             };
 
             // Restore persisted mode/thermal/lighting state at service startup.
             _winPower.CaptureBaselineBoostMode(_settings.CpuBoostMode);
+            _settings.QuietHours = NormalizeQuietHours(_settings.QuietHours);
+            _quietHoursActive = IsWithinQuietHours(DateTime.Now, _settings.QuietHours);
             ApplyPowerModeInternal(_settings.PowerMode, out _);
             ApplyThermalControlInternal(out _);
             EnsureDiscreteGraphicsForIrBypass();
@@ -986,7 +1083,14 @@ public sealed class ThermalAndPowerEngine : IDisposable
             {
                 _winPower.TryApplyCpuPowerTuning(_settings.CpuBoostMode, _settings.MaxCpuStateOnBatteryPercent, out _);
             }
-            if (_settings.CustomPowerLimitsEnabled || _settings.TccOffsetC > 0)
+            if (cpuVendor == CpuVendor.Amd)
+            {
+                if (_settings.RyzenTuningEnabled)
+                {
+                    EvaluateAmdRyzenTuningLocked(forceApply: true);
+                }
+            }
+            else if (_settings.CustomPowerLimitsEnabled || _settings.TccOffsetC > 0)
             {
                 EvaluateCpuPowerLimitsAndTcc(_latestCpuTempC, forceApply: true);
             }
@@ -1069,7 +1173,15 @@ public sealed class ThermalAndPowerEngine : IDisposable
             }
 
             EvaluatePowerAutomation(cpuUsage, gpuTemp);
-            EvaluateCpuPowerLimitsAndTcc(cpuTemp, forceApply: false);
+            EvaluateQuietHoursLocked();
+            if (_capabilities.CpuVendor == CpuVendor.Amd)
+            {
+                EvaluateAmdRyzenTuningLocked(forceApply: false);
+            }
+            else
+            {
+                EvaluateCpuPowerLimitsAndTcc(cpuTemp, forceApply: false);
+            }
             EvaluateDynamicPowerCoordination(cpuTemp, effectiveIrTemp);
             EvaluateDynamicFanCurve(cpuTemp, gpuTemp, effectiveIrTemp);
             EvaluateQuietFanControl(cpuTemp, gpuTemp, forceApply: false);
@@ -1987,18 +2099,27 @@ public sealed class ThermalAndPowerEngine : IDisposable
             _bios.WarmUpConnection();
             _lastAppliedPl1Watts = 0;
             _lastAppliedPl2Watts = 0;
+            _lastAppliedRyzen = default;
             _lastBiosPowerLimitAccepted = false;
             _lastAppliedCurveKrpm = 0;
             _curveNeedsSeed = true;
             _hysteresisRefTempC = null;
 
+            _quietHoursActive = IsWithinQuietHours(DateTime.Now, _settings.QuietHours);
             ApplyPowerModeInternal(EffectivePowerModeLocked, out _);
             ApplyThermalControlInternal(out _, enteredManual: EffectiveThermalModeLocked == OmenThermalMode.Manual);
             if (_settings.CpuBoostMode != CpuBoostMode.SystemDefault || _settings.MaxCpuStateOnBatteryPercent < 100)
             {
                 _winPower.TryApplyCpuPowerTuning(_settings.CpuBoostMode, _settings.MaxCpuStateOnBatteryPercent, out _);
             }
-            if (_settings.CustomPowerLimitsEnabled || _settings.TccOffsetC > 0)
+            if (_capabilities.CpuVendor == CpuVendor.Amd)
+            {
+                if (_settings.RyzenTuningEnabled)
+                {
+                    EvaluateAmdRyzenTuningLocked(forceApply: true);
+                }
+            }
+            else if (_settings.CustomPowerLimitsEnabled || _settings.TccOffsetC > 0)
             {
                 EvaluateCpuPowerLimitsAndTcc(_latestCpuTempC, forceApply: true);
             }
@@ -2046,8 +2167,10 @@ public sealed class ThermalAndPowerEngine : IDisposable
         }
 
         _lightingLowBatteryPaused = ShouldPauseLightingForLowBatteryLocked();
+        bool quietLightOff = IsQuietHoursLightingOffLocked();
         int brightness = ResolveTargetLightingBrightnessLocked();
-        bool effectiveOn = _settings.FourZoneEnabled && !_lightingIdlePaused && !_lightingLowBatteryPaused;
+        bool effectiveOn = _settings.FourZoneEnabled && !_lightingIdlePaused && !_lightingLowBatteryPaused && !quietLightOff;
+        _lastQuietLightOff = quietLightOff;
         _lastAppliedLightingBrightness = brightness;
         _bios.SetFourZoneBrightness(effectiveOn, brightness);
         if (effectiveOn && _settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
@@ -2076,17 +2199,33 @@ public sealed class ThermalAndPowerEngine : IDisposable
         return onBattery && pct > 0 && pct <= threshold;
     }
 
+    private bool IsQuietHoursLightingOffLocked() =>
+        _quietHoursActive &&
+        _settings.QuietHours.DimKeyboardLighting &&
+        _settings.QuietHours.QuietKeyboardBrightness <= 0;
+
     private int ResolveTargetLightingBrightnessLocked()
     {
+        int baseBrightness;
         if (!_settings.SeparateAcBatteryBrightness)
         {
-            return Math.Clamp(_settings.FourZoneBrightness, 0, 100);
+            baseBrightness = Math.Clamp(_settings.FourZoneBrightness, 0, 100);
+        }
+        else
+        {
+            bool onAc = !GetSystemPowerStatus(out SYSTEM_POWER_STATUS sps) || sps.ACLineStatus != 0;
+            baseBrightness = onAc
+                ? Math.Clamp(_settings.AcBrightness, 0, 100)
+                : Math.Clamp(_settings.BatteryBrightness, 0, 100);
         }
 
-        bool onAc = !GetSystemPowerStatus(out SYSTEM_POWER_STATUS sps) || sps.ACLineStatus != 0;
-        return onAc
-            ? Math.Clamp(_settings.AcBrightness, 0, 100)
-            : Math.Clamp(_settings.BatteryBrightness, 0, 100);
+        if (_quietHoursActive && _settings.QuietHours.DimKeyboardLighting)
+        {
+            int cap = Math.Clamp(_settings.QuietHours.QuietKeyboardBrightness, 0, 50);
+            return Math.Min(baseBrightness, cap);
+        }
+
+        return baseBrightness;
     }
 
     private void EvaluateLightingPowerPolicyLocked()
@@ -2098,25 +2237,143 @@ public sealed class ThermalAndPowerEngine : IDisposable
 
         bool onAc = !GetSystemPowerStatus(out SYSTEM_POWER_STATUS sps) || sps.ACLineStatus != 0;
         bool lowBatPause = ShouldPauseLightingForLowBatteryLocked();
+        bool quietLightOff = IsQuietHoursLightingOffLocked();
         int desiredBrightness = ResolveTargetLightingBrightnessLocked();
 
         bool changed = lowBatPause != _lightingLowBatteryPaused ||
+                       quietLightOff != _lastQuietLightOff ||
                        (_lastLightingOnAc.HasValue && _lastLightingOnAc.Value != onAc && _settings.SeparateAcBatteryBrightness) ||
                        desiredBrightness != _lastAppliedLightingBrightness;
 
         _lastLightingOnAc = onAc;
         _lightingLowBatteryPaused = lowBatPause;
+        _lastQuietLightOff = quietLightOff;
 
         if (changed)
         {
             _lastAppliedLightingBrightness = desiredBrightness;
-            _bios.SetFourZoneBrightness(!lowBatPause, desiredBrightness);
-            if (!lowBatPause && _settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
+            bool enableBacklight = !lowBatPause && !quietLightOff;
+            _bios.SetFourZoneBrightness(enableBacklight, desiredBrightness);
+            if (enableBacklight && _settings.LightingEffect == LightingEffectMode.Static && _settings.FourZoneColors.Count > 0)
             {
                 _bios.SetZoneColors(ScaleZoneColors(_settings.FourZoneColors, desiredBrightness));
             }
             Array.Clear(_lastEffectZoneColors);
             SignalLightingLoop();
+        }
+    }
+
+    private void EvaluateQuietHoursLocked(bool forceApply = false)
+    {
+        bool shouldBeActive = IsWithinQuietHours(DateTime.Now, _settings.QuietHours);
+        bool stateChanged = shouldBeActive != _quietHoursActive;
+        _quietHoursActive = shouldBeActive;
+
+        if (stateChanged || forceApply)
+        {
+            ApplyThermalControlInternal(out _, enteredManual: EffectiveThermalModeLocked == OmenThermalMode.Manual);
+            EvaluateLightingPowerPolicyLocked();
+            SignalLightingLoop();
+        }
+    }
+
+    private static QuietHoursConfigDto NormalizeQuietHours(QuietHoursConfigDto? cfg)
+    {
+        if (cfg is null)
+        {
+            return new QuietHoursConfigDto();
+        }
+
+        return new QuietHoursConfigDto
+        {
+            Enabled = cfg.Enabled,
+            StartHour = Math.Clamp(cfg.StartHour, 0, 23),
+            StartMinute = Math.Clamp(cfg.StartMinute, 0, 59),
+            EndHour = Math.Clamp(cfg.EndHour, 0, 23),
+            EndMinute = Math.Clamp(cfg.EndMinute, 0, 59),
+            ForceQuietFanMode = cfg.ForceQuietFanMode,
+            DimKeyboardLighting = cfg.DimKeyboardLighting,
+            QuietKeyboardBrightness = Math.Clamp(cfg.QuietKeyboardBrightness, 0, 50)
+        };
+    }
+
+    private static bool IsWithinQuietHours(DateTime localNow, QuietHoursConfigDto cfg)
+    {
+        if (!cfg.Enabled)
+        {
+            return false;
+        }
+
+        int nowMin = localNow.Hour * 60 + localNow.Minute;
+        int startMin = Math.Clamp(cfg.StartHour, 0, 23) * 60 + Math.Clamp(cfg.StartMinute, 0, 59);
+        int endMin = Math.Clamp(cfg.EndHour, 0, 23) * 60 + Math.Clamp(cfg.EndMinute, 0, 59);
+
+        if (startMin == endMin)
+        {
+            return true;
+        }
+
+        return startMin < endMin
+            ? nowMin >= startMin && nowMin < endMin
+            : nowMin >= startMin || nowMin < endMin;
+    }
+
+    private void EvaluateAmdRyzenTuningLocked(bool forceApply = false)
+    {
+        if (_capabilities.CpuVendor != CpuVendor.Amd)
+        {
+            return;
+        }
+
+        int stapm = Math.Clamp(_settings.RyzenStapmWatts > 0 ? _settings.RyzenStapmWatts : 45, 15, 100);
+        int slow = Math.Clamp(Math.Max(_settings.RyzenSlowPptWatts > 0 ? _settings.RyzenSlowPptWatts : 54, stapm), 15, 120);
+        int fast = Math.Clamp(Math.Max(_settings.RyzenFastPptWatts > 0 ? _settings.RyzenFastPptWatts : 65, slow), 20, 140);
+        int tctl = Math.Clamp(_settings.RyzenTctlTempC > 0 ? _settings.RyzenTctlTempC : 95, 65, 100);
+        int coAll = Math.Clamp(_settings.RyzenCurveOptimizerAllCore, -30, 0);
+
+        if (!_settings.RyzenTuningEnabled)
+        {
+            if (forceApply && _lastAppliedRyzen != default)
+            {
+                if (_lastAppliedRyzen.Co != 0)
+                {
+                    _ryzenSmu.ResetCurveOptimizer();
+                }
+
+                (int basePl1, int basePl2) = GetTargetPowerLimits();
+                _ = _bios.SetCpuPowerLimits(basePl1, basePl2);
+                _lastAppliedRyzen = default;
+                _lastRyzenApplyStatus = "Default policy";
+            }
+
+            _effectivePl1Watts = stapm;
+            return;
+        }
+
+        _effectivePl1Watts = stapm;
+        DateTime now = DateTime.UtcNow;
+        var currentTuple = (stapm, fast, slow, tctl, coAll);
+        bool heartbeatDue = (now - _lastRyzenHeartbeatUtc) >= TimeSpan.FromSeconds(25);
+
+        if (!forceApply && currentTuple == _lastAppliedRyzen && !heartbeatDue)
+        {
+            return;
+        }
+
+        _lastAppliedRyzen = currentTuple;
+        _lastRyzenHeartbeatUtc = now;
+
+        if (_ryzenSmu.IsSupported)
+        {
+            var (_, status) = _ryzenSmu.ApplyLimits(stapm, fast, slow, tctl, coAll);
+            _lastRyzenApplyStatus = status;
+        }
+        else
+        {
+            bool wmiOk = _bios.SetCpuPowerLimits(stapm, fast);
+            _lastRyzenApplyStatus = wmiOk
+                ? $"BIOS WMI power limits ({stapm}W / {fast}W); PawnIO SMU unavailable"
+                : _ryzenSmu.StatusSummary;
         }
     }
 
@@ -2158,6 +2415,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
                          _settings.FourZoneEnabled &&
                          !_lightingIdlePaused &&
                          !_lightingLowBatteryPaused &&
+                         !IsQuietHoursLightingOffLocked() &&
                          brightness > 0 &&
                          mode != LightingEffectMode.Static;
                 tempC = Math.Max(_latestCpuTempC ?? 45.0, _latestGpuTempC ?? 40.0);
@@ -2460,6 +2718,7 @@ public sealed class ThermalAndPowerEngine : IDisposable
         _lightingSignal.Dispose();
         _omenKeyWatcher.Dispose();
         _chargeManager.Dispose();
+        _ryzenSmu.Dispose();
         _cpuTempReader.Dispose();
         _nvidiaTempReader.Dispose();
         _nvidiaGpuControl.Dispose();

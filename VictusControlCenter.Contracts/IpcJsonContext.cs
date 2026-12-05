@@ -49,6 +49,7 @@ namespace VictusControlCenter.Contracts;
 [JsonSerializable(typeof(List<BatteryHealthHistoryEntryDto>))]
 [JsonSerializable(typeof(UserProfilePresetDto))]
 [JsonSerializable(typeof(List<UserProfilePresetDto>))]
+[JsonSerializable(typeof(QuietHoursConfigDto))]
 public sealed partial class IpcJsonContext : JsonSerializerContext
 {
 }

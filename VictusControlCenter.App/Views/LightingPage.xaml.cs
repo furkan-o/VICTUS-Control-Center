@@ -1,4 +1,9 @@
-﻿using Microsoft.UI;
+﻿using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Security.Principal;
+using System.Text;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -23,6 +28,7 @@ public sealed partial class LightingPage : Page
     ];
 
     private bool _isInitializing = true;
+    private KeyboardLightingType _cachedKeyboardType = KeyboardLightingType.Unknown;
 
     public LightingPage()
     {
@@ -93,7 +99,7 @@ public sealed partial class LightingPage : Page
         VhfDriverLabel.Text = p.GetString("Lighting_VhfDriver");
         LampCountLabel.Text = p.GetString("Lighting_DeviceCount");
         KeyboardTypeLabel.Text = p.GetString("Lighting_KeyboardLayout");
-        InstallDriverButton.Content = p.GetString("Lighting_InstallDriverBtn");
+        InstallDriverButtonText.Text = p.GetString("Lighting_InstallDriverBtn");
         OpenWinSettingsButton.Content = p.GetString("Lighting_OpenWinSettingsBtn");
         ApplyLampArrayButton.Content = p.GetString("Lighting_ApplyLampArrayBtn");
         FallbackTitleText.Text = p.GetString("Lighting_FallbackTitle");
@@ -169,6 +175,7 @@ public sealed partial class LightingPage : Page
                 ? string.Join(" | ", lampStatus.Devices.Select(d => $"{d.Name} [{d.LampCount} {(d.IsVhfOmen ? "VHF" : "HID")}]"))
                 : prefs.GetString("Lighting_NoLampArrayDetail");
 
+            _cachedKeyboardType = caps?.KeyboardType ?? KeyboardLightingType.Unknown;
             KeyboardTypeValue.Text = FormatKeyboardLightingType(caps?.KeyboardType, prefs);
 
             if (state is not null)
@@ -272,7 +279,39 @@ public sealed partial class LightingPage : Page
         try
         {
             var p = AppServiceLocator.Preferences;
-            var (success, error) = await AppServiceLocator.PipeClient.InstallOmenLightingDriverAsync();
+            bool success;
+            bool cancelled = false;
+            string? error;
+
+            if (IsCurrentProcessAdministrator())
+            {
+                (success, error) = await AppServiceLocator.PipeClient.InstallOmenLightingDriverAsync();
+            }
+            else
+            {
+                KeyboardLightingType kbType = _cachedKeyboardType;
+                if (kbType == KeyboardLightingType.Unknown)
+                {
+                    HardwareCapabilitiesDto? caps = await AppServiceLocator.PipeClient.GetCapabilitiesAsync();
+                    if (caps is not null)
+                    {
+                        kbType = caps.KeyboardType;
+                        _cachedKeyboardType = kbType;
+                    }
+                }
+
+                int lightingDevice = kbType == KeyboardLightingType.Rgb ? 3 : 0;
+                (success, cancelled, error) = await RunElevatedDriverInstallAsync(lightingDevice);
+            }
+
+            if (cancelled)
+            {
+                ShowStatus(
+                    MainWindow.Loc("Lighting_DriverInstallCancelled", "Administrator approval (UAC) was cancelled."),
+                    InfoBarSeverity.Warning);
+                return;
+            }
+
             if (success)
             {
                 ShowStatus(p.GetString("Lighting_DriverInstallSuccess"), InfoBarSeverity.Success);
@@ -282,6 +321,7 @@ public sealed partial class LightingPage : Page
                 ShowStatus(error ?? p.GetString("Lighting_DriverInstallFail"), InfoBarSeverity.Error);
             }
 
+            AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
             await RefreshAllAsync();
         }
         finally
@@ -290,6 +330,222 @@ public sealed partial class LightingPage : Page
             DriverProgress.Visibility = Visibility.Collapsed;
             InstallDriverButton.IsEnabled = true;
         }
+    }
+
+    private static bool IsCurrentProcessAdministrator()
+    {
+        try
+        {
+            using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+            var principal = new WindowsPrincipal(identity);
+            return principal.IsInRole(WindowsBuiltInRole.Administrator);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static Task<(bool Success, bool Cancelled, string? Error)> RunElevatedDriverInstallAsync(int lightingDevice)
+    {
+        return Task.Run(() =>
+        {
+            string resultFile = Path.Combine(Path.GetTempPath(), $"vcc-omenlighting-{Guid.NewGuid():N}.txt");
+            try
+            {
+                string infPath = FindOmenLightingInfPath() ?? string.Empty;
+                string psScript = BuildElevatedDriverInstallScript(resultFile, infPath, lightingDevice);
+                string encodedCommand = Convert.ToBase64String(Encoding.Unicode.GetBytes(psScript));
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encodedCommand}",
+                    UseShellExecute = true,
+                    Verb = "runas",
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+
+                using var proc = Process.Start(psi);
+                if (proc is null)
+                {
+                    return (false, false, "Failed to launch elevated installer process.");
+                }
+
+                if (!proc.WaitForExit(45_000))
+                {
+                    try { proc.Kill(); } catch { }
+                    return (false, false, "Timed out waiting for elevated driver installation.");
+                }
+
+                string status = File.Exists(resultFile) ? File.ReadAllText(resultFile).Trim() : string.Empty;
+                if (proc.ExitCode == 0 && string.Equals(status, "OK", StringComparison.OrdinalIgnoreCase))
+                {
+                    return (true, false, (string?)null);
+                }
+
+                if (status.StartsWith("ERR:", StringComparison.OrdinalIgnoreCase))
+                {
+                    return (false, false, status[4..].Trim());
+                }
+
+                return (proc.ExitCode == 0, false, proc.ExitCode == 0 ? null : $"Driver installer exited with code {proc.ExitCode}.");
+            }
+            catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                return (false, true, (string?)null);
+            }
+            catch (Exception ex)
+            {
+                return (false, false, ex.Message);
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(resultFile))
+                    {
+                        File.Delete(resultFile);
+                    }
+                }
+                catch
+                {
+                    // Ignore temp file cleanup failures.
+                }
+            }
+        });
+    }
+
+    private static string? FindOmenLightingInfPath()
+    {
+        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        string[] candidates =
+        [
+            Path.Combine(AppContext.BaseDirectory, "Drivers", "OMENLighting", "OMENLighting.inf"),
+            Path.Combine(programFiles, "VictusControlCenter", "Service", "Drivers", "OMENLighting", "OMENLighting.inf")
+        ];
+
+        foreach (string path in candidates)
+        {
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        try
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir is not null)
+            {
+                string candidate = Path.Combine(dir.FullName, "Drivers", "OMENLighting", "OMENLighting.inf");
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+                dir = dir.Parent;
+            }
+        }
+        catch
+        {
+            // Ignore directory walk failures.
+        }
+
+        return null;
+    }
+
+    private static string BuildElevatedDriverInstallScript(string resultFile, string infPath, int lightingDevice)
+    {
+        static string EscapeSingleQuoted(string value) => value.Replace("'", "''");
+
+        string escapedResult = EscapeSingleQuoted(resultFile);
+        string escapedInf = EscapeSingleQuoted(infPath);
+        string escapedPipe = EscapeSingleQuoted(IpcConstants.PipeName);
+        string escapedCmd = EscapeSingleQuoted(IpcConstants.CommandInstallOmenLightingDriver);
+
+        return $$"""
+            $ErrorActionPreference = 'Stop'
+            $resultFile = '{{escapedResult}}'
+            $infPath = '{{escapedInf}}'
+            $lightingDevice = {{lightingDevice}}
+            function Write-Result([string]$msg) {
+                [System.IO.File]::WriteAllText($resultFile, $msg, [System.Text.Encoding]::UTF8)
+            }
+            try {
+                try {
+                    $pipe = New-Object System.IO.Pipes.NamedPipeClientStream('.', '{{escapedPipe}}', [System.IO.Pipes.PipeDirection]::InOut)
+                    try {
+                        $pipe.Connect(2000)
+                        $pipe.ReadMode = [System.IO.Pipes.PipeTransmissionMode]::Message
+                        $reqBytes = [System.Text.Encoding]::UTF8.GetBytes('{"Command":"{{escapedCmd}}","PayloadJson":null}')
+                        $pipe.Write($reqBytes, 0, $reqBytes.Length)
+                        $pipe.Flush()
+                        $buf = New-Object byte[] 4096
+                        $ms = New-Object System.IO.MemoryStream
+                        try {
+                            do {
+                                $read = $pipe.Read($buf, 0, $buf.Length)
+                                if ($read -le 0) { break }
+                                $ms.Write($buf, 0, $read)
+                            } while (-not $pipe.IsMessageComplete)
+                            $respText = [System.Text.Encoding]::UTF8.GetString($ms.ToArray())
+                            if (-not [string]::IsNullOrWhiteSpace($respText)) {
+                                $resp = $respText | ConvertFrom-Json
+                                if ($resp.Success) {
+                                    Write-Result 'OK'
+                                    exit 0
+                                } else {
+                                    $err = if ($resp.Error) { [string]$resp.Error } else { 'Driver installation failed.' }
+                                    Write-Result ('ERR:' + $err)
+                                    exit 1
+                                }
+                            }
+                        } finally {
+                            $ms.Dispose()
+                        }
+                    } finally {
+                        $pipe.Dispose()
+                    }
+                } catch {
+                    # Service pipe unavailable; fall back to direct elevated pnputil installation.
+                }
+
+                if ([string]::IsNullOrWhiteSpace($infPath) -or -not (Test-Path -LiteralPath $infPath)) {
+                    Write-Result 'ERR:OMENLighting.inf was not found.'
+                    exit 1
+                }
+
+                $enumOut = (& pnputil.exe /enum-drivers /class HIDClass | Out-String)
+                foreach ($block in ($enumOut -split '(\r?\n){2,}')) {
+                    if ($block -match 'omenlighting\.inf' -and $block -match '(?m)^[^\r\n:]+:\s*(oem\d+\.inf)\b') {
+                        & pnputil.exe /delete-driver $Matches[1] /uninstall /force | Out-Null
+                    }
+                }
+
+                $paramsKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\OMENLighting\Parameters'
+                if (-not (Test-Path -LiteralPath $paramsKey)) {
+                    New-Item -Path $paramsKey -Force | Out-Null
+                }
+                Set-ItemProperty -Path $paramsKey -Name 'LightingDevice' -Value $lightingDevice -Type DWord
+
+                $addOut = (& pnputil.exe /add-driver $infPath /install 2>&1 | Out-String)
+                $pnpExit = $LASTEXITCODE
+                if ($pnpExit -ne 0 -and $pnpExit -ne 3010) {
+                    Write-Result ('ERR:pnputil /add-driver failed (exit ' + $pnpExit + '): ' + $addOut.Trim())
+                    exit 1
+                }
+
+                Set-ItemProperty -Path $paramsKey -Name 'LightingDevice' -Value $lightingDevice -Type DWord
+                & pnputil.exe /restart-device 'ROOT\OMENLighting\0' 2>$null | Out-Null
+                & sc.exe start OMENLighting 2>$null | Out-Null
+
+                Write-Result 'OK'
+                exit 0
+            } catch {
+                Write-Result ('ERR:' + $_.Exception.Message)
+                exit 1
+            }
+            """;
     }
 
     private async void OpenWinSettingsButton_Click(object sender, RoutedEventArgs e)

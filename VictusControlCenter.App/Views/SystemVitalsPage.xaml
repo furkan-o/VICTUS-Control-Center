@@ -1019,6 +1019,150 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+
+            <!-- Windows 11-Style Device & Hardware Specs Card -->
+            <Border Style="{StaticResource OmenCardStyle}">
+                <StackPanel Spacing="14">
+                    <Grid>
+                        <Border
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            PointerPressed="DeviceSpecsHeader_PointerPressed">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Style="{StaticResource OmenCardHeaderIconStyle}" Glyph="&#xE7F8;" />
+                                <TextBlock
+                                    x:Name="DeviceSpecsCardTitle"
+                                    Style="{StaticResource OmenCardTitleStyle}"
+                                    Text="DEVICE &amp; HARDWARE SPECS" />
+                            </StackPanel>
+                        </Border>
+                        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                            <Button
+                                x:Name="CopySpecsButton"
+                                Padding="10,4"
+                                Click="CopySpecsButton_Click"
+                                Style="{StaticResource OmenSegmentButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" FontSize="11" Glyph="&#xE8C8;" />
+                                    <TextBlock x:Name="CopySpecsButtonText" FontSize="11" Text="Copy" />
+                                </StackPanel>
+                            </Button>
+                            <Button
+                                x:Name="DeviceSpecsToggleButton"
+                                Padding="8,4"
+                                Click="DeviceSpecsToggleButton_Click"
+                                Content="Hide ▴"
+                                FontSize="11"
+                                Style="{StaticResource OmenSegmentButtonStyle}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 4 Summary Tiles -->
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                            <StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{ThemeResource OmenMutedTextBrush}" Glyph="&#xE950;" />
+                                    <TextBlock x:Name="SpecTileProcessorLabel" FontSize="11" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="Processor" />
+                                </StackPanel>
+                                <TextBlock x:Name="SpecTileProcessorValue" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="--" TextWrapping="Wrap" MaxLines="2" />
+                                <TextBlock x:Name="SpecTileProcessorSub" FontSize="11" Foreground="{ThemeResource OmenMutedTextBrush}" Text="--" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                            <StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{ThemeResource OmenMutedTextBrush}" Glyph="&#xE964;" />
+                                    <TextBlock x:Name="SpecTileRamLabel" FontSize="11" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="Installed RAM" />
+                                </StackPanel>
+                                <TextBlock x:Name="SpecTileRamValue" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="--" />
+                                <TextBlock x:Name="SpecTileRamSub" FontSize="11" Foreground="{ThemeResource OmenMutedTextBrush}" Text="--" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                            <StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{ThemeResource OmenMutedTextBrush}" Glyph="&#xE7F4;" />
+                                    <TextBlock x:Name="SpecTileGpuLabel" FontSize="11" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="Graphics card" />
+                                </StackPanel>
+                                <TextBlock x:Name="SpecTileGpuValue" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="--" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="SpecTileGpuSub" FontSize="11" Foreground="{ThemeResource OmenMutedTextBrush}" Text="--" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="3" Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                            <StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{ThemeResource OmenMutedTextBrush}" Glyph="&#xEDA2;" />
+                                    <TextBlock x:Name="SpecTileStorageLabel" FontSize="11" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="Storage" />
+                                </StackPanel>
+                                <TextBlock x:Name="SpecTileStorageValue" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="--" />
+                                <TextBlock x:Name="SpecTileStorageSub" FontSize="11" Foreground="{ThemeResource OmenMutedTextBrush}" Text="--" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Collapsible Detailed Device Info Table -->
+                    <Border
+                        x:Name="DeviceSpecsDetailsPanel"
+                        Background="{ThemeResource OmenControlSurfaceBrush}"
+                        BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="14,12">
+                        <Grid ColumnSpacing="20" RowSpacing="7">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock x:Name="SpecRowDeviceNameLabel" Grid.Row="0" Grid.Column="0" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="Device name" />
+                            <TextBlock x:Name="SpecRowDeviceNameValue" Grid.Row="0" Grid.Column="1" FontSize="12" Foreground="{ThemeResource OmenPrimaryTextBrush}" IsTextSelectionEnabled="True" Text="--" />
+
+                            <TextBlock x:Name="SpecRowModelLabel" Grid.Row="1" Grid.Column="0" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="Laptop model" />
+                            <TextBlock x:Name="SpecRowModelValue" Grid.Row="1" Grid.Column="1" FontSize="12" Foreground="{ThemeResource OmenPrimaryTextBrush}" IsTextSelectionEnabled="True" Text="--" />
+
+                            <TextBlock x:Name="SpecRowProcessorLabel" Grid.Row="2" Grid.Column="0" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="Processor" />
+                            <TextBlock x:Name="SpecRowProcessorValue" Grid.Row="2" Grid.Column="1" FontSize="12" Foreground="{ThemeResource OmenPrimaryTextBrush}" IsTextSelectionEnabled="True" Text="--" TextWrapping="Wrap" />
+
+                            <TextBlock x:Name="SpecRowRamLabel" Grid.Row="3" Grid.Column="0" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="Installed RAM" />
+                            <TextBlock x:Name="SpecRowRamValue" Grid.Row="3" Grid.Column="1" FontSize="12" Foreground="{ThemeResource OmenPrimaryTextBrush}" IsTextSelectionEnabled="True" Text="--" />
+
+                            <TextBlock x:Name="SpecRowGpuLabel" Grid.Row="4" Grid.Column="0" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="Graphics card" />
+                            <TextBlock x:Name="SpecRowGpuValue" Grid.Row="4" Grid.Column="1" FontSize="12" Foreground="{ThemeResource OmenPrimaryTextBrush}" IsTextSelectionEnabled="True" Text="--" TextWrapping="Wrap" />
+
+                            <TextBlock x:Name="SpecRowStorageLabel" Grid.Row="5" Grid.Column="0" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="Storage" />
+                            <TextBlock x:Name="SpecRowStorageValue" Grid.Row="5" Grid.Column="1" FontSize="12" Foreground="{ThemeResource OmenPrimaryTextBrush}" IsTextSelectionEnabled="True" Text="--" />
+
+                            <TextBlock x:Name="SpecRowBiosLabel" Grid.Row="6" Grid.Column="0" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="BIOS version" />
+                            <TextBlock x:Name="SpecRowBiosValue" Grid.Row="6" Grid.Column="1" FontSize="12" Foreground="{ThemeResource OmenPrimaryTextBrush}" IsTextSelectionEnabled="True" Text="--" />
+
+                            <TextBlock x:Name="SpecRowOsLabel" Grid.Row="7" Grid.Column="0" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" Text="OS / App version" />
+                            <TextBlock x:Name="SpecRowOsValue" Grid.Row="7" Grid.Column="1" FontSize="12" Foreground="{ThemeResource OmenPrimaryTextBrush}" IsTextSelectionEnabled="True" Text="--" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

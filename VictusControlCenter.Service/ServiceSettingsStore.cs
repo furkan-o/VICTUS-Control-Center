@@ -30,6 +30,13 @@ public sealed class PersistedServiceSettings
     public int Pl1Watts { get; set; } = 55;
     public int Pl2Watts { get; set; } = 90;
     public int TccOffsetC { get; set; }
+    public bool RyzenTuningEnabled { get; set; }
+    public int RyzenStapmWatts { get; set; } = 45;
+    public int RyzenFastPptWatts { get; set; } = 65;
+    public int RyzenSlowPptWatts { get; set; } = 54;
+    public int RyzenTctlTempC { get; set; } = 95;
+    public int RyzenCurveOptimizerAllCore { get; set; }
+    public QuietHoursConfigDto QuietHours { get; set; } = new();
     public int ZeroRpmTempC { get; set; }
     public int FanHysteresisC { get; set; } = 2;
     public double EwmaRampUp { get; set; } = 0.40;

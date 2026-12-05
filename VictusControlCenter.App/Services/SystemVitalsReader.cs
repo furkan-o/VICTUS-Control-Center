@@ -270,6 +270,17 @@ public sealed class SystemVitalsReader : IDisposable
     [DllImport("dxgi.dll", ExactSpelling = true)]
     private static extern int CreateDXGIFactory1(ref Guid riid, out IDXGIFactory1 ppFactory);
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern uint GetSystemFirmwareTable(
+        uint firmwareTableProviderSignature,
+        uint firmwareTableId,
+        byte[]? pFirmwareTableBuffer,
+        uint bufferSize);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetPhysicallyInstalledSystemMemory(out long totalMemoryInKilobytes);
+
     private readonly string _cpuName;
     private readonly string _discreteGpuName;
     private readonly string _integratedGpuName;
@@ -333,6 +344,346 @@ public sealed class SystemVitalsReader : IDisposable
     }
 
     public IReadOnlyList<StorageDriveInfo> GetStartupDrives() => GetDrivesSnapshot(forceRefresh: false);
+
+    public sealed class SystemHardwareInfoSnapshot
+    {
+        public string DeviceName { get; init; } = string.Empty;
+        public string ModelSummary { get; init; } = string.Empty;
+        public string SystemSku { get; init; } = string.Empty;
+        public string ProcessorName { get; init; } = string.Empty;
+        public string ProcessorSub { get; init; } = string.Empty;
+        public string RamSummary { get; init; } = string.Empty;
+        public string RamSub { get; init; } = string.Empty;
+        public string GraphicsSummary { get; init; } = string.Empty;
+        public string GraphicsSub { get; init; } = string.Empty;
+        public string GraphicsDetail { get; init; } = string.Empty;
+        public string StorageSummary { get; init; } = string.Empty;
+        public string StorageSub { get; init; } = string.Empty;
+        public string BiosVersion { get; init; } = string.Empty;
+        public string OsVersion { get; init; } = string.Empty;
+        public string AppVersion { get; init; } = "1.4.6.0";
+    }
+
+    public SystemHardwareInfoSnapshot GetHardwareInfoSnapshot(VitalsSnapshot? liveVitals, HardwareCapabilitiesDto? caps)
+    {
+        string deviceName = Environment.MachineName;
+        var (localSku, localModel) = MainWindow.ReadLocalBiosIdentity();
+        string modelName = !string.IsNullOrWhiteSpace(caps?.SystemModel)
+            ? caps.SystemModel
+            : (!string.IsNullOrWhiteSpace(localModel) ? localModel : caps?.ModelName ?? "HP Victus / OMEN");
+        string sku = !string.IsNullOrWhiteSpace(caps?.SystemSku) ? caps.SystemSku : localSku;
+        string modelSummary = string.IsNullOrWhiteSpace(sku) || string.Equals(modelName, sku, StringComparison.OrdinalIgnoreCase)
+            ? modelName
+            : $"{modelName} ({sku})";
+
+        var (cpuName, baseGhz, logicalCores) = ReadCpuDetailsFromRegistry();
+        string cpuFullName = !string.IsNullOrWhiteSpace(caps?.CpuName) ? caps.CpuName : cpuName;
+        string cpuSub = baseGhz > 0
+            ? $"{baseGhz:0.00} GHz · {logicalCores} Threads"
+            : $"{logicalCores} Threads";
+
+        var (installedGb, usableGb, speedMt) = ReadMemoryHardwareDetails();
+        string ramSummary = installedGb > 0 ? $"{installedGb:0.#} GB" : $"{usableGb:0.#} GB";
+        string ramSub = speedMt > 0
+            ? $"{usableGb:0.#} GB usable · {speedMt} MT/s"
+            : $"{usableGb:0.#} GB usable";
+
+        var (dgpuVramGb, igpuVramGb) = ReadDxgiAdapterVramGb(_isAmdDiscrete);
+        double resolvedDgpuVram = liveVitals?.DiscreteGpuVramTotalGb ?? dgpuVramGb;
+        string dgpuName = !string.IsNullOrWhiteSpace(liveVitals?.DiscreteGpuName) ? liveVitals.DiscreteGpuName : _discreteGpuName;
+        string igpuName = !string.IsNullOrWhiteSpace(liveVitals?.IntegratedGpuName) ? liveVitals.IntegratedGpuName : _integratedGpuName;
+        string graphicsSummary = resolvedDgpuVram > 0
+            ? $"{resolvedDgpuVram:0.#} GB"
+            : (!string.IsNullOrWhiteSpace(dgpuName) ? dgpuName : igpuName);
+        string graphicsSub = !string.IsNullOrWhiteSpace(dgpuName) && !string.IsNullOrWhiteSpace(igpuName)
+            ? "Multiple GPUs installed"
+            : dgpuName;
+        string graphicsDetail = BuildGraphicsDetail(dgpuName, resolvedDgpuVram, igpuName, igpuVramGb);
+
+        IReadOnlyList<StorageDriveInfo> drives = liveVitals?.Drives is { Count: > 0 } ? liveVitals.Drives : GetDrivesSnapshot();
+        double totalStorageBytes = drives.Sum(d => d.TotalBytes);
+        double usedStorageBytes = drives.Sum(d => Math.Max(0, d.TotalBytes - d.FreeBytes));
+        string storageSummary = totalStorageBytes > 0 ? FormatStorageCapacity(totalStorageBytes) : "--";
+        string storageSub = totalStorageBytes > 0
+            ? $"{FormatStorageCapacity(usedStorageBytes)} of {FormatStorageCapacity(totalStorageBytes)} used"
+            : string.Empty;
+
+        string biosVersion = ReadBiosVersionFromRegistry();
+        string osVersion = ReadWindowsVersionFromRegistry();
+        string appVersion = typeof(SystemVitalsReader).Assembly.GetName().Version?.ToString(4) ?? "1.4.6.0";
+
+        return new SystemHardwareInfoSnapshot
+        {
+            DeviceName = deviceName,
+            ModelSummary = modelSummary,
+            SystemSku = sku,
+            ProcessorName = cpuFullName,
+            ProcessorSub = cpuSub,
+            RamSummary = ramSummary,
+            RamSub = ramSub,
+            GraphicsSummary = graphicsSummary,
+            GraphicsSub = graphicsSub,
+            GraphicsDetail = graphicsDetail,
+            StorageSummary = storageSummary,
+            StorageSub = storageSub,
+            BiosVersion = biosVersion,
+            OsVersion = osVersion,
+            AppVersion = appVersion
+        };
+    }
+
+    private static string BuildGraphicsDetail(string dgpuName, double dgpuVramGb, string igpuName, double igpuVramGb)
+    {
+        List<string> lines = [];
+        if (!string.IsNullOrWhiteSpace(dgpuName))
+        {
+            lines.Add(dgpuVramGb > 0 ? $"{dgpuName} ({dgpuVramGb:0.#} GB)" : dgpuName);
+        }
+        if (!string.IsNullOrWhiteSpace(igpuName) && !string.Equals(igpuName, dgpuName, StringComparison.OrdinalIgnoreCase))
+        {
+            lines.Add(igpuVramGb > 0 ? $"{igpuName} ({FormatVramMbOrGb(igpuVramGb)})" : igpuName);
+        }
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private static string FormatVramMbOrGb(double gb)
+    {
+        double mb = gb * 1024.0;
+        return mb < 1024.0 ? $"{Math.Round(mb):0} MB" : $"{gb:0.#} GB";
+    }
+
+    private static string FormatStorageCapacity(double bytes)
+    {
+        const double oneGiB = 1024.0 * 1024.0 * 1024.0;
+        const double oneTiB = oneGiB * 1024.0;
+        if (bytes >= oneTiB)
+        {
+            return $"{bytes / oneTiB:0.##} TB";
+        }
+        return $"{bytes / oneGiB:0.#} GB";
+    }
+
+    private static (string Name, double BaseGhz, int LogicalCores) ReadCpuDetailsFromRegistry()
+    {
+        string name = ReadCpuNameFromRegistry();
+        double baseGhz = 0;
+        try
+        {
+            using RegistryKey? key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            if (key?.GetValue("~MHz") is int mhz && mhz > 0)
+            {
+                baseGhz = mhz / 1000.0;
+            }
+        }
+        catch
+        {
+            // Ignore registry clock read errors.
+        }
+        return (name, baseGhz, Environment.ProcessorCount);
+    }
+
+    private static (double InstalledGb, double UsableGb, int SpeedMt) ReadMemoryHardwareDetails()
+    {
+        double usableGb = 0;
+        var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
+        if (GlobalMemoryStatusEx(ref mem) && mem.ullTotalPhys > 0)
+        {
+            usableGb = mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0);
+        }
+
+        double installedGb = usableGb;
+        try
+        {
+            if (GetPhysicallyInstalledSystemMemory(out long kb) && kb > 0)
+            {
+                installedGb = kb / (1024.0 * 1024.0);
+            }
+        }
+        catch
+        {
+            // Fall back to GlobalMemoryStatusEx total.
+        }
+
+        int speedMt = ReadMemorySpeedMtFromSmbios();
+        return (installedGb, usableGb, speedMt);
+    }
+
+    private static int ReadMemorySpeedMtFromSmbios()
+    {
+        try
+        {
+            const uint rsmbSig = 0x52534D42; // 'RSMB'
+            uint needed = GetSystemFirmwareTable(rsmbSig, 0, null, 0);
+            if (needed < 16 || needed > 1024 * 1024)
+            {
+                return 0;
+            }
+
+            byte[] buf = new byte[needed];
+            uint written = GetSystemFirmwareTable(rsmbSig, 0, buf, needed);
+            if (written < 16)
+            {
+                return 0;
+            }
+
+            int pos = 8;
+            int maxSpeed = 0;
+            while (pos + 4 <= buf.Length)
+            {
+                byte type = buf[pos];
+                byte len = buf[pos + 1];
+                if (len < 4 || pos + len > buf.Length)
+                {
+                    break;
+                }
+
+                if (type == 17 && len >= 0x22)
+                {
+                    ushort sizeField = BitConverter.ToUInt16(buf, pos + 0x0C);
+                    if (sizeField > 0 && sizeField != 0xFFFF)
+                    {
+                        int speed = BitConverter.ToUInt16(buf, pos + 0x15);
+                        if (len >= 0x56)
+                        {
+                            int configured = BitConverter.ToUInt16(buf, pos + 0x54);
+                            if (configured is >= 800 and <= 12800)
+                            {
+                                speed = configured;
+                            }
+                        }
+
+                        if (speed is >= 800 and <= 12800 && speed > maxSpeed)
+                        {
+                            maxSpeed = speed;
+                        }
+                    }
+                }
+
+                int next = pos + len;
+                while (next + 1 < buf.Length && !(buf[next] == 0 && buf[next + 1] == 0))
+                {
+                    next++;
+                }
+                pos = next + 2;
+                if (type == 127)
+                {
+                    break;
+                }
+            }
+
+            return maxSpeed;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    private static (double DgpuVramGb, double IgpuVramGb) ReadDxgiAdapterVramGb(bool isAmdDiscrete)
+    {
+        double dgpuGb = 0;
+        double igpuGb = 0;
+        IDXGIFactory1? factory = null;
+        try
+        {
+            Guid iid = new("770aae78-f26f-4dba-a829-253c83d1b387");
+            if (CreateDXGIFactory1(ref iid, out factory) != 0 || factory is null)
+            {
+                return (0, 0);
+            }
+
+            for (uint i = 0; i < 12; i++)
+            {
+                IDXGIAdapter1? adapter = null;
+                try
+                {
+                    if (factory.EnumAdapters1(i, out adapter) != 0 || adapter is null)
+                    {
+                        break;
+                    }
+
+                    if (adapter.GetDesc1(out DXGI_ADAPTER_DESC1 desc) != 0 || (desc.Flags & 2) != 0 || desc.VendorId == 0x1414)
+                    {
+                        continue;
+                    }
+
+                    double vramGb = desc.DedicatedVideoMemory.ToUInt64() / (1024.0 * 1024.0 * 1024.0);
+                    if (desc.VendorId == 0x10DE || (desc.VendorId == 0x1002 && isAmdDiscrete && desc.Description.Contains("RX ", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        if (vramGb > dgpuGb) dgpuGb = vramGb;
+                    }
+                    else if (desc.VendorId is 0x8086 or 0x1002)
+                    {
+                        if (vramGb > igpuGb) igpuGb = vramGb;
+                    }
+                }
+                finally
+                {
+                    if (adapter is not null && Marshal.IsComObject(adapter))
+                    {
+                        Marshal.FinalReleaseComObject(adapter);
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Ignore DXGI errors.
+        }
+        finally
+        {
+            if (factory is not null && Marshal.IsComObject(factory))
+            {
+                Marshal.FinalReleaseComObject(factory);
+            }
+        }
+
+        return (dgpuGb, igpuGb);
+    }
+
+    private static string ReadBiosVersionFromRegistry()
+    {
+        try
+        {
+            using RegistryKey? biosKey = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
+            string ver = (biosKey?.GetValue("BIOSVersion")?.ToString() ?? string.Empty).Trim();
+            string date = (biosKey?.GetValue("BIOSReleaseDate")?.ToString() ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(ver) && !string.IsNullOrEmpty(date))
+            {
+                return $"{ver} ({date})";
+            }
+            return string.IsNullOrEmpty(ver) ? "--" : ver;
+        }
+        catch
+        {
+            return "--";
+        }
+    }
+
+    private static string ReadWindowsVersionFromRegistry()
+    {
+        try
+        {
+            using RegistryKey? cv = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+            if (cv is not null)
+            {
+                string displayVer = (cv.GetValue("DisplayVersion")?.ToString() ?? string.Empty).Trim();
+                string build = (cv.GetValue("CurrentBuild")?.ToString() ?? string.Empty).Trim();
+                object? ubr = cv.GetValue("UBR");
+                string buildFull = ubr is int u && !string.IsNullOrEmpty(build) ? $"{build}.{u}" : build;
+                string winName = int.TryParse(build, out int bNum) && bNum >= 22000 ? "Windows 11" : "Windows 10";
+                return string.IsNullOrEmpty(displayVer)
+                    ? $"{winName} (Build {buildFull})"
+                    : $"{winName} {displayVer} (Build {buildFull})";
+            }
+        }
+        catch
+        {
+            // Ignore registry lookup errors.
+        }
+
+        return Environment.OSVersion.VersionString;
+    }
 
     public VitalsSnapshot Sample(
         double? serviceCpuTempC = null,
@@ -890,7 +1241,7 @@ public sealed class SystemVitalsReader : IDisposable
         {
             foreach (DriveInfo drive in DriveInfo.GetDrives())
             {
-                if (!drive.IsReady || drive.DriveType != DriveType.Fixed || drive.TotalSize <= 0)
+                if (drive.DriveType != DriveType.Fixed || !drive.IsReady || drive.TotalSize <= 0)
                 {
                     continue;
                 }

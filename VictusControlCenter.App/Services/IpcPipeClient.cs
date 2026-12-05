@@ -151,6 +151,9 @@ public sealed class IpcPipeClient
     public Task<(bool Success, string? Error)> RebootSystemAsync(CancellationToken ct = default)
         => SendRawCommandAsync(IpcConstants.CommandRebootSystem, null, ct);
 
+    public Task<(bool Success, string? Error)> SetQuietHoursAsync(QuietHoursConfigDto req, CancellationToken ct = default)
+        => SendCommandAsync(IpcConstants.CommandSetQuietHours, req, IpcJsonContext.Default.QuietHoursConfigDto, ct);
+
     private async Task<TResult?> SendQueryAsync<TResult>(
         string command,
         string? payloadJson,

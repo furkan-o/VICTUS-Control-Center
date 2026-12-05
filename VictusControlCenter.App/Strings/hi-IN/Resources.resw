@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -1869,5 +1869,107 @@
   </data>
   <data name="Error_ServiceUnreachable" xml:space="preserve">
     <value>बैकग्राउंड नियंत्रण सेवा चल नहीं रही है या पहुंच योग्य नहीं है।</value>
+  </data>
+  <data name="Lighting_DriverInstallCancelled" xml:space="preserve">
+    <value>व्यवस्थापक अनुमोदन (UAC) रद्द कर दिया गया।</value>
+  </data>
+  <data name="Vitals_DeviceSpecsTitle" xml:space="preserve">
+    <value>डिवाइस और हार्डवेयर विनिर्देश</value>
+  </data>
+  <data name="Vitals_CopySpecsBtn" xml:space="preserve">
+    <value>कॉपी करें</value>
+  </data>
+  <data name="Vitals_CopiedSpecsBtn" xml:space="preserve">
+    <value>कॉपी किया गया</value>
+  </data>
+  <data name="Vitals_SpecProcessor" xml:space="preserve">
+    <value>प्रोसेसर</value>
+  </data>
+  <data name="Vitals_SpecRam" xml:space="preserve">
+    <value>इंस्टॉल की गई RAM</value>
+  </data>
+  <data name="Vitals_SpecGraphics" xml:space="preserve">
+    <value>ग्राफ़िक्स कार्ड</value>
+  </data>
+  <data name="Vitals_SpecStorage" xml:space="preserve">
+    <value>स्टोरेज</value>
+  </data>
+  <data name="Vitals_SpecDeviceName" xml:space="preserve">
+    <value>डिवाइस का नाम</value>
+  </data>
+  <data name="Vitals_SpecLaptopModel" xml:space="preserve">
+    <value>लैपटॉप मॉडल</value>
+  </data>
+  <data name="Vitals_SpecBiosVersion" xml:space="preserve">
+    <value>BIOS संस्करण</value>
+  </data>
+  <data name="Vitals_SpecOsAppVersion" xml:space="preserve">
+    <value>OS / ऐप संस्करण</value>
+  </data>
+  <data name="Perf_RyzenTuningToggle" xml:space="preserve">
+    <value>AMD Ryzen SMU पावर और कर्व ट्यूनिंग</value>
+  </data>
+  <data name="Perf_RyzenStapmLabel" xml:space="preserve">
+    <value>STAPM (निरंतर)</value>
+  </data>
+  <data name="Perf_RyzenSlowPptLabel" xml:space="preserve">
+    <value>धीमा PPT (निरंतर)</value>
+  </data>
+  <data name="Perf_RyzenFastPptLabel" xml:space="preserve">
+    <value>तेज़ PPT (बूस्ट)</value>
+  </data>
+  <data name="Perf_RyzenTctlLabel" xml:space="preserve">
+    <value>Tctl थर्मल सीमा</value>
+  </data>
+  <data name="Perf_RyzenCoLabel" xml:space="preserve">
+    <value>कर्व ऑप्टिमाइज़र (सभी कोर)</value>
+  </data>
+  <data name="Perf_RyzenSmuReadyFormat" xml:space="preserve">
+    <value>SMU तैयार ({0})</value>
+  </data>
+  <data name="Perf_RyzenSmuUnavailable" xml:space="preserve">
+    <value>SMU उपलब्ध नहीं</value>
+  </data>
+  <data name="Perf_RyzenCoLocked" xml:space="preserve">
+    <value>इस SMU पर कर्व ऑप्टिमाइज़र समर्थित नहीं है</value>
+  </data>
+  <data name="Perf_RyzenLiveStatusFormat" xml:space="preserve">
+    <value>SMU: {0}</value>
+  </data>
+  <data name="Settings_QuietHoursSection" xml:space="preserve">
+    <value>शांत घंटे और रात्रि शेड्यूल</value>
+  </data>
+  <data name="Settings_QuietHoursDesc" xml:space="preserve">
+    <value>आपकी सहेजी गई प्रोफ़ाइल को बदले बिना निर्धारित रात्रि घंटों के दौरान स्वचालित रूप से शांत फ़ैन मोड लागू करता है और कीबोर्ड लाइटिंग को धीमा या बंद करता है।</value>
+  </data>
+  <data name="Settings_QuietHoursEnable" xml:space="preserve">
+    <value>शांत घंटे शेड्यूल सक्षम करें</value>
+  </data>
+  <data name="Settings_QuietHoursStart" xml:space="preserve">
+    <value>प्रारंभ समय</value>
+  </data>
+  <data name="Settings_QuietHoursEnd" xml:space="preserve">
+    <value>समाप्ति समय</value>
+  </data>
+  <data name="Settings_QuietHoursForceFan" xml:space="preserve">
+    <value>शांत घंटों के दौरान शांत फ़ैन मोड लागू करें</value>
+  </data>
+  <data name="Settings_QuietHoursDimLighting" xml:space="preserve">
+    <value>शांत घंटों के दौरान कीबोर्ड लाइटिंग धीमी या बंद करें</value>
+  </data>
+  <data name="Settings_QuietHoursBrightness" xml:space="preserve">
+    <value>शांत घंटे कीबोर्ड चमक</value>
+  </data>
+  <data name="Settings_QuietHoursBrightnessOff" xml:space="preserve">
+    <value>बंद (0%)</value>
+  </data>
+  <data name="Settings_QuietHoursOff" xml:space="preserve">
+    <value>बंद</value>
+  </data>
+  <data name="Settings_QuietHoursActive" xml:space="preserve">
+    <value>अभी सक्रिय</value>
+  </data>
+  <data name="Settings_QuietHoursScheduled" xml:space="preserve">
+    <value>शेड्यूल किया गया</value>
   </data>
 </root>

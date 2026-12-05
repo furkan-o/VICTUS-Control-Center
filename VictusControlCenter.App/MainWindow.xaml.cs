@@ -67,10 +67,10 @@ public sealed partial class MainWindow : Window
         };
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(HeaderBar);
-        Title = string.Empty;
 
         _hwnd = WindowNative.GetWindowHandle(this);
         ConfigureBorderlessSettingsStyleTitleBar();
+        ConfigureWindowIcon();
 
         _trayIcon = new TrayIconService(_hwnd);
         _trayIcon.OpenRequested += () => DispatcherQueue.TryEnqueue(RestoreFromTray);
@@ -118,6 +118,22 @@ public sealed partial class MainWindow : Window
         titleBar.IconShowOptions = IconShowOptions.HideIconAndSystemMenu;
         titleBar.ButtonBackgroundColor = Colors.Transparent;
         titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+    }
+
+    private void ConfigureWindowIcon()
+    {
+        try
+        {
+            string iconPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+            if (System.IO.File.Exists(iconPath))
+            {
+                AppWindow.SetIcon(iconPath);
+            }
+        }
+        catch
+        {
+            // Ignore if icon asset is unavailable in restricted environments.
+        }
     }
 
     private void UpdateCaptionButtonColors(bool isDark)
@@ -300,6 +316,7 @@ public sealed partial class MainWindow : Window
         AppServiceLocator.Preferences.ApplyTheme(RootGrid);
 
         string appTitle = Loc("App_Title", "VICTUS Control Center");
+        Title = appTitle;
         BrandTitleText.Text = Loc("App_BrandPrimary", "VICTUS");
         if (!_hasConnectedHardwareModel)
         {
