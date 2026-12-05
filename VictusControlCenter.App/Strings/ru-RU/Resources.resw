@@ -2032,4 +2032,151 @@
   <data name="Settings_UpdateInstallFailedFormat" xml:space="preserve">
     <value>Ошибка обновления: {0}</value>
   </data>
+  <data name="Perf_RampUpInfoTooltip" xml:space="preserve">
+    <value>О коэффициенте роста EWMA</value>
+  </data>
+  <data name="Perf_RampUpInfoDesc" xml:space="preserve">
+    <value>Определяет скорость роста сглаженной температуры при скачках нагрева CPU/GPU (0,15 = сглаживает краткие всплески, 0,80 = мгновенный разгон вентиляторов).</value>
+  </data>
+  <data name="Perf_RampDownInfoTooltip" xml:space="preserve">
+    <value>О коэффициенте спада EWMA</value>
+  </data>
+  <data name="Perf_RampDownInfoDesc" xml:space="preserve">
+    <value>Определяет скорость снижения сглаженной температуры после спада нагрузки (0,10 = плавное снижение без «раскачки» оборотов, 0,60 = быстрое снижение).</value>
+  </data>
+  <data name="Settings_AutoCalSection" xml:space="preserve">
+    <value>Калибровка батареи по расписанию</value>
+  </data>
+  <data name="Settings_AutoCalDesc" xml:space="preserve">
+    <value>Автоматически калибрует контроллер заряда по недельному или месячному расписанию, чтобы график здоровья и износа оставался точным даже при включённой защите батареи.</value>
+  </data>
+  <data name="Settings_AutoCalEnable" xml:space="preserve">
+    <value>Включить калибровку батареи по расписанию</value>
+  </data>
+  <data name="Settings_AutoCalMode" xml:space="preserve">
+    <value>Режим калибровки</value>
+  </data>
+  <data name="Settings_AutoCalModeTopUp" xml:space="preserve">
+    <value>Автодозаряд до 100% (без участия)</value>
+  </data>
+  <data name="Settings_AutoCalModeGuided" xml:space="preserve">
+    <value>Полный цикл с подсказками (100% -&gt; цель % -&gt; 100%)</value>
+  </data>
+  <data name="Settings_AutoCalFrequency" xml:space="preserve">
+    <value>Периодичность</value>
+  </data>
+  <data name="Settings_AutoCalFreqWeekly" xml:space="preserve">
+    <value>Еженедельно</value>
+  </data>
+  <data name="Settings_AutoCalFreqBiWeekly" xml:space="preserve">
+    <value>Раз в 2 недели</value>
+  </data>
+  <data name="Settings_AutoCalFreqMonthly" xml:space="preserve">
+    <value>Ежемесячно</value>
+  </data>
+  <data name="Settings_AutoCalDay" xml:space="preserve">
+    <value>Предпочтительный день</value>
+  </data>
+  <data name="Settings_AutoCalTime" xml:space="preserve">
+    <value>Предпочтительное время</value>
+  </data>
+  <data name="Settings_AutoCalTarget" xml:space="preserve">
+    <value>Целевой порог разряда (%)</value>
+  </data>
+  <data name="Settings_AutoCalRunNowBtn" xml:space="preserve">
+    <value>Калибровать сейчас</value>
+  </data>
+  <data name="Settings_AutoCalSkipNextBtn" xml:space="preserve">
+    <value>Пропустить следующий</value>
+  </data>
+  <data name="Settings_AutoCalBadgeOff" xml:space="preserve">
+    <value>Выкл</value>
+  </data>
+  <data name="Settings_AutoCalBadgeScheduled" xml:space="preserve">
+    <value>Запланировано</value>
+  </data>
+  <data name="Settings_AutoCalBadgeRunning" xml:space="preserve">
+    <value>Выполняется</value>
+  </data>
+  <data name="Settings_AutoCalBadgeDeferred" xml:space="preserve">
+    <value>Отложено</value>
+  </data>
+  <data name="Settings_AutoCalSummaryFormat" xml:space="preserve">
+    <value>Последняя калибровка: {0} · Следующая: {1}</value>
+  </data>
+  <data name="Settings_AutoCalNever" xml:space="preserve">
+    <value>Никогда</value>
+  </data>
+  <data name="Settings_AutoCalNone" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="Settings_AutoCalDeferOnBattery" xml:space="preserve">
+    <value>Ожидание подключения питания</value>
+  </data>
+  <data name="Settings_AutoCalDeferThermal" xml:space="preserve">
+    <value>Отложено из-за термозащиты батареи</value>
+  </data>
+  <data name="Settings_AutoCalDeferQuietHours" xml:space="preserve">
+    <value>Отложено до окончания «Тихих часов»</value>
+  </data>
+  <data name="Settings_AutoCalDeferBypass" xml:space="preserve">
+    <value>Отложено, пока активен умный обход заряда</value>
+  </data>
+  <data name="Settings_AutoCalSkippedMsg" xml:space="preserve">
+    <value>Следующая калибровка по расписанию пропущена.</value>
+  </data>
+  <data name="Settings_AutoCalStartedMsg" xml:space="preserve">
+    <value>Калибровка батареи запущена.</value>
+  </data>
+  <data name="Day_Sunday" xml:space="preserve">
+    <value>Воскресенье</value>
+  </data>
+  <data name="Day_Monday" xml:space="preserve">
+    <value>Понедельник</value>
+  </data>
+  <data name="Day_Tuesday" xml:space="preserve">
+    <value>Вторник</value>
+  </data>
+  <data name="Day_Wednesday" xml:space="preserve">
+    <value>Среда</value>
+  </data>
+  <data name="Day_Thursday" xml:space="preserve">
+    <value>Четверг</value>
+  </data>
+  <data name="Day_Friday" xml:space="preserve">
+    <value>Пятница</value>
+  </data>
+  <data name="Day_Saturday" xml:space="preserve">
+    <value>Суббота</value>
+  </data>
+  <data name="Charge_CalPhase_Stabilizing" xml:space="preserve">
+    <value>Стабилизация (100%)</value>
+  </data>
+  <data name="Charge_CalMsg_Stabilizing" xml:space="preserve">
+    <value>Заряд достиг {0}%. Удержание на 100% для обновления расчётной ёмкости контроллером.</value>
+  </data>
+  <data name="Alert_CalStartedTitle" xml:space="preserve">
+    <value>Запущена калибровка батареи по расписанию</value>
+  </data>
+  <data name="Alert_CalStartedBody" xml:space="preserve">
+    <value>Ограничения заряда временно сняты для калибровки датчика ёмкости.</value>
+  </data>
+  <data name="Alert_CalUnplugTitle" xml:space="preserve">
+    <value>Калибровка батареи: отключите питание</value>
+  </data>
+  <data name="Alert_CalUnplugBody" xml:space="preserve">
+    <value>Батарея заряжена до 100%. Отключите адаптер питания для разряда до {0}%.</value>
+  </data>
+  <data name="Alert_CalPlugInTitle" xml:space="preserve">
+    <value>Калибровка батареи: подключите питание</value>
+  </data>
+  <data name="Alert_CalPlugInBody" xml:space="preserve">
+    <value>Цель достигнута ({0}%). Подключите адаптер питания для зарядки до 100%.</value>
+  </data>
+  <data name="Alert_CalCompletedTitle" xml:space="preserve">
+    <value>Калибровка батареи завершена</value>
+  </data>
+  <data name="Alert_CalCompletedBody" xml:space="preserve">
+    <value>Здоровье обновлено ({0}), защита заряда восстановлена.</value>
+  </data>
 </root>

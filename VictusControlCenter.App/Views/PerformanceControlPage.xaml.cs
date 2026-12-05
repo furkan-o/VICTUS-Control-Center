@@ -1485,7 +1485,21 @@ public sealed partial class PerformanceControlPage : Page
         ZeroRpmLabelText.Text = MainWindow.Loc("Perf_ZeroRpmLabel", "Zero-RPM Fan Stop Temp");
         HysteresisLabelText.Text = MainWindow.Loc("Perf_HysteresisLabel", "Thermal Hysteresis (°C)");
         RampUpLabelText.Text = MainWindow.Loc("Perf_RampUpLabel", "EWMA Ramp-Up Gain");
+        ToolTipService.SetToolTip(
+            EwmaRampUpInfoButton,
+            MainWindow.Loc("Perf_RampUpInfoTooltip", "About EWMA Ramp-Up Gain"));
+        EwmaRampUpInfoTitleText.Text = RampUpLabelText.Text;
+        EwmaRampUpInfoDescText.Text = MainWindow.Loc(
+            "Perf_RampUpInfoDesc",
+            "Controls how fast the smoothed control temperature rises when CPU/GPU temperature spikes (0.15 = smooth out brief bursts, 0.80 = instant fan ramp-up).");
         RampDownLabelText.Text = MainWindow.Loc("Perf_RampDownLabel", "EWMA Ramp-Down Gain");
+        ToolTipService.SetToolTip(
+            EwmaRampDownInfoButton,
+            MainWindow.Loc("Perf_RampDownInfoTooltip", "About EWMA Ramp-Down Gain"));
+        EwmaRampDownInfoTitleText.Text = RampDownLabelText.Text;
+        EwmaRampDownInfoDescText.Text = MainWindow.Loc(
+            "Perf_RampDownInfoDesc",
+            "Controls how quickly the smoothed temperature falls after a load ends (0.10 = fans cool down gradually without hunting, 0.60 = fans spin down rapidly).");
         ApplyAdvancedThermalButton.Content = MainWindow.Loc("Perf_ApplyAdvancedThermalBtn", "Apply Curve Tuning");
         UpdateAdvancedThermalLabels();
 

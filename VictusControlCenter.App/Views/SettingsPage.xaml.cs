@@ -29,6 +29,8 @@ public sealed partial class SettingsPage : Page
     private bool _isInitializing = true;
     private bool _isLoaded;
     private bool _isUpdatingApp;
+    private ChargeControlConfigDto? _latestChargeConfig;
+    private ChargeControlStatusDto? _latestChargeStatus;
     private readonly List<string> _termHistory = [];
     private int _termHistoryIndex = -1;
     private readonly StringBuilder _termBuffer = new();
@@ -88,16 +90,28 @@ public sealed partial class SettingsPage : Page
 
     private void OnTelemetryUpdated(TelemetryFrame frame)
     {
-        if (!_isLoaded || frame.ServiceState is null)
+        if (!_isLoaded)
         {
             return;
         }
 
         _ = DispatcherQueue.TryEnqueue(() =>
         {
-            if (_isLoaded && frame.ServiceState is not null)
+            if (!_isLoaded)
+            {
+                return;
+            }
+
+            if (frame.ServiceState is not null)
             {
                 UpdateQuietHoursBadge(frame.ServiceState.QuietHours, frame.ServiceState.QuietHoursActive);
+            }
+
+            if (frame.ChargeStatus is not null)
+            {
+                _latestChargeStatus = frame.ChargeStatus;
+                _latestChargeConfig = frame.ChargeStatus.Config;
+                UpdateAutoCalStatusDisplay(frame.ChargeStatus);
             }
         });
     }
@@ -227,6 +241,31 @@ public sealed partial class SettingsPage : Page
             UpdateQuietHoursBadge(BuildQuietHoursFromUi(), false);
         }
 
+        AutoCalHeaderText.Text = p.GetString("Settings_AutoCalSection");
+        AutoCalDescText.Text = p.GetString("Settings_AutoCalDesc");
+        AutoCalEnableToggle.Header = p.GetString("Settings_AutoCalEnable");
+        AutoCalModeCombo.Header = p.GetString("Settings_AutoCalMode");
+        AutoCalModeTopUpItem.Content = p.GetString("Settings_AutoCalModeTopUp");
+        AutoCalModeGuidedItem.Content = p.GetString("Settings_AutoCalModeGuided");
+        AutoCalFrequencyCombo.Header = p.GetString("Settings_AutoCalFrequency");
+        AutoCalFreqWeeklyItem.Content = p.GetString("Settings_AutoCalFreqWeekly");
+        AutoCalFreqBiWeeklyItem.Content = p.GetString("Settings_AutoCalFreqBiWeekly");
+        AutoCalFreqMonthlyItem.Content = p.GetString("Settings_AutoCalFreqMonthly");
+        AutoCalDayCombo.Header = p.GetString("Settings_AutoCalDay");
+        AutoCalDaySunItem.Content = p.GetString("Day_Sunday");
+        AutoCalDayMonItem.Content = p.GetString("Day_Monday");
+        AutoCalDayTueItem.Content = p.GetString("Day_Tuesday");
+        AutoCalDayWedItem.Content = p.GetString("Day_Wednesday");
+        AutoCalDayThuItem.Content = p.GetString("Day_Thursday");
+        AutoCalDayFriItem.Content = p.GetString("Day_Friday");
+        AutoCalDaySatItem.Content = p.GetString("Day_Saturday");
+        AutoCalTimePicker.Header = p.GetString("Settings_AutoCalTime");
+        AutoCalTargetLabel.Text = p.GetString("Settings_AutoCalTarget");
+        AutoCalRunNowButton.Content = p.GetString("Settings_AutoCalRunNowBtn");
+        AutoCalSkipNextButton.Content = p.GetString("Settings_AutoCalSkipNextBtn");
+        UpdateAutoCalControlsVisibility();
+        UpdateAutoCalStatusDisplay(_latestChargeStatus);
+
         ServiceHeaderText.Text = p.GetString("Settings_ServiceSection");
         ServiceDescText.Text = p.GetString("Settings_ServiceDesc");
         InstallHintText.Text = p.GetString("Settings_InstallHint");
@@ -282,6 +321,12 @@ public sealed partial class SettingsPage : Page
         if (state is not null)
         {
             ApplyQuietHoursToUi(state.QuietHours, state.QuietHoursActive);
+        }
+
+        ChargeControlStatusDto? chargeStatus = await AppServiceLocator.PipeClient.GetChargeStatusAsync();
+        if (chargeStatus is not null)
+        {
+            ApplyAutoCalToUi(chargeStatus);
         }
     }
 
@@ -413,6 +458,247 @@ public sealed partial class SettingsPage : Page
             return;
         }
 
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
+    }
+
+    private void ApplyAutoCalToUi(ChargeControlStatusDto status)
+    {
+        _latestChargeStatus = status;
+        _latestChargeConfig = status.Config;
+        AutoCalibrationScheduleDto sched = status.Config.AutoCalibration ?? new AutoCalibrationScheduleDto();
+
+        _isInitializing = true;
+        try
+        {
+            AutoCalEnableToggle.IsOn = sched.Enabled;
+            AutoCalModeCombo.SelectedIndex = sched.Mode == BatteryCalibrationMode.FullGuided ? 1 : 0;
+            AutoCalFrequencyCombo.SelectedIndex = sched.Frequency switch
+            {
+                CalibrationScheduleFrequency.BiWeekly => 1,
+                CalibrationScheduleFrequency.Monthly => 2,
+                _ => 0
+            };
+            AutoCalDayCombo.SelectedIndex = (int)sched.DayOfWeek;
+            AutoCalTimePicker.SelectedTime = new TimeSpan(Math.Clamp(sched.StartHour, 0, 23), Math.Clamp(sched.StartMinute, 0, 59), 0);
+            int targetPct = Math.Clamp((int)sched.TargetDischargePercent, 5, 20);
+            AutoCalTargetSlider.Value = targetPct;
+            AutoCalTargetValueText.Text = $"{targetPct}%";
+            UpdateAutoCalControlsVisibility();
+            UpdateAutoCalStatusDisplay(status);
+        }
+        finally
+        {
+            _isInitializing = false;
+        }
+    }
+
+    private void UpdateAutoCalControlsVisibility()
+    {
+        bool enabled = AutoCalEnableToggle.IsOn;
+        bool isGuided = AutoCalModeCombo.SelectedIndex == 1;
+        AutoCalModeCombo.IsEnabled = enabled;
+        AutoCalFrequencyCombo.IsEnabled = enabled;
+        AutoCalDayCombo.IsEnabled = enabled;
+        AutoCalTimePicker.IsEnabled = enabled;
+        AutoCalTargetPanel.Visibility = isGuided ? Visibility.Visible : Visibility.Collapsed;
+        AutoCalTargetSlider.IsEnabled = enabled && isGuided;
+        AutoCalSkipNextButton.IsEnabled = enabled;
+    }
+
+    private void UpdateAutoCalStatusDisplay(ChargeControlStatusDto? status)
+    {
+        var p = AppServiceLocator.Preferences;
+        AutoCalibrationScheduleDto sched = status?.Config.AutoCalibration ?? BuildAutoCalFromUi(null);
+        BatteryCalibrationPhase calPhase = status?.Calibration.Phase ?? BatteryCalibrationPhase.Idle;
+        bool isRunning = calPhase is BatteryCalibrationPhase.ChargingToFull
+            or BatteryCalibrationPhase.Stabilizing
+            or BatteryCalibrationPhase.WaitingForUnplug
+            or BatteryCalibrationPhase.Discharging
+            or BatteryCalibrationPhase.WaitingForPlugIn
+            or BatteryCalibrationPhase.RechargingToFull;
+
+        if (isRunning)
+        {
+            AutoCalStatusBadgeText.Text = p.GetString("Settings_AutoCalBadgeRunning");
+            AutoCalStatusBadge.Background = new SolidColorBrush(Color.FromArgb(64, 46, 204, 113));
+        }
+        else if (!sched.Enabled)
+        {
+            AutoCalStatusBadgeText.Text = p.GetString("Settings_AutoCalBadgeOff");
+            AutoCalStatusBadge.Background = new SolidColorBrush(Color.FromArgb(40, 128, 128, 144));
+        }
+        else if (!string.IsNullOrWhiteSpace(status?.AutoCalibrationDeferReason))
+        {
+            AutoCalStatusBadgeText.Text = p.GetString("Settings_AutoCalBadgeDeferred");
+            AutoCalStatusBadge.Background = new SolidColorBrush(Color.FromArgb(64, 243, 156, 18));
+        }
+        else
+        {
+            AutoCalStatusBadgeText.Text = p.GetString("Settings_AutoCalBadgeScheduled");
+            AutoCalStatusBadge.Background = new SolidColorBrush(Color.FromArgb(64, 59, 130, 246));
+        }
+
+        string lastText = sched.LastCompletedUtc.HasValue
+            ? sched.LastCompletedUtc.Value.ToLocalTime().ToString("g")
+            : p.GetString("Settings_AutoCalNever");
+        string nextText = status?.NextScheduledCalibrationUtc.HasValue == true
+            ? status.NextScheduledCalibrationUtc.Value.ToLocalTime().ToString("g")
+            : p.GetString("Settings_AutoCalNone");
+
+        string summary = string.Format(p.GetString("Settings_AutoCalSummaryFormat"), lastText, nextText);
+        if (!string.IsNullOrWhiteSpace(status?.AutoCalibrationDeferReason))
+        {
+            string reasonKey = status.AutoCalibrationDeferReason switch
+            {
+                "OnBattery" => "Settings_AutoCalDeferOnBattery",
+                "ThermalGuard" => "Settings_AutoCalDeferThermal",
+                "QuietHours" => "Settings_AutoCalDeferQuietHours",
+                "BypassActive" => "Settings_AutoCalDeferBypass",
+                _ => string.Empty
+            };
+            if (!string.IsNullOrEmpty(reasonKey))
+            {
+                summary = $"{summary} · {p.GetString(reasonKey)}";
+            }
+        }
+
+        AutoCalSummaryText.Text = summary;
+        AutoCalRunNowButton.IsEnabled = !isRunning;
+    }
+
+    private AutoCalibrationScheduleDto BuildAutoCalFromUi(AutoCalibrationScheduleDto? existing)
+    {
+        TimeSpan time = AutoCalTimePicker.SelectedTime ?? new TimeSpan(10, 0, 0);
+        BatteryCalibrationMode mode = AutoCalModeCombo.SelectedIndex == 1
+            ? BatteryCalibrationMode.FullGuided
+            : BatteryCalibrationMode.TopUp100;
+        CalibrationScheduleFrequency freq = AutoCalFrequencyCombo.SelectedIndex switch
+        {
+            1 => CalibrationScheduleFrequency.BiWeekly,
+            2 => CalibrationScheduleFrequency.Monthly,
+            _ => CalibrationScheduleFrequency.Weekly
+        };
+        DayOfWeek day = AutoCalDayCombo.SelectedIndex is >= 0 and <= 6
+            ? (DayOfWeek)AutoCalDayCombo.SelectedIndex
+            : DayOfWeek.Sunday;
+
+        return new AutoCalibrationScheduleDto
+        {
+            Enabled = AutoCalEnableToggle.IsOn,
+            Mode = mode,
+            Frequency = freq,
+            DayOfWeek = day,
+            StartHour = time.Hours,
+            StartMinute = time.Minutes,
+            TargetDischargePercent = (byte)Math.Clamp((int)Math.Round(AutoCalTargetSlider.Value), 5, 20),
+            EnabledAtUtc = existing?.EnabledAtUtc,
+            LastCompletedUtc = existing?.LastCompletedUtc,
+            SkipUntilUtc = existing?.SkipUntilUtc
+        };
+    }
+
+    private async Task SaveAutoCalConfigAsync()
+    {
+        ChargeControlConfigDto? cfg = _latestChargeConfig
+            ?? (await AppServiceLocator.PipeClient.GetChargeStatusAsync())?.Config;
+        cfg ??= new ChargeControlConfigDto();
+
+        cfg.AutoCalibration = BuildAutoCalFromUi(cfg.AutoCalibration);
+        var (ok, err) = await AppServiceLocator.PipeClient.SetChargeConfigAsync(cfg);
+        if (!ok)
+        {
+            StatusInfoBar.Message = err ?? AppServiceLocator.Preferences.GetString("Error_ServiceUnreachable");
+            StatusInfoBar.Severity = InfoBarSeverity.Warning;
+            StatusInfoBar.IsOpen = true;
+            return;
+        }
+
+        _latestChargeConfig = cfg;
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
+    }
+
+    private async void AutoCalSettingChanged_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        UpdateAutoCalControlsVisibility();
+        await SaveAutoCalConfigAsync();
+    }
+
+    private async void AutoCalCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        UpdateAutoCalControlsVisibility();
+        await SaveAutoCalConfigAsync();
+    }
+
+    private async void AutoCalTimePicker_SelectedTimeChanged(TimePicker sender, TimePickerSelectedValueChangedEventArgs args)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        await SaveAutoCalConfigAsync();
+    }
+
+    private void AutoCalTargetSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (AutoCalTargetValueText is not null)
+        {
+            AutoCalTargetValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+        }
+    }
+
+    private async void AutoCalTargetSlider_Commit(object sender, PointerRoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        await SaveAutoCalConfigAsync();
+    }
+
+    private async void AutoCalRunNowButton_Click(object sender, RoutedEventArgs e)
+    {
+        var p = AppServiceLocator.Preferences;
+        AutoCalibrationScheduleDto sched = BuildAutoCalFromUi(null);
+        var (ok, err) = await AppServiceLocator.PipeClient.SetBatteryCalibrationAsync(new BatteryCalibrationRequestDto
+        {
+            Start = true,
+            Mode = sched.Mode,
+            TargetDischargePercent = sched.TargetDischargePercent
+        });
+
+        StatusInfoBar.Message = ok
+            ? p.GetString("Settings_AutoCalStartedMsg")
+            : err ?? p.GetString("Error_ServiceUnreachable");
+        StatusInfoBar.Severity = ok ? InfoBarSeverity.Informational : InfoBarSeverity.Warning;
+        StatusInfoBar.IsOpen = true;
+        AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
+    }
+
+    private async void AutoCalSkipNextButton_Click(object sender, RoutedEventArgs e)
+    {
+        var p = AppServiceLocator.Preferences;
+        var (ok, err) = await AppServiceLocator.PipeClient.SetBatteryCalibrationAsync(new BatteryCalibrationRequestDto
+        {
+            SkipNextScheduled = true
+        });
+
+        StatusInfoBar.Message = ok
+            ? p.GetString("Settings_AutoCalSkippedMsg")
+            : err ?? p.GetString("Error_ServiceUnreachable");
+        StatusInfoBar.Severity = ok ? InfoBarSeverity.Informational : InfoBarSeverity.Warning;
+        StatusInfoBar.IsOpen = true;
         AppServiceLocator.TelemetryHub.TriggerImmediatePoll();
     }
 
@@ -969,6 +1255,11 @@ public sealed partial class SettingsPage : Page
         {
             var (okChg, _) = await AppServiceLocator.PipeClient.SetChargeConfigAsync(importedCharge);
             ipcAllOk &= okChg;
+            ChargeControlStatusDto? updatedChg = await AppServiceLocator.PipeClient.GetChargeStatusAsync();
+            if (updatedChg is not null)
+            {
+                ApplyAutoCalToUi(updatedChg);
+            }
         }
 
         AppServiceLocator.TelemetryHub.TriggerImmediatePoll();

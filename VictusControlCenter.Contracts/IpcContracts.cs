@@ -265,6 +265,23 @@ public sealed class FanTableLevelDto
 }
 
 /// <summary>
+/// Persisted configuration for automatic scheduled battery calibration.
+/// </summary>
+public sealed class AutoCalibrationScheduleDto
+{
+    public bool Enabled { get; set; }
+    public BatteryCalibrationMode Mode { get; set; } = BatteryCalibrationMode.TopUp100;
+    public CalibrationScheduleFrequency Frequency { get; set; } = CalibrationScheduleFrequency.Weekly;
+    public DayOfWeek DayOfWeek { get; set; } = DayOfWeek.Sunday;
+    public int StartHour { get; set; } = 10;
+    public int StartMinute { get; set; }
+    public byte TargetDischargePercent { get; set; } = 15;
+    public DateTime? EnabledAtUtc { get; set; }
+    public DateTime? LastCompletedUtc { get; set; }
+    public DateTime? SkipUntilUtc { get; set; }
+}
+
+/// <summary>
 /// Persisted configuration for HP BIOS battery charge threshold limiting and thermal guard.
 /// </summary>
 public sealed class ChargeControlConfigDto
@@ -278,6 +295,7 @@ public sealed class ChargeControlConfigDto
     public ChargeStopAction StopMode { get; set; } = ChargeStopAction.Auto;
     public bool ThermalGuardEnabled { get; set; } = true;
     public double ThermalGuardThresholdC { get; set; } = 35.0;
+    public AutoCalibrationScheduleDto AutoCalibration { get; set; } = new();
 }
 
 /// <summary>
@@ -306,12 +324,14 @@ public sealed class SetAdaptiveBatteryOptimizerRequestDto
 }
 
 /// <summary>
-/// Request payload to start or cancel the guided battery fuel-gauge calibration cycle.
+/// Request payload to start, skip, or cancel the battery fuel-gauge calibration cycle.
 /// </summary>
 public sealed class BatteryCalibrationRequestDto
 {
     public bool Start { get; set; }
     public byte TargetDischargePercent { get; set; } = 10;
+    public BatteryCalibrationMode? Mode { get; set; }
+    public bool SkipNextScheduled { get; set; }
 }
 
 /// <summary>
@@ -320,12 +340,15 @@ public sealed class BatteryCalibrationRequestDto
 public sealed class BatteryCalibrationStatusDto
 {
     public BatteryCalibrationPhase Phase { get; set; } = BatteryCalibrationPhase.Idle;
+    public BatteryCalibrationMode Mode { get; set; } = BatteryCalibrationMode.FullGuided;
+    public bool IsScheduledRun { get; set; }
     public byte TargetDischargePercent { get; set; } = 10;
     public uint? InitialFullChargeMwh { get; set; }
     public double? InitialHealthPercent { get; set; }
     public uint? FinalFullChargeMwh { get; set; }
     public double? FinalHealthPercent { get; set; }
     public DateTime? StartedUtc { get; set; }
+    public DateTime? StabilizingSinceUtc { get; set; }
     public DateTime? CompletedUtc { get; set; }
     public string StatusMessage { get; set; } = string.Empty;
 }
@@ -361,6 +384,8 @@ public sealed class ChargeControlStatusDto
     public string? LastError { get; set; }
     public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
     public BatteryCalibrationStatusDto Calibration { get; set; } = new();
+    public DateTime? NextScheduledCalibrationUtc { get; set; }
+    public string? AutoCalibrationDeferReason { get; set; }
     public int? EstimatedMinutesToLimit { get; set; }
     public int? EstimatedMinutesRemaining { get; set; }
 }

@@ -19,6 +19,7 @@ public sealed class AlertMonitorService : IDisposable
     private DateTime _lastGpuAlertUtc = DateTime.MinValue;
     private DateTime _lastBatteryTempAlertUtc = DateTime.MinValue;
     private DateTime _lastLowBatteryAlertUtc = DateTime.MinValue;
+    private BatteryCalibrationPhase? _lastCalibrationPhase;
 
     public void Start()
     {
@@ -41,6 +42,12 @@ public sealed class AlertMonitorService : IDisposable
         _lastEvalUtc = now;
 
         var prefs = AppServiceLocator.Preferences;
+        ChargeControlStatusDto? charge = frame.ChargeStatus;
+        if (charge is not null)
+        {
+            EvaluateCalibrationNotifications(charge, prefs);
+        }
+
         bool needServiceState = prefs.HighCpuTempAlertEnabled || prefs.HighGpuTempAlertEnabled;
         bool needChargeState = prefs.HighBatteryTempAlertEnabled || prefs.LowBatteryAlertEnabled;
         if (!needServiceState && !needChargeState)
@@ -76,7 +83,6 @@ public sealed class AlertMonitorService : IDisposable
             }
         }
 
-        ChargeControlStatusDto? charge = frame.ChargeStatus;
         if (needChargeState && charge is not null)
         {
             if (prefs.HighBatteryTempAlertEnabled &&
@@ -101,6 +107,47 @@ public sealed class AlertMonitorService : IDisposable
                     prefs.GetString("Alert_LowBatteryTitle"),
                     string.Format(prefs.GetString("Alert_LowBatteryBody"), charge.CapacityPercent));
             }
+        }
+    }
+
+    private void EvaluateCalibrationNotifications(ChargeControlStatusDto charge, AppPreferencesService prefs)
+    {
+        BatteryCalibrationPhase phase = charge.Calibration.Phase;
+        BatteryCalibrationPhase? prev = _lastCalibrationPhase;
+        _lastCalibrationPhase = phase;
+
+        if (!prev.HasValue || prev.Value == phase)
+        {
+            return;
+        }
+
+        switch (phase)
+        {
+            case BatteryCalibrationPhase.ChargingToFull when charge.Calibration.IsScheduledRun:
+                ShowToast(
+                    prefs.GetString("Alert_CalStartedTitle"),
+                    prefs.GetString("Alert_CalStartedBody"));
+                break;
+
+            case BatteryCalibrationPhase.WaitingForUnplug:
+                ShowToast(
+                    prefs.GetString("Alert_CalUnplugTitle"),
+                    string.Format(prefs.GetString("Alert_CalUnplugBody"), charge.Calibration.TargetDischargePercent));
+                break;
+
+            case BatteryCalibrationPhase.WaitingForPlugIn:
+                ShowToast(
+                    prefs.GetString("Alert_CalPlugInTitle"),
+                    string.Format(prefs.GetString("Alert_CalPlugInBody"), charge.CapacityPercent));
+                break;
+
+            case BatteryCalibrationPhase.Completed:
+                ShowToast(
+                    prefs.GetString("Alert_CalCompletedTitle"),
+                    charge.HealthPercent.HasValue
+                        ? string.Format(prefs.GetString("Alert_CalCompletedBody"), $"{charge.HealthPercent.Value:0.0}%")
+                        : string.Format(prefs.GetString("Alert_CalCompletedBody"), "--"));
+                break;
         }
     }
 

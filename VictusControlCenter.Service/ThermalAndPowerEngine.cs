@@ -165,6 +165,13 @@ public sealed class ThermalAndPowerEngine : IDisposable
                     _settings.ChargeConfig = cfg;
                     _settingsStore.Save(_settings);
                 }
+            },
+            () =>
+            {
+                lock (_stateLock)
+                {
+                    return _quietHoursActive;
+                }
             });
     }
 

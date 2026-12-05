@@ -2032,4 +2032,151 @@
   <data name="Settings_UpdateInstallFailedFormat" xml:space="preserve">
     <value>Error al actualizar: {0}</value>
   </data>
+  <data name="Perf_RampUpInfoTooltip" xml:space="preserve">
+    <value>Acerca de la ganancia de subida EWMA</value>
+  </data>
+  <data name="Perf_RampUpInfoDesc" xml:space="preserve">
+    <value>Controla qué tan rápido sube la temperatura suavizada ante picos de CPU/GPU (0.15 = filtra ráfagas breves, 0.80 = aceleración instantánea del ventilador).</value>
+  </data>
+  <data name="Perf_RampDownInfoTooltip" xml:space="preserve">
+    <value>Acerca de la ganancia de bajada EWMA</value>
+  </data>
+  <data name="Perf_RampDownInfoDesc" xml:space="preserve">
+    <value>Controla qué tan rápido baja la temperatura suavizada al terminar la carga (0.10 = los ventiladores bajan gradualmente sin oscilaciones, 0.60 = bajan rápidamente).</value>
+  </data>
+  <data name="Settings_AutoCalSection" xml:space="preserve">
+    <value>Calibración automática programada</value>
+  </data>
+  <data name="Settings_AutoCalDesc" xml:space="preserve">
+    <value>Recalibra automáticamente el medidor de la batería cada semana o mes para que la tendencia de salud y desgaste sea precisa incluso con la protección de carga activa.</value>
+  </data>
+  <data name="Settings_AutoCalEnable" xml:space="preserve">
+    <value>Activar calibración programada de batería</value>
+  </data>
+  <data name="Settings_AutoCalMode" xml:space="preserve">
+    <value>Modo de calibración</value>
+  </data>
+  <data name="Settings_AutoCalModeTopUp" xml:space="preserve">
+    <value>Carga automática al 100 % (Sin supervisión)</value>
+  </data>
+  <data name="Settings_AutoCalModeGuided" xml:space="preserve">
+    <value>Guiada completa (100 % -&gt; % objetivo -&gt; 100 %)</value>
+  </data>
+  <data name="Settings_AutoCalFrequency" xml:space="preserve">
+    <value>Frecuencia</value>
+  </data>
+  <data name="Settings_AutoCalFreqWeekly" xml:space="preserve">
+    <value>Semanal</value>
+  </data>
+  <data name="Settings_AutoCalFreqBiWeekly" xml:space="preserve">
+    <value>Cada 2 semanas</value>
+  </data>
+  <data name="Settings_AutoCalFreqMonthly" xml:space="preserve">
+    <value>Mensual</value>
+  </data>
+  <data name="Settings_AutoCalDay" xml:space="preserve">
+    <value>Día preferido</value>
+  </data>
+  <data name="Settings_AutoCalTime" xml:space="preserve">
+    <value>Hora preferida</value>
+  </data>
+  <data name="Settings_AutoCalTarget" xml:space="preserve">
+    <value>Umbral de descarga objetivo (%)</value>
+  </data>
+  <data name="Settings_AutoCalRunNowBtn" xml:space="preserve">
+    <value>Calibrar ahora</value>
+  </data>
+  <data name="Settings_AutoCalSkipNextBtn" xml:space="preserve">
+    <value>Omitir siguiente</value>
+  </data>
+  <data name="Settings_AutoCalBadgeOff" xml:space="preserve">
+    <value>Desactivado</value>
+  </data>
+  <data name="Settings_AutoCalBadgeScheduled" xml:space="preserve">
+    <value>Programado</value>
+  </data>
+  <data name="Settings_AutoCalBadgeRunning" xml:space="preserve">
+    <value>En curso</value>
+  </data>
+  <data name="Settings_AutoCalBadgeDeferred" xml:space="preserve">
+    <value>Pospuesto</value>
+  </data>
+  <data name="Settings_AutoCalSummaryFormat" xml:space="preserve">
+    <value>Última calibración: {0} · Próxima: {1}</value>
+  </data>
+  <data name="Settings_AutoCalNever" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="Settings_AutoCalNone" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="Settings_AutoCalDeferOnBattery" xml:space="preserve">
+    <value>Esperando adaptador de CA</value>
+  </data>
+  <data name="Settings_AutoCalDeferThermal" xml:space="preserve">
+    <value>Pospuesto por protección térmica de batería</value>
+  </data>
+  <data name="Settings_AutoCalDeferQuietHours" xml:space="preserve">
+    <value>Pospuesto hasta que terminen las Horas de silencio</value>
+  </data>
+  <data name="Settings_AutoCalDeferBypass" xml:space="preserve">
+    <value>Pospuesto mientras la omisión inteligente esté activa</value>
+  </data>
+  <data name="Settings_AutoCalSkippedMsg" xml:space="preserve">
+    <value>Se omitió la próxima calibración programada.</value>
+  </data>
+  <data name="Settings_AutoCalStartedMsg" xml:space="preserve">
+    <value>Calibración de batería iniciada.</value>
+  </data>
+  <data name="Day_Sunday" xml:space="preserve">
+    <value>Domingo</value>
+  </data>
+  <data name="Day_Monday" xml:space="preserve">
+    <value>Lunes</value>
+  </data>
+  <data name="Day_Tuesday" xml:space="preserve">
+    <value>Martes</value>
+  </data>
+  <data name="Day_Wednesday" xml:space="preserve">
+    <value>Miércoles</value>
+  </data>
+  <data name="Day_Thursday" xml:space="preserve">
+    <value>Jueves</value>
+  </data>
+  <data name="Day_Friday" xml:space="preserve">
+    <value>Viernes</value>
+  </data>
+  <data name="Day_Saturday" xml:space="preserve">
+    <value>Sábado</value>
+  </data>
+  <data name="Charge_CalPhase_Stabilizing" xml:space="preserve">
+    <value>Estabilizando (100 %)</value>
+  </data>
+  <data name="Charge_CalMsg_Stabilizing" xml:space="preserve">
+    <value>La batería alcanzó el {0}%. Manteniendo al 100 % brevemente para actualizar la capacidad.</value>
+  </data>
+  <data name="Alert_CalStartedTitle" xml:space="preserve">
+    <value>Calibración programada iniciada</value>
+  </data>
+  <data name="Alert_CalStartedBody" xml:space="preserve">
+    <value>Se omiten temporalmente los límites de carga para recalibrar la batería.</value>
+  </data>
+  <data name="Alert_CalUnplugTitle" xml:space="preserve">
+    <value>Calibración: desconecta la CA</value>
+  </data>
+  <data name="Alert_CalUnplugBody" xml:space="preserve">
+    <value>La batería llegó al 100 %. Desconecta el cargador para descargar al {0}%.</value>
+  </data>
+  <data name="Alert_CalPlugInTitle" xml:space="preserve">
+    <value>Calibración: conecta la CA</value>
+  </data>
+  <data name="Alert_CalPlugInBody" xml:space="preserve">
+    <value>Objetivo alcanzado ({0}%). Vuelve a conectar el cargador para llegar al 100 %.</value>
+  </data>
+  <data name="Alert_CalCompletedTitle" xml:space="preserve">
+    <value>Calibración de batería completada</value>
+  </data>
+  <data name="Alert_CalCompletedBody" xml:space="preserve">
+    <value>Salud actualizada ({0}) y límites de protección restaurados.</value>
+  </data>
 </root>

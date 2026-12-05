@@ -678,8 +678,45 @@
 
                                     <StackPanel Grid.Column="0" Spacing="4">
                                         <Grid>
-                                            <TextBlock x:Name="RampUpLabelText" FontSize="12" FontWeight="SemiBold" Text="EWMA Ramp-Up Gain" />
-                                            <TextBlock x:Name="RampUpValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="0.40" />
+                                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <TextBlock x:Name="RampUpLabelText" FontSize="12" FontWeight="SemiBold" Text="EWMA Ramp-Up Gain" VerticalAlignment="Center" />
+                                                <Button
+                                                    x:Name="EwmaRampUpInfoButton"
+                                                    Width="20"
+                                                    Height="20"
+                                                    MinWidth="20"
+                                                    MinHeight="20"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    Background="{ThemeResource OmenControlSurfaceBrush}"
+                                                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="10"
+                                                    ToolTipService.ToolTip="About EWMA Ramp-Up Gain">
+                                                    <FontIcon
+                                                        FontSize="11"
+                                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                                        Glyph="&#xE946;" />
+                                                    <Button.Flyout>
+                                                        <Flyout Placement="BottomEdgeAlignedLeft">
+                                                            <StackPanel MaxWidth="320" Padding="4" Spacing="6">
+                                                                <TextBlock
+                                                                    x:Name="EwmaRampUpInfoTitleText"
+                                                                    FontSize="13"
+                                                                    FontWeight="SemiBold"
+                                                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                                    Text="EWMA Ramp-Up Gain" />
+                                                                <TextBlock
+                                                                    x:Name="EwmaRampUpInfoDescText"
+                                                                    FontSize="12"
+                                                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </Flyout>
+                                                    </Button.Flyout>
+                                                </Button>
+                                            </StackPanel>
+                                            <TextBlock x:Name="RampUpValueText" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="0.40" />
                                         </Grid>
                                         <Slider
                                             x:Name="EwmaRampUpSlider"
@@ -692,8 +729,45 @@
 
                                     <StackPanel Grid.Column="1" Spacing="4">
                                         <Grid>
-                                            <TextBlock x:Name="RampDownLabelText" FontSize="12" FontWeight="SemiBold" Text="EWMA Ramp-Down Gain" />
-                                            <TextBlock x:Name="RampDownValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="0.30" />
+                                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <TextBlock x:Name="RampDownLabelText" FontSize="12" FontWeight="SemiBold" Text="EWMA Ramp-Down Gain" VerticalAlignment="Center" />
+                                                <Button
+                                                    x:Name="EwmaRampDownInfoButton"
+                                                    Width="20"
+                                                    Height="20"
+                                                    MinWidth="20"
+                                                    MinHeight="20"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    Background="{ThemeResource OmenControlSurfaceBrush}"
+                                                    BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="10"
+                                                    ToolTipService.ToolTip="About EWMA Ramp-Down Gain">
+                                                    <FontIcon
+                                                        FontSize="11"
+                                                        Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                                        Glyph="&#xE946;" />
+                                                    <Button.Flyout>
+                                                        <Flyout Placement="BottomEdgeAlignedLeft">
+                                                            <StackPanel MaxWidth="320" Padding="4" Spacing="6">
+                                                                <TextBlock
+                                                                    x:Name="EwmaRampDownInfoTitleText"
+                                                                    FontSize="13"
+                                                                    FontWeight="SemiBold"
+                                                                    Foreground="{ThemeResource OmenPrimaryTextBrush}"
+                                                                    Text="EWMA Ramp-Down Gain" />
+                                                                <TextBlock
+                                                                    x:Name="EwmaRampDownInfoDescText"
+                                                                    FontSize="12"
+                                                                    Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </Flyout>
+                                                    </Button.Flyout>
+                                                </Button>
+                                            </StackPanel>
+                                            <TextBlock x:Name="RampDownValueText" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="0.30" />
                                         </Grid>
                                         <Slider
                                             x:Name="EwmaRampDownSlider"

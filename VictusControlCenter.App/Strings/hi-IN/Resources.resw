@@ -2032,4 +2032,151 @@
   <data name="Settings_UpdateInstallFailedFormat" xml:space="preserve">
     <value>अपडेट विफल: {0}</value>
   </data>
+  <data name="Perf_RampUpInfoTooltip" xml:space="preserve">
+    <value>EWMA रैंप-अप गेन के बारे में</value>
+  </data>
+  <data name="Perf_RampUpInfoDesc" xml:space="preserve">
+    <value>CPU/GPU तापमान अचानक बढ़ने पर स्मूथ किया गया नियंत्रण तापमान कितनी तेजी से बढ़ता है इसे नियंत्रित करता है (0.15 = छोटे स्पाइक्स को स्मूथ करता है, 0.80 = तुरंत फ़ैन गति बढ़ाता है)।</value>
+  </data>
+  <data name="Perf_RampDownInfoTooltip" xml:space="preserve">
+    <value>EWMA रैंप-डाउन गेन के बारे में</value>
+  </data>
+  <data name="Perf_RampDownInfoDesc" xml:space="preserve">
+    <value>लोड समाप्त होने के बाद स्मूथ किया गया तापमान कितनी जल्दी घटता है इसे नियंत्रित करता है (0.10 = बिना उतार-चढ़ाव के धीरे-धीरे ठंडा होता है, 0.60 = फ़ैन तेजी से धीमे होते हैं)।</value>
+  </data>
+  <data name="Settings_AutoCalSection" xml:space="preserve">
+    <value>शेड्यूल किया गया बैटरी कैलिब्रेशन</value>
+  </data>
+  <data name="Settings_AutoCalDesc" xml:space="preserve">
+    <value>बैटरी सुरक्षा सक्षम होने पर भी बैटरी स्वास्थ्य और घिसाव ट्रेंड को सटीक रखने के लिए साप्ताहिक या मासिक शेड्यूल पर ईंधन गेज को स्वचालित रूप से रीकैलिब्रेट करता है।</value>
+  </data>
+  <data name="Settings_AutoCalEnable" xml:space="preserve">
+    <value>शेड्यूल बैटरी कैलिब्रेशन सक्षम करें</value>
+  </data>
+  <data name="Settings_AutoCalMode" xml:space="preserve">
+    <value>कैलिब्रेशन मोड</value>
+  </data>
+  <data name="Settings_AutoCalModeTopUp" xml:space="preserve">
+    <value>100% तक ऑटो टॉप-अप (बिना हस्तक्षेप)</value>
+  </data>
+  <data name="Settings_AutoCalModeGuided" xml:space="preserve">
+    <value>पूर्ण गाइडेड (100% -&gt; लक्ष्य % -&gt; 100%)</value>
+  </data>
+  <data name="Settings_AutoCalFrequency" xml:space="preserve">
+    <value>आवृत्ति</value>
+  </data>
+  <data name="Settings_AutoCalFreqWeekly" xml:space="preserve">
+    <value>साप्ताहिक</value>
+  </data>
+  <data name="Settings_AutoCalFreqBiWeekly" xml:space="preserve">
+    <value>हर 2 सप्ताह</value>
+  </data>
+  <data name="Settings_AutoCalFreqMonthly" xml:space="preserve">
+    <value>मासिक</value>
+  </data>
+  <data name="Settings_AutoCalDay" xml:space="preserve">
+    <value>पसंदीदा दिन</value>
+  </data>
+  <data name="Settings_AutoCalTime" xml:space="preserve">
+    <value>पसंदीदा समय</value>
+  </data>
+  <data name="Settings_AutoCalTarget" xml:space="preserve">
+    <value>लक्ष्य डिस्चार्ज सीमा (%)</value>
+  </data>
+  <data name="Settings_AutoCalRunNowBtn" xml:space="preserve">
+    <value>अभी कैलिब्रेट करें</value>
+  </data>
+  <data name="Settings_AutoCalSkipNextBtn" xml:space="preserve">
+    <value>अगला छोड़ें</value>
+  </data>
+  <data name="Settings_AutoCalBadgeOff" xml:space="preserve">
+    <value>बंद</value>
+  </data>
+  <data name="Settings_AutoCalBadgeScheduled" xml:space="preserve">
+    <value>शेड्यूल किया गया</value>
+  </data>
+  <data name="Settings_AutoCalBadgeRunning" xml:space="preserve">
+    <value>चल रहा है</value>
+  </data>
+  <data name="Settings_AutoCalBadgeDeferred" xml:space="preserve">
+    <value>स्थगित</value>
+  </data>
+  <data name="Settings_AutoCalSummaryFormat" xml:space="preserve">
+    <value>अंतिम कैलिब्रेशन: {0} · अगला: {1}</value>
+  </data>
+  <data name="Settings_AutoCalNever" xml:space="preserve">
+    <value>कभी नहीं</value>
+  </data>
+  <data name="Settings_AutoCalNone" xml:space="preserve">
+    <value>कोई नहीं</value>
+  </data>
+  <data name="Settings_AutoCalDeferOnBattery" xml:space="preserve">
+    <value>AC अडैप्टर की प्रतीक्षा में</value>
+  </data>
+  <data name="Settings_AutoCalDeferThermal" xml:space="preserve">
+    <value>बैटरी थर्मल गार्ड के कारण स्थगित</value>
+  </data>
+  <data name="Settings_AutoCalDeferQuietHours" xml:space="preserve">
+    <value>शांत घंटे समाप्त होने तक स्थगित</value>
+  </data>
+  <data name="Settings_AutoCalDeferBypass" xml:space="preserve">
+    <value>स्मार्ट बाईपास सक्रिय होने तक स्थगित</value>
+  </data>
+  <data name="Settings_AutoCalSkippedMsg" xml:space="preserve">
+    <value>अगला शेड्यूल बैटरी कैलिब्रेशन छोड़ दिया गया।</value>
+  </data>
+  <data name="Settings_AutoCalStartedMsg" xml:space="preserve">
+    <value>बैटरी कैलिब्रेशन प्रारंभ हो गया।</value>
+  </data>
+  <data name="Day_Sunday" xml:space="preserve">
+    <value>रविवार</value>
+  </data>
+  <data name="Day_Monday" xml:space="preserve">
+    <value>सोमवार</value>
+  </data>
+  <data name="Day_Tuesday" xml:space="preserve">
+    <value>मंगलवार</value>
+  </data>
+  <data name="Day_Wednesday" xml:space="preserve">
+    <value>बुधवार</value>
+  </data>
+  <data name="Day_Thursday" xml:space="preserve">
+    <value>गुरुवार</value>
+  </data>
+  <data name="Day_Friday" xml:space="preserve">
+    <value>शुक्रवार</value>
+  </data>
+  <data name="Day_Saturday" xml:space="preserve">
+    <value>शनिवार</value>
+  </data>
+  <data name="Charge_CalPhase_Stabilizing" xml:space="preserve">
+    <value>स्थिरीकरण (100%)</value>
+  </data>
+  <data name="Charge_CalMsg_Stabilizing" xml:space="preserve">
+    <value>बैटरी {0}% पर पहुंच गई है। क्षमता ताज़ा करने के लिए कुछ समय 100% पर स्थिर रखा जा रहा है।</value>
+  </data>
+  <data name="Alert_CalStartedTitle" xml:space="preserve">
+    <value>शेड्यूल बैटरी कैलिब्रेशन प्रारंभ</value>
+  </data>
+  <data name="Alert_CalStartedBody" xml:space="preserve">
+    <value>बैटरी गेज को रीकैलिब्रेट करने के लिए चार्ज सीमा अस्थायी रूप से बाईपास की गई है।</value>
+  </data>
+  <data name="Alert_CalUnplugTitle" xml:space="preserve">
+    <value>बैटरी कैलिब्रेशन: AC अनप्लग करें</value>
+  </data>
+  <data name="Alert_CalUnplugBody" xml:space="preserve">
+    <value>बैटरी 100% हो गई है। {0}% तक डिस्चार्ज करने के लिए AC अडैप्टर निकालें।</value>
+  </data>
+  <data name="Alert_CalPlugInTitle" xml:space="preserve">
+    <value>बैटरी कैलिब्रेशन: AC प्लग इन करें</value>
+  </data>
+  <data name="Alert_CalPlugInBody" xml:space="preserve">
+    <value>लक्ष्य पूरा हुआ ({0}%)। 100% तक चार्ज करने के लिए AC अडैप्टर वापस लगाएं।</value>
+  </data>
+  <data name="Alert_CalCompletedTitle" xml:space="preserve">
+    <value>बैटरी कैलिब्रेशन पूर्ण</value>
+  </data>
+  <data name="Alert_CalCompletedBody" xml:space="preserve">
+    <value>स्वास्थ्य अपडेट हो गया ({0}) और सामान्य चार्ज सुरक्षा बहाल कर दी गई।</value>
+  </data>
 </root>

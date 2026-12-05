@@ -254,6 +254,90 @@
                 </StackPanel>
             </Border>
 
+            <!-- Scheduled Automatic Battery Calibration -->
+            <Border Style="{StaticResource OmenCardStyle}">
+                <StackPanel Spacing="14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE83F;" />
+                            <TextBlock x:Name="AutoCalHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Scheduled Battery Calibration" />
+                        </StackPanel>
+                        <Border x:Name="AutoCalStatusBadge" Grid.Column="1" CornerRadius="6" Padding="12,5"
+                                Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1">
+                            <TextBlock x:Name="AutoCalStatusBadgeText" FontSize="12" FontWeight="SemiBold" Text="Off" />
+                        </Border>
+                    </Grid>
+
+                    <TextBlock x:Name="AutoCalDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap"
+                               Text="Automatically recalibrate the battery fuel gauge on a weekly or monthly schedule so the Battery Health &amp; Wear Trend stays accurate even with Battery Protection enabled." />
+
+                    <ToggleSwitch x:Name="AutoCalEnableToggle" Header="Enable Scheduled Battery Calibration"
+                                  Toggled="AutoCalSettingChanged_Toggled" />
+
+                    <Grid ColumnSpacing="20" RowSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <ComboBox x:Name="AutoCalModeCombo" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"
+                                  Header="Calibration Mode" SelectionChanged="AutoCalCombo_SelectionChanged">
+                            <ComboBoxItem x:Name="AutoCalModeTopUpItem" Tag="TopUp100" Content="Auto Top-Up to 100% (Unattended)" />
+                            <ComboBoxItem x:Name="AutoCalModeGuidedItem" Tag="FullGuided" Content="Full Guided (100% -> Target % -> 100%)" />
+                        </ComboBox>
+
+                        <ComboBox x:Name="AutoCalFrequencyCombo" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
+                                  Header="Frequency" SelectionChanged="AutoCalCombo_SelectionChanged">
+                            <ComboBoxItem x:Name="AutoCalFreqWeeklyItem" Tag="Weekly" Content="Weekly" />
+                            <ComboBoxItem x:Name="AutoCalFreqBiWeeklyItem" Tag="BiWeekly" Content="Every 2 Weeks" />
+                            <ComboBoxItem x:Name="AutoCalFreqMonthlyItem" Tag="Monthly" Content="Monthly" />
+                        </ComboBox>
+
+                        <ComboBox x:Name="AutoCalDayCombo" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch"
+                                  Header="Preferred Day" SelectionChanged="AutoCalCombo_SelectionChanged">
+                            <ComboBoxItem x:Name="AutoCalDaySunItem" Tag="Sunday" Content="Sunday" />
+                            <ComboBoxItem x:Name="AutoCalDayMonItem" Tag="Monday" Content="Monday" />
+                            <ComboBoxItem x:Name="AutoCalDayTueItem" Tag="Tuesday" Content="Tuesday" />
+                            <ComboBoxItem x:Name="AutoCalDayWedItem" Tag="Wednesday" Content="Wednesday" />
+                            <ComboBoxItem x:Name="AutoCalDayThuItem" Tag="Thursday" Content="Thursday" />
+                            <ComboBoxItem x:Name="AutoCalDayFriItem" Tag="Friday" Content="Friday" />
+                            <ComboBoxItem x:Name="AutoCalDaySatItem" Tag="Saturday" Content="Saturday" />
+                        </ComboBox>
+
+                        <TimePicker x:Name="AutoCalTimePicker" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
+                                    Header="Preferred Time" ClockIdentifier="24HourClock"
+                                    SelectedTimeChanged="AutoCalTimePicker_SelectedTimeChanged" />
+                    </Grid>
+
+                    <StackPanel x:Name="AutoCalTargetPanel" Spacing="4" Visibility="Collapsed">
+                        <Grid>
+                            <TextBlock x:Name="AutoCalTargetLabel" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="Target Discharge Threshold (%)" />
+                            <TextBlock x:Name="AutoCalTargetValueText" HorizontalAlignment="Right" FontSize="12"
+                                       FontWeight="Bold" Foreground="{ThemeResource OmenAccentSolidBrush}" Text="15%" />
+                        </Grid>
+                        <Slider x:Name="AutoCalTargetSlider" Minimum="5" Maximum="20" StepFrequency="5" Value="15"
+                                ValueChanged="AutoCalTargetSlider_ValueChanged"
+                                PointerCaptureLost="AutoCalTargetSlider_Commit" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="AutoCalSummaryText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button x:Name="AutoCalRunNowButton" Style="{StaticResource OmenAccentButtonStyle}" Click="AutoCalRunNowButton_Click" Content="Run Calibration Now" />
+                        <Button x:Name="AutoCalSkipNextButton" Style="{StaticResource OmenSegmentButtonStyle}" Click="AutoCalSkipNextButton_Click" Content="Skip Next Scheduled" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Background Admin Service -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="12">

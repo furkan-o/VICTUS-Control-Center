@@ -28,6 +28,7 @@ namespace VictusControlCenter.Contracts;
 [JsonSerializable(typeof(FanTableLevelDto))]
 [JsonSerializable(typeof(StorageHealthDto))]
 [JsonSerializable(typeof(ChargeControlConfigDto))]
+[JsonSerializable(typeof(AutoCalibrationScheduleDto))]
 [JsonSerializable(typeof(ChargeBypassRequestDto))]
 [JsonSerializable(typeof(SetChargeModeRequestDto))]
 [JsonSerializable(typeof(SetAdaptiveBatteryOptimizerRequestDto))]

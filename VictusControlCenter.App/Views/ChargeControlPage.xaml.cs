@@ -47,6 +47,7 @@ public sealed partial class ChargeControlPage : Page
     private ChargeControlStatusDto? _lastStatus;
     private List<BatteryHealthHistoryEntryDto> _batteryHistory = [];
     private bool _terminalInitialized;
+    private BatteryCalibrationPhase _lastRenderedCalPhase = BatteryCalibrationPhase.Idle;
 
     public ChargeControlPage()
     {
@@ -366,7 +367,16 @@ public sealed partial class ChargeControlPage : Page
 
     private void ApplyCalibrationStatus(BatteryCalibrationStatusDto cal, ChargeControlStatusDto s)
     {
+        bool justCompleted = _lastRenderedCalPhase != BatteryCalibrationPhase.Completed &&
+                             cal.Phase == BatteryCalibrationPhase.Completed;
+        _lastRenderedCalPhase = cal.Phase;
+        if (justCompleted)
+        {
+            _ = LoadBatteryHistoryAsync();
+        }
+
         bool isActive = cal.Phase is BatteryCalibrationPhase.ChargingToFull
+            or BatteryCalibrationPhase.Stabilizing
             or BatteryCalibrationPhase.WaitingForUnplug
             or BatteryCalibrationPhase.Discharging
             or BatteryCalibrationPhase.WaitingForPlugIn
@@ -375,6 +385,7 @@ public sealed partial class ChargeControlPage : Page
         CalibrationPhaseBadgeText.Text = cal.Phase switch
         {
             BatteryCalibrationPhase.ChargingToFull => Loc("Charge_CalPhase_Charging", "Charging to 100%"),
+            BatteryCalibrationPhase.Stabilizing => Loc("Charge_CalPhase_Stabilizing", "Stabilizing (100%)"),
             BatteryCalibrationPhase.WaitingForUnplug => Loc("Charge_CalPhase_Unplug", "Unplug AC"),
             BatteryCalibrationPhase.Discharging => Loc("Charge_CalPhase_Discharging", "Discharging"),
             BatteryCalibrationPhase.WaitingForPlugIn => Loc("Charge_CalPhase_PlugIn", "Plug In AC"),
@@ -389,6 +400,9 @@ public sealed partial class ChargeControlPage : Page
             BatteryCalibrationPhase.ChargingToFull => s.OnAc
                 ? string.Format(Loc("Charge_CalMsg_ChargingAc", "Charging to 100% ({0}%). Charge limit temporarily bypassed."), s.CapacityPercent)
                 : string.Format(Loc("Charge_CalMsg_ChargingNoAc", "Plug in the AC adapter to charge to 100% ({0}%)."), s.CapacityPercent),
+            BatteryCalibrationPhase.Stabilizing => string.Format(
+                Loc("Charge_CalMsg_Stabilizing", "Battery reached {0}%. Holding at 100% briefly so the fuel gauge refreshes capacity."),
+                s.CapacityPercent),
             BatteryCalibrationPhase.WaitingForUnplug => string.Format(
                 Loc("Charge_CalMsg_Unplug", "Battery reached {0}%. Unplug the AC adapter to discharge to {1}%."),
                 s.CapacityPercent,
@@ -533,7 +547,8 @@ public sealed partial class ChargeControlPage : Page
             OffMin = (byte)Math.Clamp(Math.Round(OffMinSlider.Value), 0, 95),
             StopMode = stopMode,
             ThermalGuardEnabled = ThermalGuardSwitch.IsOn,
-            ThermalGuardThresholdC = Math.Round(ThermalThresholdSlider.Value)
+            ThermalGuardThresholdC = Math.Round(ThermalThresholdSlider.Value),
+            AutoCalibration = _lastStatus?.Config.AutoCalibration ?? new AutoCalibrationScheduleDto()
         };
     }
 

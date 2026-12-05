@@ -2032,4 +2032,151 @@
   <data name="Settings_UpdateInstallFailedFormat" xml:space="preserve">
     <value>Update fehlgeschlagen: {0}</value>
   </data>
+  <data name="Perf_RampUpInfoTooltip" xml:space="preserve">
+    <value>Über EWMA-Anstiegsverstärkung</value>
+  </data>
+  <data name="Perf_RampUpInfoDesc" xml:space="preserve">
+    <value>Steuert, wie schnell die geglättete Regeltemperatur bei CPU/GPU-Lastspitzen ansteigt (0,15 = glättet kurze Spitzen, 0,80 = sofortiges Hochdrehen der Lüfter).</value>
+  </data>
+  <data name="Perf_RampDownInfoTooltip" xml:space="preserve">
+    <value>Über EWMA-Abfallverstärkung</value>
+  </data>
+  <data name="Perf_RampDownInfoDesc" xml:space="preserve">
+    <value>Steuert, wie schnell die geglättete Temperatur nach Lastende sinkt (0,10 = Lüfter kühlen gleichmäßig ohne Pendeln herunter, 0,60 = Lüfter drehen schnell herunter).</value>
+  </data>
+  <data name="Settings_AutoCalSection" xml:space="preserve">
+    <value>Geplante Akkukalibrierung</value>
+  </data>
+  <data name="Settings_AutoCalDesc" xml:space="preserve">
+    <value>Kalibriert die Akkustandsanzeige automatisch wöchentlich oder monatlich neu, damit der Akkuzustand- und Verschleißtrend auch bei aktivem Ladeschutz präzise bleibt.</value>
+  </data>
+  <data name="Settings_AutoCalEnable" xml:space="preserve">
+    <value>Geplante Akkukalibrierung aktivieren</value>
+  </data>
+  <data name="Settings_AutoCalMode" xml:space="preserve">
+    <value>Kalibrierungsmodus</value>
+  </data>
+  <data name="Settings_AutoCalModeTopUp" xml:space="preserve">
+    <value>Auto-Volladung auf 100 % (Unbeaufsichtigt)</value>
+  </data>
+  <data name="Settings_AutoCalModeGuided" xml:space="preserve">
+    <value>Vollständig geführt (100 % -&gt; Ziel % -&gt; 100 %)</value>
+  </data>
+  <data name="Settings_AutoCalFrequency" xml:space="preserve">
+    <value>Häufigkeit</value>
+  </data>
+  <data name="Settings_AutoCalFreqWeekly" xml:space="preserve">
+    <value>Wöchentlich</value>
+  </data>
+  <data name="Settings_AutoCalFreqBiWeekly" xml:space="preserve">
+    <value>Alle 2 Wochen</value>
+  </data>
+  <data name="Settings_AutoCalFreqMonthly" xml:space="preserve">
+    <value>Monatlich</value>
+  </data>
+  <data name="Settings_AutoCalDay" xml:space="preserve">
+    <value>Bevorzugter Tag</value>
+  </data>
+  <data name="Settings_AutoCalTime" xml:space="preserve">
+    <value>Bevorzugte Uhrzeit</value>
+  </data>
+  <data name="Settings_AutoCalTarget" xml:space="preserve">
+    <value>Ziel-Entladeschwelle (%)</value>
+  </data>
+  <data name="Settings_AutoCalRunNowBtn" xml:space="preserve">
+    <value>Kalibrierung jetzt starten</value>
+  </data>
+  <data name="Settings_AutoCalSkipNextBtn" xml:space="preserve">
+    <value>Nächsten Termin überspringen</value>
+  </data>
+  <data name="Settings_AutoCalBadgeOff" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="Settings_AutoCalBadgeScheduled" xml:space="preserve">
+    <value>Geplant</value>
+  </data>
+  <data name="Settings_AutoCalBadgeRunning" xml:space="preserve">
+    <value>Läuft</value>
+  </data>
+  <data name="Settings_AutoCalBadgeDeferred" xml:space="preserve">
+    <value>Verschoben</value>
+  </data>
+  <data name="Settings_AutoCalSummaryFormat" xml:space="preserve">
+    <value>Zuletzt kalibriert: {0} · Nächster Termin: {1}</value>
+  </data>
+  <data name="Settings_AutoCalNever" xml:space="preserve">
+    <value>Nie</value>
+  </data>
+  <data name="Settings_AutoCalNone" xml:space="preserve">
+    <value>Keine</value>
+  </data>
+  <data name="Settings_AutoCalDeferOnBattery" xml:space="preserve">
+    <value>Wartet auf Netzteil</value>
+  </data>
+  <data name="Settings_AutoCalDeferThermal" xml:space="preserve">
+    <value>Aufgeschoben wegen Akku-Thermoschutz</value>
+  </data>
+  <data name="Settings_AutoCalDeferQuietHours" xml:space="preserve">
+    <value>Aufgeschoben bis Ende der Ruhezeiten</value>
+  </data>
+  <data name="Settings_AutoCalDeferBypass" xml:space="preserve">
+    <value>Aufgeschoben während Smart-Bypass aktiv ist</value>
+  </data>
+  <data name="Settings_AutoCalSkippedMsg" xml:space="preserve">
+    <value>Nächste geplante Akkukalibrierung übersprungen.</value>
+  </data>
+  <data name="Settings_AutoCalStartedMsg" xml:space="preserve">
+    <value>Akkukalibrierung gestartet.</value>
+  </data>
+  <data name="Day_Sunday" xml:space="preserve">
+    <value>Sonntag</value>
+  </data>
+  <data name="Day_Monday" xml:space="preserve">
+    <value>Montag</value>
+  </data>
+  <data name="Day_Tuesday" xml:space="preserve">
+    <value>Dienstag</value>
+  </data>
+  <data name="Day_Wednesday" xml:space="preserve">
+    <value>Mittwoch</value>
+  </data>
+  <data name="Day_Thursday" xml:space="preserve">
+    <value>Donnerstag</value>
+  </data>
+  <data name="Day_Friday" xml:space="preserve">
+    <value>Freitag</value>
+  </data>
+  <data name="Day_Saturday" xml:space="preserve">
+    <value>Samstag</value>
+  </data>
+  <data name="Charge_CalPhase_Stabilizing" xml:space="preserve">
+    <value>Stabilisierung (100 %)</value>
+  </data>
+  <data name="Charge_CalMsg_Stabilizing" xml:space="preserve">
+    <value>Akku hat {0}% erreicht. Kurze Haltephase bei 100 %, um die Kapazität neu zu erfassen.</value>
+  </data>
+  <data name="Alert_CalStartedTitle" xml:space="preserve">
+    <value>Geplante Akkukalibrierung gestartet</value>
+  </data>
+  <data name="Alert_CalStartedBody" xml:space="preserve">
+    <value>Ladelimits werden vorübergehend umgangen, um die Akkuanzeige neu zu kalibrieren.</value>
+  </data>
+  <data name="Alert_CalUnplugTitle" xml:space="preserve">
+    <value>Akkukalibrierung: Netzteil trennen</value>
+  </data>
+  <data name="Alert_CalUnplugBody" xml:space="preserve">
+    <value>Akku hat 100 % erreicht. Netzteil trennen, um auf {0}% zu entladen.</value>
+  </data>
+  <data name="Alert_CalPlugInTitle" xml:space="preserve">
+    <value>Akkukalibrierung: Netzteil anschließen</value>
+  </data>
+  <data name="Alert_CalPlugInBody" xml:space="preserve">
+    <value>Ziel erreicht ({0}%). Netzteil wieder anschließen, um auf 100 % aufzuladen.</value>
+  </data>
+  <data name="Alert_CalCompletedTitle" xml:space="preserve">
+    <value>Akkukalibrierung abgeschlossen</value>
+  </data>
+  <data name="Alert_CalCompletedBody" xml:space="preserve">
+    <value>Zustand aktualisiert ({0}) und normale Ladeschutzlimits wiederhergestellt.</value>
+  </data>
 </root>

@@ -107,6 +107,10 @@ public sealed class ChargeControlManager : IDisposable
     private DateTime _lastHistoryLogUtc = DateTime.MinValue;
     private BatteryCalibrationStatusDto _calibration = new();
     private ChargeControlStatusDto _latestStatus = new();
+    private readonly Func<bool>? _isQuietHoursActive;
+    private DateTime? _nextScheduledCalibrationUtc;
+    private string? _autoCalibrationDeferReason;
+    private DateTime? _stabilizingLowCurrentSinceUtc;
 
     private CancellationTokenSource? _cts;
     private Task? _loopTask;
@@ -114,11 +118,13 @@ public sealed class ChargeControlManager : IDisposable
     public ChargeControlManager(
         BiosWmiClient bios,
         Func<ChargeControlConfigDto?> getChargeConfig,
-        Action<ChargeControlConfigDto> saveChargeConfig)
+        Action<ChargeControlConfigDto> saveChargeConfig,
+        Func<bool>? isQuietHoursActive = null)
     {
         _bios = bios;
         _getChargeConfig = getChargeConfig;
         _saveChargeConfig = saveChargeConfig;
+        _isQuietHoursActive = isQuietHoursActive;
 
         string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         _dataDir = Path.Combine(programData, "VictusControlCenter");
@@ -289,7 +295,28 @@ public sealed class ChargeControlManager : IDisposable
 
         lock (_lock)
         {
+            AutoCalibrationScheduleDto prev = _config.AutoCalibration ?? new AutoCalibrationScheduleDto();
+            AutoCalibrationScheduleDto next = normalized.AutoCalibration;
+            next.EnabledAtUtc ??= prev.EnabledAtUtc;
+            next.LastCompletedUtc ??= prev.LastCompletedUtc;
+            next.SkipUntilUtc ??= prev.SkipUntilUtc;
+
+            if (!prev.Enabled && next.Enabled)
+            {
+                next.EnabledAtUtc = DateTime.UtcNow;
+                next.SkipUntilUtc = null;
+            }
+            else if (prev.Enabled && !next.Enabled)
+            {
+                next.EnabledAtUtc = null;
+            }
+
             _config = normalized;
+            _nextScheduledCalibrationUtc = ComputeNextScheduledCalibrationUtc(_config.AutoCalibration, DateTime.Now);
+            if (!next.Enabled)
+            {
+                _autoCalibrationDeferReason = null;
+            }
         }
 
         _saveChargeConfig(CloneConfig(normalized));
@@ -337,6 +364,35 @@ public sealed class ChargeControlManager : IDisposable
 
     public (bool Success, string? Error) SetBatteryCalibration(BatteryCalibrationRequestDto req)
     {
+        if (req.SkipNextScheduled)
+        {
+            ChargeControlConfigDto toSave;
+            lock (_lock)
+            {
+                DateTime? dueUtc = ComputeNextScheduledCalibrationUtc(_config.AutoCalibration, DateTime.Now);
+                DateTime anchorUtc = dueUtc.HasValue && dueUtc.Value > DateTime.UtcNow
+                    ? dueUtc.Value
+                    : DateTime.UtcNow;
+                _config.AutoCalibration.SkipUntilUtc = anchorUtc.AddMinutes(1);
+                _nextScheduledCalibrationUtc = ComputeNextScheduledCalibrationUtc(_config.AutoCalibration, DateTime.Now);
+                _autoCalibrationDeferReason = null;
+
+                if (_calibration.IsScheduledRun && IsCalibrationActivePhase(_calibration.Phase))
+                {
+                    _calibration.Phase = BatteryCalibrationPhase.Cancelled;
+                    _calibration.CompletedUtc = DateTime.UtcNow;
+                    _calibration.StatusMessage = "Scheduled calibration skipped. Normal charge limits restored.";
+                    _stabilizingLowCurrentSinceUtc = null;
+                }
+
+                toSave = CloneConfig(_config);
+            }
+
+            _saveChargeConfig(toSave);
+            RefreshStatusInternal(evaluateLimiter: true);
+            return (true, null);
+        }
+
         if (!req.Start)
         {
             lock (_lock)
@@ -344,6 +400,7 @@ public sealed class ChargeControlManager : IDisposable
                 _calibration.Phase = BatteryCalibrationPhase.Cancelled;
                 _calibration.CompletedUtc = DateTime.UtcNow;
                 _calibration.StatusMessage = "Calibration cancelled. Normal charge limits restored.";
+                _stabilizingLowCurrentSinceUtc = null;
             }
 
             RefreshStatusInternal(evaluateLimiter: true);
@@ -354,33 +411,15 @@ public sealed class ChargeControlManager : IDisposable
 
         lock (_lock)
         {
-            byte target = Math.Clamp(req.TargetDischargePercent, (byte)5, (byte)20);
-            byte cap = _latestStatus.CapacityPercent;
-            bool onAc = _latestStatus.OnAc;
-            bool isCharging = _latestStatus.IsCharging;
-
-            _calibration = new BatteryCalibrationStatusDto
-            {
-                TargetDischargePercent = target,
-                InitialFullChargeMwh = _latestStatus.FullChargeCapacityMwh,
-                InitialHealthPercent = _latestStatus.HealthPercent,
-                StartedUtc = DateTime.UtcNow
-            };
-
-            if (cap >= 100 || (cap >= 99 && !isCharging))
-            {
-                _calibration.Phase = onAc ? BatteryCalibrationPhase.WaitingForUnplug : BatteryCalibrationPhase.Discharging;
-                _calibration.StatusMessage = onAc
-                    ? $"Battery is full ({cap}%). Unplug the AC adapter to discharge to {target}%."
-                    : $"Discharging to {target}% (currently {cap}%).";
-            }
-            else
-            {
-                _calibration.Phase = BatteryCalibrationPhase.ChargingToFull;
-                _calibration.StatusMessage = onAc
-                    ? $"Charging to 100% ({cap}%). Charge limit temporarily bypassed."
-                    : $"Plug in the AC adapter to charge to 100% ({cap}%).";
-            }
+            StartCalibrationLocked(
+                req.Mode ?? BatteryCalibrationMode.FullGuided,
+                req.TargetDischargePercent,
+                isScheduled: false,
+                _latestStatus.CapacityPercent,
+                _latestStatus.OnAc,
+                _latestStatus.IsCharging,
+                _latestStatus.FullChargeCapacityMwh,
+                _latestStatus.HealthPercent);
         }
 
         RefreshStatusInternal(evaluateLimiter: true);
@@ -646,6 +685,9 @@ public sealed class ChargeControlManager : IDisposable
             readErr = fwErr;
         }
 
+        bool quietHoursActive = _isQuietHoursActive?.Invoke() ?? false;
+        ChargeControlConfigDto? configToSave = null;
+
         lock (_lock)
         {
             _lastTelemetryPollUtc = DateTime.UtcNow;
@@ -671,10 +713,22 @@ public sealed class ChargeControlManager : IDisposable
                 : null;
 
             RecordHealthHistoryLocked(fullMwh, designMwh, healthPct, cycleCount);
-            UpdateCalibrationState(instant.CapacityPercent, instant.OnAc, instant.IsCharging, fullMwh, healthPct);
+            if (UpdateCalibrationState(instant.CapacityPercent, instant.OnAc, instant.IsCharging, rateMw, fullMwh, designMwh, healthPct, cycleCount))
+            {
+                configToSave = CloneConfig(_config);
+            }
 
             if (evaluateLimiter && !_suspended && !_loggedOff && _running)
             {
+                EvaluateAutoCalibrationScheduleLocked(
+                    instant.CapacityPercent,
+                    instant.OnAc,
+                    instant.IsCharging,
+                    tempC,
+                    fullMwh,
+                    healthPct,
+                    quietHoursActive);
+
                 EvaluateLimiterTick(instant.CapacityPercent, instant.OnAc, tempC);
                 // Re-read reported code if state just changed so snapshot reflects latest firmware state
                 if (_wmiSupported && TryReadFirmwareMode(out byte refreshedCode, out string refreshedName, out _))
@@ -683,6 +737,10 @@ public sealed class ChargeControlManager : IDisposable
                     reportedText = refreshedName;
                     _reportedModeCode = refreshedCode;
                 }
+            }
+            else
+            {
+                _nextScheduledCalibrationUtc = ComputeNextScheduledCalibrationUtc(_config.AutoCalibration, DateTime.Now);
             }
 
             _lastCapacity = instant.CapacityPercent;
@@ -721,14 +779,220 @@ public sealed class ChargeControlManager : IDisposable
                 WmiSupported = _wmiSupported,
                 LastError = _lastError,
                 LastUpdatedUtc = _lastTelemetryPollUtc,
-                Calibration = CloneCalibration(_calibration)
+                Calibration = CloneCalibration(_calibration),
+                NextScheduledCalibrationUtc = _nextScheduledCalibrationUtc,
+                AutoCalibrationDeferReason = _autoCalibrationDeferReason
             };
             UpdateEtaFields(updated);
             _latestStatus = updated;
         }
+
+        if (configToSave is not null)
+        {
+            _saveChargeConfig(configToSave);
+        }
     }
 
-    private void UpdateCalibrationState(byte capacity, bool onAc, bool isCharging, uint? fullMwh, double? healthPct)
+    private static bool IsCalibrationActivePhase(BatteryCalibrationPhase phase) => phase is
+        BatteryCalibrationPhase.ChargingToFull or
+        BatteryCalibrationPhase.Stabilizing or
+        BatteryCalibrationPhase.WaitingForUnplug or
+        BatteryCalibrationPhase.Discharging or
+        BatteryCalibrationPhase.WaitingForPlugIn or
+        BatteryCalibrationPhase.RechargingToFull;
+
+    private void StartCalibrationLocked(
+        BatteryCalibrationMode mode,
+        byte targetDischargePercent,
+        bool isScheduled,
+        byte cap,
+        bool onAc,
+        bool isCharging,
+        uint? fullMwh,
+        double? healthPct)
+    {
+        byte target = Math.Clamp(targetDischargePercent, (byte)5, (byte)20);
+        _stabilizingLowCurrentSinceUtc = null;
+        _calibration = new BatteryCalibrationStatusDto
+        {
+            Mode = mode,
+            IsScheduledRun = isScheduled,
+            TargetDischargePercent = target,
+            InitialFullChargeMwh = fullMwh,
+            InitialHealthPercent = healthPct,
+            StartedUtc = DateTime.UtcNow
+        };
+
+        if (cap >= 100 || (cap >= 99 && !isCharging))
+        {
+            if (mode == BatteryCalibrationMode.TopUp100)
+            {
+                _calibration.Phase = BatteryCalibrationPhase.Stabilizing;
+                _calibration.StabilizingSinceUtc = DateTime.UtcNow;
+                _calibration.StatusMessage = $"Battery reached {cap}%. Stabilizing at 100% to refresh fuel gauge...";
+            }
+            else
+            {
+                _calibration.Phase = onAc ? BatteryCalibrationPhase.WaitingForUnplug : BatteryCalibrationPhase.Discharging;
+                _calibration.StatusMessage = onAc
+                    ? $"Battery is full ({cap}%). Unplug the AC adapter to discharge to {target}%."
+                    : $"Discharging to {target}% (currently {cap}%).";
+            }
+        }
+        else
+        {
+            _calibration.Phase = BatteryCalibrationPhase.ChargingToFull;
+            _calibration.StatusMessage = onAc
+                ? $"Charging to 100% ({cap}%). Charge limit temporarily bypassed."
+                : $"Plug in the AC adapter to charge to 100% ({cap}%).";
+        }
+    }
+
+    private void EvaluateAutoCalibrationScheduleLocked(
+        byte capacity,
+        bool onAc,
+        bool isCharging,
+        double? tempC,
+        uint? fullMwh,
+        double? healthPct,
+        bool quietHoursActive)
+    {
+        AutoCalibrationScheduleDto sched = _config.AutoCalibration;
+        if (!sched.Enabled)
+        {
+            _nextScheduledCalibrationUtc = null;
+            _autoCalibrationDeferReason = null;
+            return;
+        }
+
+        _nextScheduledCalibrationUtc = ComputeNextScheduledCalibrationUtc(sched, DateTime.Now);
+        if (!_nextScheduledCalibrationUtc.HasValue || DateTime.UtcNow < _nextScheduledCalibrationUtc.Value)
+        {
+            _autoCalibrationDeferReason = null;
+            return;
+        }
+
+        if (IsCalibrationActivePhase(_calibration.Phase))
+        {
+            _autoCalibrationDeferReason = null;
+            return;
+        }
+
+        if (!onAc)
+        {
+            _autoCalibrationDeferReason = "OnBattery";
+            return;
+        }
+
+        bool thermalHot = _limiterState == ChargeLimiterState.ThermalLimiting ||
+                          (_config.ThermalGuardEnabled && tempC.HasValue && tempC.Value >= _config.ThermalGuardThresholdC);
+        if (thermalHot)
+        {
+            _autoCalibrationDeferReason = "ThermalGuard";
+            return;
+        }
+
+        if (quietHoursActive)
+        {
+            _autoCalibrationDeferReason = "QuietHours";
+            return;
+        }
+
+        if (_bypassMode != ChargeBypassType.Off)
+        {
+            _autoCalibrationDeferReason = "BypassActive";
+            return;
+        }
+
+        _autoCalibrationDeferReason = null;
+        StartCalibrationLocked(
+            sched.Mode,
+            sched.TargetDischargePercent,
+            isScheduled: true,
+            capacity,
+            onAc,
+            isCharging,
+            fullMwh,
+            healthPct);
+    }
+
+    private static DateTime? ComputeNextScheduledCalibrationUtc(AutoCalibrationScheduleDto sched, DateTime nowLocal)
+    {
+        if (!sched.Enabled)
+        {
+            return null;
+        }
+
+        DateTime anchorLocal = nowLocal.Date.AddHours(Math.Clamp(sched.StartHour, 0, 23)).AddMinutes(Math.Clamp(sched.StartMinute, 0, 59));
+        DateTime? minEligibleLocal = null;
+
+        if (sched.EnabledAtUtc.HasValue)
+        {
+            minEligibleLocal = sched.EnabledAtUtc.Value.ToLocalTime();
+        }
+
+        if (sched.LastCompletedUtc.HasValue)
+        {
+            double minDays = sched.Frequency switch
+            {
+                CalibrationScheduleFrequency.BiWeekly => 14.0,
+                CalibrationScheduleFrequency.Monthly => 28.0,
+                _ => 7.0
+            };
+            DateTime nextPeriodLocal = sched.LastCompletedUtc.Value.ToLocalTime().AddDays(minDays - 0.5);
+            if (!minEligibleLocal.HasValue || nextPeriodLocal > minEligibleLocal.Value)
+            {
+                minEligibleLocal = nextPeriodLocal;
+            }
+        }
+
+        if (sched.SkipUntilUtc.HasValue)
+        {
+            DateTime skipLocal = sched.SkipUntilUtc.Value.ToLocalTime();
+            if (!minEligibleLocal.HasValue || skipLocal > minEligibleLocal.Value)
+            {
+                minEligibleLocal = skipLocal;
+            }
+        }
+
+        if (minEligibleLocal.HasValue && minEligibleLocal.Value > anchorLocal)
+        {
+            anchorLocal = minEligibleLocal.Value;
+        }
+
+        DateTime candidateDate = minEligibleLocal.HasValue
+            ? minEligibleLocal.Value.Date
+            : nowLocal.Date.AddDays(-6);
+
+        for (int i = 0; i < 40; i++)
+        {
+            DateTime d = candidateDate.AddDays(i);
+            if (d.DayOfWeek != sched.DayOfWeek)
+            {
+                continue;
+            }
+
+            DateTime slotLocal = d.AddHours(Math.Clamp(sched.StartHour, 0, 23)).AddMinutes(Math.Clamp(sched.StartMinute, 0, 59));
+            if (minEligibleLocal.HasValue && slotLocal < minEligibleLocal.Value)
+            {
+                continue;
+            }
+
+            return slotLocal.ToUniversalTime();
+        }
+
+        return nowLocal.AddDays(7).ToUniversalTime();
+    }
+
+    private bool UpdateCalibrationState(
+        byte capacity,
+        bool onAc,
+        bool isCharging,
+        double? rateMw,
+        uint? fullMwh,
+        uint? designMwh,
+        double? healthPct,
+        ulong? cycleCount)
     {
         switch (_calibration.Phase)
         {
@@ -739,12 +1003,55 @@ public sealed class ChargeControlManager : IDisposable
                 }
                 else if (capacity >= 100 || (capacity >= 99 && !isCharging))
                 {
-                    _calibration.Phase = BatteryCalibrationPhase.WaitingForUnplug;
-                    _calibration.StatusMessage = $"Battery reached {capacity}%. Unplug the AC adapter to discharge to {_calibration.TargetDischargePercent}%.";
+                    if (_calibration.Mode == BatteryCalibrationMode.TopUp100)
+                    {
+                        _calibration.Phase = BatteryCalibrationPhase.Stabilizing;
+                        _calibration.StabilizingSinceUtc = DateTime.UtcNow;
+                        _stabilizingLowCurrentSinceUtc = null;
+                        _calibration.StatusMessage = $"Battery reached {capacity}%. Stabilizing at 100% to refresh fuel gauge...";
+                    }
+                    else
+                    {
+                        _calibration.Phase = BatteryCalibrationPhase.WaitingForUnplug;
+                        _calibration.StatusMessage = $"Battery reached {capacity}%. Unplug the AC adapter to discharge to {_calibration.TargetDischargePercent}%.";
+                    }
                 }
                 else
                 {
                     _calibration.StatusMessage = $"Charging to 100% ({capacity}%). Charge limit temporarily bypassed.";
+                }
+                break;
+
+            case BatteryCalibrationPhase.Stabilizing:
+                if (!onAc)
+                {
+                    _stabilizingLowCurrentSinceUtc = null;
+                    _calibration.StatusMessage = $"AC unplugged ({capacity}%). Keep AC plugged in briefly to finish 100% calibration.";
+                }
+                else
+                {
+                    bool lowTaper = !isCharging || (rateMw is >= 0 and <= 1000.0);
+                    DateTime nowUtc = DateTime.UtcNow;
+                    if (lowTaper)
+                    {
+                        _stabilizingLowCurrentSinceUtc ??= nowUtc;
+                    }
+                    else
+                    {
+                        _stabilizingLowCurrentSinceUtc = null;
+                    }
+
+                    bool taperDone = _stabilizingLowCurrentSinceUtc.HasValue &&
+                                     (nowUtc - _stabilizingLowCurrentSinceUtc.Value).TotalMinutes >= 2.0;
+                    bool maxSettleDone = _calibration.StabilizingSinceUtc.HasValue &&
+                                         (nowUtc - _calibration.StabilizingSinceUtc.Value).TotalMinutes >= 10.0;
+
+                    if (taperDone || maxSettleDone)
+                    {
+                        return CompleteCalibrationLocked(fullMwh, designMwh, healthPct, cycleCount);
+                    }
+
+                    _calibration.StatusMessage = $"Stabilizing at {capacity}% to let EC fuel gauge refresh...";
                 }
                 break;
 
@@ -811,11 +1118,7 @@ public sealed class ChargeControlManager : IDisposable
                 }
                 else if (capacity >= 100 || (capacity >= 99 && !isCharging))
                 {
-                    _calibration.Phase = BatteryCalibrationPhase.Completed;
-                    _calibration.FinalFullChargeMwh = fullMwh;
-                    _calibration.FinalHealthPercent = healthPct;
-                    _calibration.CompletedUtc = DateTime.UtcNow;
-                    _calibration.StatusMessage = "Calibration complete! Normal charge limits restored.";
+                    return CompleteCalibrationLocked(fullMwh, designMwh, healthPct, cycleCount);
                 }
                 else
                 {
@@ -823,6 +1126,27 @@ public sealed class ChargeControlManager : IDisposable
                 }
                 break;
         }
+
+        return false;
+    }
+
+    private bool CompleteCalibrationLocked(uint? fullMwh, uint? designMwh, double? healthPct, ulong? cycleCount)
+    {
+        DateTime nowUtc = DateTime.UtcNow;
+        _calibration.Phase = BatteryCalibrationPhase.Completed;
+        _calibration.FinalFullChargeMwh = fullMwh;
+        _calibration.FinalHealthPercent = healthPct;
+        _calibration.CompletedUtc = nowUtc;
+        _calibration.StatusMessage = "Calibration complete! Normal charge limits restored.";
+        _stabilizingLowCurrentSinceUtc = null;
+
+        RecordHealthHistoryLocked(fullMwh, designMwh, healthPct, cycleCount, forceRecord: true);
+
+        _config.AutoCalibration.LastCompletedUtc = nowUtc;
+        _config.AutoCalibration.SkipUntilUtc = null;
+        _nextScheduledCalibrationUtc = ComputeNextScheduledCalibrationUtc(_config.AutoCalibration, DateTime.Now);
+        _autoCalibrationDeferReason = null;
+        return true;
     }
 
     private void EvaluateLimiterTick(byte capacity, bool onAc, double? tempC)
@@ -835,7 +1159,9 @@ public sealed class ChargeControlManager : IDisposable
             return;
         }
 
-        if (_calibration.Phase is BatteryCalibrationPhase.ChargingToFull or BatteryCalibrationPhase.RechargingToFull)
+        if (_calibration.Phase is BatteryCalibrationPhase.ChargingToFull
+            or BatteryCalibrationPhase.Stabilizing
+            or BatteryCalibrationPhase.RechargingToFull)
         {
             _limiterState = ChargeLimiterState.Bypassing;
             if (_reportedModeCode is 3 or 4 or 5 or 6)
@@ -1054,7 +1380,9 @@ public sealed class ChargeControlManager : IDisposable
         };
 
         if (_bypassMode != ChargeBypassType.Off ||
-            _calibration.Phase is BatteryCalibrationPhase.ChargingToFull or BatteryCalibrationPhase.RechargingToFull)
+            _calibration.Phase is BatteryCalibrationPhase.ChargingToFull
+            or BatteryCalibrationPhase.Stabilizing
+            or BatteryCalibrationPhase.RechargingToFull)
         {
             targetMode = BatteryChargeMode.Auto;
         }
@@ -1151,9 +1479,41 @@ public sealed class ChargeControlManager : IDisposable
             OffMin = (byte)Math.Clamp((int)src.OffMin, 0, 95),
             StopMode = src.StopMode,
             ThermalGuardEnabled = src.ThermalGuardEnabled,
-            ThermalGuardThresholdC = Math.Clamp(src.ThermalGuardThresholdC, 25.0, 55.0)
+            ThermalGuardThresholdC = Math.Clamp(src.ThermalGuardThresholdC, 25.0, 55.0),
+            AutoCalibration = NormalizeAutoCalibration(src.AutoCalibration)
         };
     }
+
+    private static AutoCalibrationScheduleDto NormalizeAutoCalibration(AutoCalibrationScheduleDto? src)
+    {
+        if (src is null)
+        {
+            return new AutoCalibrationScheduleDto();
+        }
+
+        return new AutoCalibrationScheduleDto
+        {
+            Enabled = src.Enabled,
+            Mode = Enum.IsDefined(typeof(BatteryCalibrationMode), src.Mode)
+                ? src.Mode
+                : BatteryCalibrationMode.TopUp100,
+            Frequency = Enum.IsDefined(typeof(CalibrationScheduleFrequency), src.Frequency)
+                ? src.Frequency
+                : CalibrationScheduleFrequency.Weekly,
+            DayOfWeek = Enum.IsDefined(typeof(DayOfWeek), src.DayOfWeek)
+                ? src.DayOfWeek
+                : DayOfWeek.Sunday,
+            StartHour = Math.Clamp(src.StartHour, 0, 23),
+            StartMinute = Math.Clamp(src.StartMinute, 0, 59),
+            TargetDischargePercent = Math.Clamp(src.TargetDischargePercent, (byte)5, (byte)20),
+            EnabledAtUtc = src.EnabledAtUtc,
+            LastCompletedUtc = src.LastCompletedUtc,
+            SkipUntilUtc = src.SkipUntilUtc
+        };
+    }
+
+    private static AutoCalibrationScheduleDto CloneAutoCalibration(AutoCalibrationScheduleDto? src) =>
+        NormalizeAutoCalibration(src);
 
     private bool TryReadFirmwareMode(out byte code, out string name, out string? error)
     {
@@ -1990,7 +2350,8 @@ public sealed class ChargeControlManager : IDisposable
         OffMin = c.OffMin,
         StopMode = c.StopMode,
         ThermalGuardEnabled = c.ThermalGuardEnabled,
-        ThermalGuardThresholdC = c.ThermalGuardThresholdC
+        ThermalGuardThresholdC = c.ThermalGuardThresholdC,
+        AutoCalibration = CloneAutoCalibration(c.AutoCalibration)
     };
 
     private static ChargeControlStatusDto CloneStatus(ChargeControlStatusDto s) => new()
@@ -2021,6 +2382,8 @@ public sealed class ChargeControlManager : IDisposable
         LastError = s.LastError,
         LastUpdatedUtc = s.LastUpdatedUtc,
         Calibration = CloneCalibration(s.Calibration),
+        NextScheduledCalibrationUtc = s.NextScheduledCalibrationUtc,
+        AutoCalibrationDeferReason = s.AutoCalibrationDeferReason,
         EstimatedMinutesToLimit = s.EstimatedMinutesToLimit,
         EstimatedMinutesRemaining = s.EstimatedMinutesRemaining
     };
@@ -2037,7 +2400,9 @@ public sealed class ChargeControlManager : IDisposable
             status.RemainingCapacityMwh.HasValue)
         {
             bool chargeToFull = status.BypassActive ||
-                                status.Calibration.Phase is BatteryCalibrationPhase.ChargingToFull or BatteryCalibrationPhase.RechargingToFull;
+                                status.Calibration.Phase is BatteryCalibrationPhase.ChargingToFull
+                                or BatteryCalibrationPhase.Stabilizing
+                                or BatteryCalibrationPhase.RechargingToFull;
             int targetPct = chargeToFull ? 100 : Math.Clamp((int)status.Config.StopThreshold, 50, 100);
             double targetMwh = fullMwh * (targetPct / 100.0);
             if (status.RemainingCapacityMwh.Value < targetMwh)
@@ -2055,7 +2420,7 @@ public sealed class ChargeControlManager : IDisposable
         }
     }
 
-    private void RecordHealthHistoryLocked(uint? fullMwh, uint? designMwh, double? healthPct, ulong? cycleCount)
+    private void RecordHealthHistoryLocked(uint? fullMwh, uint? designMwh, double? healthPct, ulong? cycleCount, bool forceRecord = false)
     {
         if (fullMwh is not > 0 || designMwh is not > 0 || !healthPct.HasValue)
         {
@@ -2069,7 +2434,7 @@ public sealed class ChargeControlManager : IDisposable
             bool changed = last.FullChargeCapacityMwh != fullMwh.Value ||
                            Math.Abs(last.HealthPercent - healthPct.Value) >= 0.2 ||
                            (cycleCount.HasValue && last.CycleCount != cycleCount);
-            if (!changed || (DateTime.UtcNow - _lastHistoryLogUtc).TotalMinutes < 30)
+            if (!forceRecord && (!changed || (DateTime.UtcNow - _lastHistoryLogUtc).TotalMinutes < 30))
             {
                 return;
             }
@@ -2141,12 +2506,15 @@ public sealed class ChargeControlManager : IDisposable
     private static BatteryCalibrationStatusDto CloneCalibration(BatteryCalibrationStatusDto? c) => c is null ? new() : new()
     {
         Phase = c.Phase,
+        Mode = c.Mode,
+        IsScheduledRun = c.IsScheduledRun,
         TargetDischargePercent = c.TargetDischargePercent,
         InitialFullChargeMwh = c.InitialFullChargeMwh,
         InitialHealthPercent = c.InitialHealthPercent,
         FinalFullChargeMwh = c.FinalFullChargeMwh,
         FinalHealthPercent = c.FinalHealthPercent,
         StartedUtc = c.StartedUtc,
+        StabilizingSinceUtc = c.StabilizingSinceUtc,
         CompletedUtc = c.CompletedUtc,
         StatusMessage = c.StatusMessage
     };

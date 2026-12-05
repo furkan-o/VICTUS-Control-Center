@@ -2032,4 +2032,151 @@
   <data name="Settings_UpdateInstallFailedFormat" xml:space="preserve">
     <value>Update failed: {0}</value>
   </data>
+  <data name="Perf_RampUpInfoTooltip" xml:space="preserve">
+    <value>About EWMA Ramp-Up Gain</value>
+  </data>
+  <data name="Perf_RampUpInfoDesc" xml:space="preserve">
+    <value>Controls how fast the smoothed control temperature rises when CPU/GPU temperature spikes (0.15 = smooth out brief bursts, 0.80 = instant fan ramp-up).</value>
+  </data>
+  <data name="Perf_RampDownInfoTooltip" xml:space="preserve">
+    <value>About EWMA Ramp-Down Gain</value>
+  </data>
+  <data name="Perf_RampDownInfoDesc" xml:space="preserve">
+    <value>Controls how quickly the smoothed temperature falls after a load ends (0.10 = fans cool down gradually without hunting, 0.60 = fans spin down rapidly).</value>
+  </data>
+  <data name="Settings_AutoCalSection" xml:space="preserve">
+    <value>Scheduled Battery Calibration</value>
+  </data>
+  <data name="Settings_AutoCalDesc" xml:space="preserve">
+    <value>Automatically recalibrate the battery fuel gauge on a weekly or monthly schedule so the Battery Health &amp; Wear Trend stays accurate even with Battery Protection enabled.</value>
+  </data>
+  <data name="Settings_AutoCalEnable" xml:space="preserve">
+    <value>Enable Scheduled Battery Calibration</value>
+  </data>
+  <data name="Settings_AutoCalMode" xml:space="preserve">
+    <value>Calibration Mode</value>
+  </data>
+  <data name="Settings_AutoCalModeTopUp" xml:space="preserve">
+    <value>Auto Top-Up to 100% (Unattended)</value>
+  </data>
+  <data name="Settings_AutoCalModeGuided" xml:space="preserve">
+    <value>Full Guided (100% -&gt; Target % -&gt; 100%)</value>
+  </data>
+  <data name="Settings_AutoCalFrequency" xml:space="preserve">
+    <value>Frequency</value>
+  </data>
+  <data name="Settings_AutoCalFreqWeekly" xml:space="preserve">
+    <value>Weekly</value>
+  </data>
+  <data name="Settings_AutoCalFreqBiWeekly" xml:space="preserve">
+    <value>Every 2 Weeks</value>
+  </data>
+  <data name="Settings_AutoCalFreqMonthly" xml:space="preserve">
+    <value>Monthly</value>
+  </data>
+  <data name="Settings_AutoCalDay" xml:space="preserve">
+    <value>Preferred Day</value>
+  </data>
+  <data name="Settings_AutoCalTime" xml:space="preserve">
+    <value>Preferred Time</value>
+  </data>
+  <data name="Settings_AutoCalTarget" xml:space="preserve">
+    <value>Target Discharge Threshold (%)</value>
+  </data>
+  <data name="Settings_AutoCalRunNowBtn" xml:space="preserve">
+    <value>Run Calibration Now</value>
+  </data>
+  <data name="Settings_AutoCalSkipNextBtn" xml:space="preserve">
+    <value>Skip Next Scheduled</value>
+  </data>
+  <data name="Settings_AutoCalBadgeOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Settings_AutoCalBadgeScheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="Settings_AutoCalBadgeRunning" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Settings_AutoCalBadgeDeferred" xml:space="preserve">
+    <value>Deferred</value>
+  </data>
+  <data name="Settings_AutoCalSummaryFormat" xml:space="preserve">
+    <value>Last calibrated: {0} · Next scheduled: {1}</value>
+  </data>
+  <data name="Settings_AutoCalNever" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Settings_AutoCalNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Settings_AutoCalDeferOnBattery" xml:space="preserve">
+    <value>Waiting for AC adapter</value>
+  </data>
+  <data name="Settings_AutoCalDeferThermal" xml:space="preserve">
+    <value>Deferred due to battery thermal guard</value>
+  </data>
+  <data name="Settings_AutoCalDeferQuietHours" xml:space="preserve">
+    <value>Deferred until Quiet Hours ends</value>
+  </data>
+  <data name="Settings_AutoCalDeferBypass" xml:space="preserve">
+    <value>Deferred while smart charge bypass is active</value>
+  </data>
+  <data name="Settings_AutoCalSkippedMsg" xml:space="preserve">
+    <value>Next scheduled battery calibration skipped.</value>
+  </data>
+  <data name="Settings_AutoCalStartedMsg" xml:space="preserve">
+    <value>Battery calibration started.</value>
+  </data>
+  <data name="Day_Sunday" xml:space="preserve">
+    <value>Sunday</value>
+  </data>
+  <data name="Day_Monday" xml:space="preserve">
+    <value>Monday</value>
+  </data>
+  <data name="Day_Tuesday" xml:space="preserve">
+    <value>Tuesday</value>
+  </data>
+  <data name="Day_Wednesday" xml:space="preserve">
+    <value>Wednesday</value>
+  </data>
+  <data name="Day_Thursday" xml:space="preserve">
+    <value>Thursday</value>
+  </data>
+  <data name="Day_Friday" xml:space="preserve">
+    <value>Friday</value>
+  </data>
+  <data name="Day_Saturday" xml:space="preserve">
+    <value>Saturday</value>
+  </data>
+  <data name="Charge_CalPhase_Stabilizing" xml:space="preserve">
+    <value>Stabilizing (100%)</value>
+  </data>
+  <data name="Charge_CalMsg_Stabilizing" xml:space="preserve">
+    <value>Battery reached {0}%. Holding at 100% briefly so the fuel gauge refreshes capacity.</value>
+  </data>
+  <data name="Alert_CalStartedTitle" xml:space="preserve">
+    <value>Scheduled Battery Calibration Started</value>
+  </data>
+  <data name="Alert_CalStartedBody" xml:space="preserve">
+    <value>Charge limits are temporarily bypassed to recalibrate the battery fuel gauge.</value>
+  </data>
+  <data name="Alert_CalUnplugTitle" xml:space="preserve">
+    <value>Battery Calibration: Unplug AC</value>
+  </data>
+  <data name="Alert_CalUnplugBody" xml:space="preserve">
+    <value>Battery reached 100%. Unplug your AC adapter to discharge down to {0}%.</value>
+  </data>
+  <data name="Alert_CalPlugInTitle" xml:space="preserve">
+    <value>Battery Calibration: Plug In AC</value>
+  </data>
+  <data name="Alert_CalPlugInBody" xml:space="preserve">
+    <value>Target reached ({0}%). Plug your AC adapter back in to recharge to 100%.</value>
+  </data>
+  <data name="Alert_CalCompletedTitle" xml:space="preserve">
+    <value>Battery Calibration Complete</value>
+  </data>
+  <data name="Alert_CalCompletedBody" xml:space="preserve">
+    <value>Health updated ({0}) and normal battery charge protection restored.</value>
+  </data>
 </root>

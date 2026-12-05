@@ -105,7 +105,7 @@ public enum ChargeBypassType
 }
 
 /// <summary>
-/// Active phase of the guided 100% -> low% -> 100% battery fuel-gauge calibration cycle.
+/// Active phase of the battery fuel-gauge calibration cycle.
 /// </summary>
 public enum BatteryCalibrationPhase
 {
@@ -116,7 +116,27 @@ public enum BatteryCalibrationPhase
     WaitingForPlugIn,
     RechargingToFull,
     Completed,
-    Cancelled
+    Cancelled,
+    Stabilizing
+}
+
+/// <summary>
+/// Battery calibration workflow mode: unattended top-up to 100% or full guided discharge/recharge cycle.
+/// </summary>
+public enum BatteryCalibrationMode
+{
+    TopUp100 = 0,
+    FullGuided = 1
+}
+
+/// <summary>
+/// Recurrence cadence for automatic scheduled battery calibration.
+/// </summary>
+public enum CalibrationScheduleFrequency
+{
+    Weekly = 0,
+    BiWeekly = 1,
+    Monthly = 2
 }
 
 /// <summary>
