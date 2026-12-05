@@ -99,7 +99,7 @@ jobs:
 
               $cert = New-SelfSignedCertificate `
                 -Type Custom `
-                -Subject "CN=OmenControlCenterDev" `
+                -Subject "CN=VICTUSControlCenterDev" `
                 -KeyUsage DigitalSignature `
                 -FriendlyName "VICTUS Control Center CI Ephemeral Cert" `
                 -CertStoreLocation "Cert:\CurrentUser\My" `

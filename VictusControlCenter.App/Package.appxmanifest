@@ -9,7 +9,7 @@
 
   <Identity
     Name="VictusControlCenter.App"
-    Publisher="CN=OmenControlCenterDev"
+    Publisher="CN=VICTUSControlCenterDev"
     Version="1.4.6.1" />
 
   <mp:PhoneIdentity PhoneProductId="9a6139c4-3a95-4b11-9c83-b0df736f4501" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
