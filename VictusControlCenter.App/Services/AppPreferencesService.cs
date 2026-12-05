@@ -34,6 +34,7 @@ public sealed partial class AppPreferencesService
         public int LowBatteryThresholdPercent { get; set; } = 15;
         public bool WinKeyLockEnabled { get; set; }
         public bool LiveTelemetryCollapsed { get; set; }
+        public bool AutoCheckUpdates { get; set; } = true;
         public List<UserProfilePresetDto> CustomPresets { get; set; } = [];
     }
 
@@ -365,6 +366,20 @@ public sealed partial class AppPreferencesService
             {
                 _data.LiveTelemetryCollapsed = value;
                 Save();
+            }
+        }
+    }
+
+    public bool AutoCheckUpdates
+    {
+        get => _data.AutoCheckUpdates;
+        set
+        {
+            if (_data.AutoCheckUpdates != value)
+            {
+                _data.AutoCheckUpdates = value;
+                Save();
+                PreferencesChanged?.Invoke();
             }
         }
     }
@@ -1567,6 +1582,26 @@ public sealed partial class AppPreferencesService
         ["Settings_QuietHoursOff"] = "Off",
         ["Settings_QuietHoursActive"] = "Active Now",
         ["Settings_QuietHoursScheduled"] = "Scheduled",
+        ["Tooltip_SettingsUpdateAvailable"] = "Settings · Update available (v{0})",
+        ["Settings_UpdatesSection"] = "App Updates",
+        ["Settings_UpdatesDesc"] = "Check GitHub Releases for new versions, verify SHA-256 checksums, and install both the service and app with one-click UAC elevation.",
+        ["Settings_AutoCheckUpdates"] = "Automatically check for updates on startup",
+        ["Settings_CheckUpdatesBtn"] = "Check for Updates",
+        ["Settings_InstallUpdateBtn"] = "Download & Install Update (UAC)",
+        ["Settings_OpenReleaseBtn"] = "View on GitHub",
+        ["Settings_UpdateBadgeCurrentFormat"] = "v{0}",
+        ["Settings_UpdateBadgeAvailableFormat"] = "Update: v{0}",
+        ["Settings_UpdateBadgeUpToDate"] = "Up to date",
+        ["Settings_UpdateChecking"] = "Checking GitHub Releases for updates...",
+        ["Settings_UpdateUpToDateFormat"] = "You are running the latest version (v{0}).",
+        ["Settings_UpdateAvailableFormat"] = "Version v{0} is available (installed: v{1}).",
+        ["Settings_UpdateNoReleases"] = "No published GitHub Releases found yet (installed: v{0}).",
+        ["Settings_UpdateCheckFailedFormat"] = "Could not check for updates: {0}",
+        ["Settings_UpdateDownloadingFormat"] = "Downloading update ({0:0}%)... {1}",
+        ["Settings_UpdateVerifying"] = "Verifying SHA-256 checksum and extracting update...",
+        ["Settings_UpdateUacLaunched"] = "Elevated installer launched. Follow the installer window to complete the update.",
+        ["Settings_UpdateUacCancelled"] = "Administrator approval (UAC) was cancelled.",
+        ["Settings_UpdateInstallFailedFormat"] = "Update failed: {0}",
     };
 
     private static readonly Dictionary<string, string> TurkishStrings = new(StringComparer.Ordinal)
@@ -2235,5 +2270,25 @@ public sealed partial class AppPreferencesService
         ["Settings_QuietHoursOff"] = "Kapalı",
         ["Settings_QuietHoursActive"] = "Şu An Etkin",
         ["Settings_QuietHoursScheduled"] = "Zamanlandı",
+        ["Tooltip_SettingsUpdateAvailable"] = "Ayarlar · Güncelleme mevcut (v{0})",
+        ["Settings_UpdatesSection"] = "Uygulama Güncellemeleri",
+        ["Settings_UpdatesDesc"] = "GitHub Releases üzerinden yeni sürümleri denetleyin, SHA-256 doğrulaması yapın ve tek tıkla UAC onayıyla servis ile uygulamayı güncelleyin.",
+        ["Settings_AutoCheckUpdates"] = "Başlangıçta güncellemeleri otomatik denetle",
+        ["Settings_CheckUpdatesBtn"] = "Güncellemeleri Denetle",
+        ["Settings_InstallUpdateBtn"] = "Güncellemeyi İndir ve Kur (UAC)",
+        ["Settings_OpenReleaseBtn"] = "GitHub'da Görüntüle",
+        ["Settings_UpdateBadgeCurrentFormat"] = "v{0}",
+        ["Settings_UpdateBadgeAvailableFormat"] = "Güncelleme: v{0}",
+        ["Settings_UpdateBadgeUpToDate"] = "Güncel",
+        ["Settings_UpdateChecking"] = "GitHub Releases üzerinden güncellemeler denetleniyor...",
+        ["Settings_UpdateUpToDateFormat"] = "En güncel sürümü kullanıyorsunuz (v{0}).",
+        ["Settings_UpdateAvailableFormat"] = "v{0} sürümü yayınlandı (kurulu: v{1}).",
+        ["Settings_UpdateNoReleases"] = "Henüz yayınlanmış GitHub sürümü bulunamadı (kurulu: v{0}).",
+        ["Settings_UpdateCheckFailedFormat"] = "Güncellemeler denetlenemedi: {0}",
+        ["Settings_UpdateDownloadingFormat"] = "Güncelleme indiriliyor (%{0:0})... {1}",
+        ["Settings_UpdateVerifying"] = "SHA-256 doğrulaması yapılıyor ve paket çıkarılıyor...",
+        ["Settings_UpdateUacLaunched"] = "Yönetici kurulum penceresi başlatıldı. Güncellemeyi tamamlamak için kurulum penceresini izleyin.",
+        ["Settings_UpdateUacCancelled"] = "Yönetici onayı (UAC) iptal edildi.",
+        ["Settings_UpdateInstallFailedFormat"] = "Güncelleme başarısız oldu: {0}",
     };
 }

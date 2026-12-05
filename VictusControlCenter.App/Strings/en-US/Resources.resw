@@ -1972,4 +1972,64 @@
   <data name="Settings_QuietHoursScheduled" xml:space="preserve">
     <value>Scheduled</value>
   </data>
+  <data name="Tooltip_SettingsUpdateAvailable" xml:space="preserve">
+    <value>Settings · Update available (v{0})</value>
+  </data>
+  <data name="Settings_UpdatesSection" xml:space="preserve">
+    <value>App Updates</value>
+  </data>
+  <data name="Settings_UpdatesDesc" xml:space="preserve">
+    <value>Check GitHub Releases for new versions, verify SHA-256 checksums, and install both the service and app with one-click UAC elevation.</value>
+  </data>
+  <data name="Settings_AutoCheckUpdates" xml:space="preserve">
+    <value>Automatically check for updates on startup</value>
+  </data>
+  <data name="Settings_CheckUpdatesBtn" xml:space="preserve">
+    <value>Check for Updates</value>
+  </data>
+  <data name="Settings_InstallUpdateBtn" xml:space="preserve">
+    <value>Download &amp; Install Update (UAC)</value>
+  </data>
+  <data name="Settings_OpenReleaseBtn" xml:space="preserve">
+    <value>View on GitHub</value>
+  </data>
+  <data name="Settings_UpdateBadgeCurrentFormat" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Settings_UpdateBadgeAvailableFormat" xml:space="preserve">
+    <value>Update: v{0}</value>
+  </data>
+  <data name="Settings_UpdateBadgeUpToDate" xml:space="preserve">
+    <value>Up to date</value>
+  </data>
+  <data name="Settings_UpdateChecking" xml:space="preserve">
+    <value>Checking GitHub Releases for updates...</value>
+  </data>
+  <data name="Settings_UpdateUpToDateFormat" xml:space="preserve">
+    <value>You are running the latest version (v{0}).</value>
+  </data>
+  <data name="Settings_UpdateAvailableFormat" xml:space="preserve">
+    <value>Version v{0} is available (installed: v{1}).</value>
+  </data>
+  <data name="Settings_UpdateNoReleases" xml:space="preserve">
+    <value>No published GitHub Releases found yet (installed: v{0}).</value>
+  </data>
+  <data name="Settings_UpdateCheckFailedFormat" xml:space="preserve">
+    <value>Could not check for updates: {0}</value>
+  </data>
+  <data name="Settings_UpdateDownloadingFormat" xml:space="preserve">
+    <value>Downloading update ({0:0}%)... {1}</value>
+  </data>
+  <data name="Settings_UpdateVerifying" xml:space="preserve">
+    <value>Verifying SHA-256 checksum and extracting update...</value>
+  </data>
+  <data name="Settings_UpdateUacLaunched" xml:space="preserve">
+    <value>Elevated installer launched. Follow the installer window to complete the update.</value>
+  </data>
+  <data name="Settings_UpdateUacCancelled" xml:space="preserve">
+    <value>Administrator approval (UAC) was cancelled.</value>
+  </data>
+  <data name="Settings_UpdateInstallFailedFormat" xml:space="preserve">
+    <value>Update failed: {0}</value>
+  </data>
 </root>

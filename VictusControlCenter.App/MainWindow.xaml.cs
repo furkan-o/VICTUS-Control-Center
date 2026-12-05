@@ -95,10 +95,12 @@ public sealed partial class MainWindow : Window
 
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
         AppServiceLocator.TelemetryHub.TelemetryUpdated += OnTelemetryUpdated;
+        AppServiceLocator.Updater.UpdateStateChanged += OnUpdateStateChanged;
         AppWindow.Closing += OnAppWindowClosing;
         Closed += OnWindowClosed;
 
         ApplyPreferencesToShell();
+        UpdateSettingsUpdateIndicator(AppServiceLocator.Updater.LatestResult);
         NavigateToSection("SystemVitals");
 
         if (AppServiceLocator.TelemetryHub.LatestFrame is { } initialFrame)
@@ -390,6 +392,7 @@ public sealed partial class MainWindow : Window
     {
         _forceExit = true;
         AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
+        AppServiceLocator.Updater.UpdateStateChanged -= OnUpdateStateChanged;
         _trayIcon.Dispose();
         Close();
         Application.Current.Exit();
@@ -399,8 +402,33 @@ public sealed partial class MainWindow : Window
     {
         AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
+        AppServiceLocator.Updater.UpdateStateChanged -= OnUpdateStateChanged;
         AppWindow.Closing -= OnAppWindowClosing;
         _trayIcon.Dispose();
+    }
+
+    private void OnUpdateStateChanged(AppUpdateInfo? info)
+    {
+        DispatcherQueue.TryEnqueue(() => UpdateSettingsUpdateIndicator(info));
+    }
+
+    private void UpdateSettingsUpdateIndicator(AppUpdateInfo? info)
+    {
+        bool available = info?.IsUpdateAvailable == true;
+        if (SettingsUpdateDot is not null)
+        {
+            SettingsUpdateDot.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (SettingsButton is not null)
+        {
+            string tip = available && info?.LatestVersion is not null
+                ? string.Format(
+                    Loc("Tooltip_SettingsUpdateAvailable", "Settings · Update available (v{0})"),
+                    info.LatestVersion.ToString(4))
+                : Loc("Tooltip_Settings", "Settings");
+            ToolTipService.SetToolTip(SettingsButton, tip);
+        }
     }
 
     private void OnPreferencesChanged()
@@ -434,7 +462,7 @@ public sealed partial class MainWindow : Window
         TabLightingText.Text = Loc("Nav_Lighting", "Lighting");
         TabChargeControlText.Text = Loc("Nav_ChargeControl", "Charge Control");
 
-        ToolTipService.SetToolTip(SettingsButton, Loc("Tooltip_Settings", "Settings"));
+        UpdateSettingsUpdateIndicator(AppServiceLocator.Updater.LatestResult);
 
         UpdateServiceBadgeVisual(AppServiceLocator.PipeClient.IsConnected);
         UpdateHeaderTabFadeBrushes();

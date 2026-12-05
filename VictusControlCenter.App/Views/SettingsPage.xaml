@@ -55,6 +55,59 @@
                 </StackPanel>
             </Border>
 
+            <!-- App Updates -->
+            <Border Style="{StaticResource OmenCardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <FontIcon Style="{StaticResource OmenSectionHeaderIconStyle}" Glyph="&#xE895;" />
+                            <TextBlock x:Name="UpdatesHeaderText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OmenPrimaryTextBrush}" Text="App Updates" />
+                        </StackPanel>
+                        <Border x:Name="UpdateStatusBadge" Grid.Column="1" CornerRadius="6" Padding="12,5"
+                                Background="{ThemeResource OmenControlSurfaceBrush}" BorderBrush="{ThemeResource OmenCardBorderBrush}" BorderThickness="1">
+                            <TextBlock x:Name="UpdateStatusBadgeText" FontSize="12" FontWeight="SemiBold" Text="v1.4.7.0" />
+                        </Border>
+                    </Grid>
+
+                    <TextBlock x:Name="UpdatesDescText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap"
+                               Text="Check GitHub Releases for new versions, verify SHA-256 checksums, and install both the service and app with one-click UAC elevation." />
+
+                    <ToggleSwitch x:Name="AutoCheckUpdatesToggle" Header="Automatically check for updates on startup"
+                                  Toggled="AutoCheckUpdatesToggle_Toggled" />
+
+                    <TextBlock x:Name="UpdateStatusText" FontSize="12" Foreground="{ThemeResource OmenSecondaryTextBrush}" TextWrapping="Wrap" />
+
+                    <ProgressBar x:Name="UpdateDownloadProgressBar" Minimum="0" Maximum="100" Value="0" Visibility="Collapsed" />
+
+                    <Border x:Name="UpdateReleaseNotesBorder"
+                            Visibility="Collapsed"
+                            MaxHeight="130"
+                            Padding="12,10"
+                            Background="{ThemeResource OmenControlSurfaceBrush}"
+                            BorderBrush="{ThemeResource OmenCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="UpdateReleaseNotesText"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource OmenSecondaryTextBrush}"
+                                       IsTextSelectionEnabled="True"
+                                       TextWrapping="Wrap" />
+                        </ScrollViewer>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button x:Name="CheckUpdatesButton" Style="{StaticResource OmenSegmentButtonStyle}" Click="CheckUpdatesButton_Click" Content="Check for Updates" />
+                        <Button x:Name="InstallUpdateButton" Style="{StaticResource OmenAccentButtonStyle}" Click="InstallUpdateButton_Click" Visibility="Collapsed" Content="Download &amp; Install Update (UAC)" />
+                        <Button x:Name="OpenReleasePageButton" Style="{StaticResource OmenSegmentButtonStyle}" Click="OpenReleasePageButton_Click" Visibility="Collapsed" Content="View on GitHub" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- System Tray & Window Behavior -->
             <Border Style="{StaticResource OmenCardStyle}">
                 <StackPanel Spacing="14">

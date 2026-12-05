@@ -96,6 +96,7 @@ public partial class App : Application
         AppServiceLocator.KeyboardBacklightTimeout.Start();
         AppServiceLocator.AlertMonitor.Start();
         AppServiceLocator.WinKeyLock.Start(window.DispatcherQueue);
+        AppServiceLocator.Updater.StartBackgroundCheck();
 
         if (cmd.HasAnyAction)
         {

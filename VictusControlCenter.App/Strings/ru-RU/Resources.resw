@@ -1972,4 +1972,64 @@
   <data name="Settings_QuietHoursScheduled" xml:space="preserve">
     <value>Запланировано</value>
   </data>
+  <data name="Tooltip_SettingsUpdateAvailable" xml:space="preserve">
+    <value>Настройки · Доступно обновление (v{0})</value>
+  </data>
+  <data name="Settings_UpdatesSection" xml:space="preserve">
+    <value>Обновления приложения</value>
+  </data>
+  <data name="Settings_UpdatesDesc" xml:space="preserve">
+    <value>Проверяйте наличие новых версий в GitHub Releases, проверяйте контрольные суммы SHA-256 и устанавливайте службу и приложение в один клик через UAC.</value>
+  </data>
+  <data name="Settings_AutoCheckUpdates" xml:space="preserve">
+    <value>Автоматически проверять обновления при запуске</value>
+  </data>
+  <data name="Settings_CheckUpdatesBtn" xml:space="preserve">
+    <value>Проверить обновления</value>
+  </data>
+  <data name="Settings_InstallUpdateBtn" xml:space="preserve">
+    <value>Скачать и установить обновление (UAC)</value>
+  </data>
+  <data name="Settings_OpenReleaseBtn" xml:space="preserve">
+    <value>Открыть на GitHub</value>
+  </data>
+  <data name="Settings_UpdateBadgeCurrentFormat" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Settings_UpdateBadgeAvailableFormat" xml:space="preserve">
+    <value>Обновление: v{0}</value>
+  </data>
+  <data name="Settings_UpdateBadgeUpToDate" xml:space="preserve">
+    <value>Актуально</value>
+  </data>
+  <data name="Settings_UpdateChecking" xml:space="preserve">
+    <value>Проверка обновлений на GitHub Releases...</value>
+  </data>
+  <data name="Settings_UpdateUpToDateFormat" xml:space="preserve">
+    <value>Установлена последняя версия (v{0}).</value>
+  </data>
+  <data name="Settings_UpdateAvailableFormat" xml:space="preserve">
+    <value>Доступна версия v{0} (установлена: v{1}).</value>
+  </data>
+  <data name="Settings_UpdateNoReleases" xml:space="preserve">
+    <value>Опубликованных релизов на GitHub пока не найдено (установлена: v{0}).</value>
+  </data>
+  <data name="Settings_UpdateCheckFailedFormat" xml:space="preserve">
+    <value>Не удалось проверить обновления: {0}</value>
+  </data>
+  <data name="Settings_UpdateDownloadingFormat" xml:space="preserve">
+    <value>Загрузка обновления ({0:0}%)... {1}</value>
+  </data>
+  <data name="Settings_UpdateVerifying" xml:space="preserve">
+    <value>Проверка контрольной суммы SHA-256 и распаковка...</value>
+  </data>
+  <data name="Settings_UpdateUacLaunched" xml:space="preserve">
+    <value>Установщик с правами администратора запущен. Следуйте инструкциям в окне установки.</value>
+  </data>
+  <data name="Settings_UpdateUacCancelled" xml:space="preserve">
+    <value>Запрос прав администратора (UAC) был отменён.</value>
+  </data>
+  <data name="Settings_UpdateInstallFailedFormat" xml:space="preserve">
+    <value>Ошибка обновления: {0}</value>
+  </data>
 </root>

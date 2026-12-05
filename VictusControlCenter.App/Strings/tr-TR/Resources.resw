@@ -1972,4 +1972,64 @@
   <data name="Settings_QuietHoursScheduled" xml:space="preserve">
     <value>Zamanlandı</value>
   </data>
+  <data name="Tooltip_SettingsUpdateAvailable" xml:space="preserve">
+    <value>Ayarlar · Güncelleme mevcut (v{0})</value>
+  </data>
+  <data name="Settings_UpdatesSection" xml:space="preserve">
+    <value>Uygulama Güncellemeleri</value>
+  </data>
+  <data name="Settings_UpdatesDesc" xml:space="preserve">
+    <value>GitHub Releases üzerinden yeni sürümleri denetleyin, SHA-256 doğrulaması yapın ve tek tıkla UAC onayıyla servis ile uygulamayı güncelleyin.</value>
+  </data>
+  <data name="Settings_AutoCheckUpdates" xml:space="preserve">
+    <value>Başlangıçta güncellemeleri otomatik denetle</value>
+  </data>
+  <data name="Settings_CheckUpdatesBtn" xml:space="preserve">
+    <value>Güncellemeleri Denetle</value>
+  </data>
+  <data name="Settings_InstallUpdateBtn" xml:space="preserve">
+    <value>Güncellemeyi İndir ve Kur (UAC)</value>
+  </data>
+  <data name="Settings_OpenReleaseBtn" xml:space="preserve">
+    <value>GitHub'da Görüntüle</value>
+  </data>
+  <data name="Settings_UpdateBadgeCurrentFormat" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Settings_UpdateBadgeAvailableFormat" xml:space="preserve">
+    <value>Güncelleme: v{0}</value>
+  </data>
+  <data name="Settings_UpdateBadgeUpToDate" xml:space="preserve">
+    <value>Güncel</value>
+  </data>
+  <data name="Settings_UpdateChecking" xml:space="preserve">
+    <value>GitHub Releases üzerinden güncellemeler denetleniyor...</value>
+  </data>
+  <data name="Settings_UpdateUpToDateFormat" xml:space="preserve">
+    <value>En güncel sürümü kullanıyorsunuz (v{0}).</value>
+  </data>
+  <data name="Settings_UpdateAvailableFormat" xml:space="preserve">
+    <value>v{0} sürümü yayınlandı (kurulu: v{1}).</value>
+  </data>
+  <data name="Settings_UpdateNoReleases" xml:space="preserve">
+    <value>Henüz yayınlanmış GitHub sürümü bulunamadı (kurulu: v{0}).</value>
+  </data>
+  <data name="Settings_UpdateCheckFailedFormat" xml:space="preserve">
+    <value>Güncellemeler denetlenemedi: {0}</value>
+  </data>
+  <data name="Settings_UpdateDownloadingFormat" xml:space="preserve">
+    <value>Güncelleme indiriliyor (%{0:0})... {1}</value>
+  </data>
+  <data name="Settings_UpdateVerifying" xml:space="preserve">
+    <value>SHA-256 doğrulaması yapılıyor ve paket çıkarılıyor...</value>
+  </data>
+  <data name="Settings_UpdateUacLaunched" xml:space="preserve">
+    <value>Yönetici kurulum penceresi başlatıldı. Güncellemeyi tamamlamak için kurulum penceresini izleyin.</value>
+  </data>
+  <data name="Settings_UpdateUacCancelled" xml:space="preserve">
+    <value>Yönetici onayı (UAC) iptal edildi.</value>
+  </data>
+  <data name="Settings_UpdateInstallFailedFormat" xml:space="preserve">
+    <value>Güncelleme başarısız oldu: {0}</value>
+  </data>
 </root>

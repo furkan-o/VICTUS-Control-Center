@@ -1972,4 +1972,64 @@
   <data name="Settings_QuietHoursScheduled" xml:space="preserve">
     <value>Planifié</value>
   </data>
+  <data name="Tooltip_SettingsUpdateAvailable" xml:space="preserve">
+    <value>Paramètres · Mise à jour disponible (v{0})</value>
+  </data>
+  <data name="Settings_UpdatesSection" xml:space="preserve">
+    <value>Mises à jour de l'application</value>
+  </data>
+  <data name="Settings_UpdatesDesc" xml:space="preserve">
+    <value>Recherchez les nouvelles versions sur GitHub Releases, vérifiez les sommes SHA-256 et installez le service et l'application en un clic via UAC.</value>
+  </data>
+  <data name="Settings_AutoCheckUpdates" xml:space="preserve">
+    <value>Rechercher automatiquement les mises à jour au démarrage</value>
+  </data>
+  <data name="Settings_CheckUpdatesBtn" xml:space="preserve">
+    <value>Rechercher des mises à jour</value>
+  </data>
+  <data name="Settings_InstallUpdateBtn" xml:space="preserve">
+    <value>Télécharger et installer (UAC)</value>
+  </data>
+  <data name="Settings_OpenReleaseBtn" xml:space="preserve">
+    <value>Voir sur GitHub</value>
+  </data>
+  <data name="Settings_UpdateBadgeCurrentFormat" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Settings_UpdateBadgeAvailableFormat" xml:space="preserve">
+    <value>Mise à jour : v{0}</value>
+  </data>
+  <data name="Settings_UpdateBadgeUpToDate" xml:space="preserve">
+    <value>À jour</value>
+  </data>
+  <data name="Settings_UpdateChecking" xml:space="preserve">
+    <value>Recherche de mises à jour sur GitHub Releases...</value>
+  </data>
+  <data name="Settings_UpdateUpToDateFormat" xml:space="preserve">
+    <value>Vous utilisez la dernière version (v{0}).</value>
+  </data>
+  <data name="Settings_UpdateAvailableFormat" xml:space="preserve">
+    <value>La version v{0} est disponible (installée : v{1}).</value>
+  </data>
+  <data name="Settings_UpdateNoReleases" xml:space="preserve">
+    <value>Aucune version publiée sur GitHub pour le moment (installée : v{0}).</value>
+  </data>
+  <data name="Settings_UpdateCheckFailedFormat" xml:space="preserve">
+    <value>Impossible de vérifier les mises à jour : {0}</value>
+  </data>
+  <data name="Settings_UpdateDownloadingFormat" xml:space="preserve">
+    <value>Téléchargement ({0:0}%)... {1}</value>
+  </data>
+  <data name="Settings_UpdateVerifying" xml:space="preserve">
+    <value>Vérification SHA-256 et extraction de la mise à jour...</value>
+  </data>
+  <data name="Settings_UpdateUacLaunched" xml:space="preserve">
+    <value>Programme d'installation administrateur lancé. Suivez la fenêtre d'installation pour terminer.</value>
+  </data>
+  <data name="Settings_UpdateUacCancelled" xml:space="preserve">
+    <value>L'autorisation administrateur (UAC) a été annulée.</value>
+  </data>
+  <data name="Settings_UpdateInstallFailedFormat" xml:space="preserve">
+    <value>Échec de la mise à jour : {0}</value>
+  </data>
 </root>

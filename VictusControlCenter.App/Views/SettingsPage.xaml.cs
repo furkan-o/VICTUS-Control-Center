@@ -28,6 +28,7 @@ public sealed partial class SettingsPage : Page
 
     private bool _isInitializing = true;
     private bool _isLoaded;
+    private bool _isUpdatingApp;
     private readonly List<string> _termHistory = [];
     private int _termHistoryIndex = -1;
     private readonly StringBuilder _termBuffer = new();
@@ -47,8 +48,11 @@ public sealed partial class SettingsPage : Page
         AppServiceLocator.Preferences.PreferencesChanged += OnPreferencesChanged;
         AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
         AppServiceLocator.TelemetryHub.TelemetryUpdated += OnTelemetryUpdated;
+        AppServiceLocator.Updater.UpdateStateChanged -= OnUpdateStateChanged;
+        AppServiceLocator.Updater.UpdateStateChanged += OnUpdateStateChanged;
         LoadControlValues();
         ApplyLocalization();
+        RenderUpdateState(AppServiceLocator.Updater.LatestResult);
         if (_termBuffer.Length == 0)
         {
             AppendTerminalLine(AppServiceLocator.Preferences.GetString("Settings_DebugTermReady"));
@@ -63,6 +67,23 @@ public sealed partial class SettingsPage : Page
         _isLoaded = false;
         AppServiceLocator.Preferences.PreferencesChanged -= OnPreferencesChanged;
         AppServiceLocator.TelemetryHub.TelemetryUpdated -= OnTelemetryUpdated;
+        AppServiceLocator.Updater.UpdateStateChanged -= OnUpdateStateChanged;
+    }
+
+    private void OnUpdateStateChanged(AppUpdateInfo? info)
+    {
+        if (!_isLoaded)
+        {
+            return;
+        }
+
+        _ = DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_isLoaded && !_isUpdatingApp)
+            {
+                RenderUpdateState(info);
+            }
+        });
     }
 
     private void OnTelemetryUpdated(TelemetryFrame frame)
@@ -118,6 +139,7 @@ public sealed partial class SettingsPage : Page
                 _ => 0
             };
             FahrenheitToggle.IsOn = p.UseFahrenheit;
+            AutoCheckUpdatesToggle.IsOn = p.AutoCheckUpdates;
             ShowTrayIconToggle.IsOn = p.ShowTrayIcon;
             MinimizeToTrayToggle.IsOn = p.MinimizeToTrayOnExit;
             MinimizeToTrayToggle.IsEnabled = p.ShowTrayIcon;
@@ -156,6 +178,17 @@ public sealed partial class SettingsPage : Page
         LangEsItem.Content = p.GetString("Settings_LangEs");
         LangRuItem.Content = p.GetString("Settings_LangRu");
         FahrenheitToggle.Header = p.GetString("Settings_TempUnit");
+
+        UpdatesHeaderText.Text = p.GetString("Settings_UpdatesSection");
+        UpdatesDescText.Text = p.GetString("Settings_UpdatesDesc");
+        AutoCheckUpdatesToggle.Header = p.GetString("Settings_AutoCheckUpdates");
+        CheckUpdatesButton.Content = p.GetString("Settings_CheckUpdatesBtn");
+        InstallUpdateButton.Content = p.GetString("Settings_InstallUpdateBtn");
+        OpenReleasePageButton.Content = p.GetString("Settings_OpenReleaseBtn");
+        if (!_isUpdatingApp)
+        {
+            RenderUpdateState(AppServiceLocator.Updater.LatestResult);
+        }
 
         TrayHeaderText.Text = p.GetString("Settings_TraySection");
         ShowTrayIconToggle.Header = p.GetString("Settings_ShowTrayIcon");
@@ -429,6 +462,194 @@ public sealed partial class SettingsPage : Page
         }
 
         AppServiceLocator.Preferences.UseFahrenheit = FahrenheitToggle.IsOn;
+    }
+
+    private void AutoCheckUpdatesToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        AppServiceLocator.Preferences.AutoCheckUpdates = AutoCheckUpdatesToggle.IsOn;
+    }
+
+    private void RenderUpdateState(AppUpdateInfo? info)
+    {
+        var p = AppServiceLocator.Preferences;
+        string currentVer = (info?.CurrentVersion ?? AppUpdateService.GetCurrentVersion()).ToString(4);
+
+        if (info is null)
+        {
+            UpdateStatusBadgeText.Text = string.Format(p.GetString("Settings_UpdateBadgeCurrentFormat"), currentVer);
+            UpdateStatusBadge.Background = new SolidColorBrush(Color.FromArgb(40, 128, 128, 144));
+            UpdateStatusText.Text = string.Format(p.GetString("Settings_UpdateBadgeCurrentFormat"), currentVer);
+            InstallUpdateButton.Visibility = Visibility.Collapsed;
+            OpenReleasePageButton.Visibility = Visibility.Collapsed;
+            UpdateReleaseNotesBorder.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(info.ErrorMessage))
+        {
+            UpdateStatusBadgeText.Text = string.Format(p.GetString("Settings_UpdateBadgeCurrentFormat"), currentVer);
+            UpdateStatusBadge.Background = new SolidColorBrush(Color.FromArgb(64, 231, 76, 60));
+            UpdateStatusText.Text = string.Format(p.GetString("Settings_UpdateCheckFailedFormat"), info.ErrorMessage);
+            InstallUpdateButton.Visibility = Visibility.Collapsed;
+            OpenReleasePageButton.Visibility = Visibility.Visible;
+            UpdateReleaseNotesBorder.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (info.NoReleasesPublished)
+        {
+            UpdateStatusBadgeText.Text = string.Format(p.GetString("Settings_UpdateBadgeCurrentFormat"), currentVer);
+            UpdateStatusBadge.Background = new SolidColorBrush(Color.FromArgb(40, 128, 128, 144));
+            UpdateStatusText.Text = string.Format(p.GetString("Settings_UpdateNoReleases"), currentVer);
+            InstallUpdateButton.Visibility = Visibility.Collapsed;
+            OpenReleasePageButton.Visibility = Visibility.Visible;
+            UpdateReleaseNotesBorder.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (info.IsUpdateAvailable && info.LatestVersion is not null)
+        {
+            string latestStr = info.LatestVersion.ToString(4);
+            UpdateStatusBadgeText.Text = string.Format(p.GetString("Settings_UpdateBadgeAvailableFormat"), latestStr);
+            UpdateStatusBadge.Background = new SolidColorBrush(Color.FromArgb(72, 233, 46, 99));
+            UpdateStatusText.Text = string.Format(p.GetString("Settings_UpdateAvailableFormat"), latestStr, currentVer);
+            InstallUpdateButton.Visibility = string.IsNullOrWhiteSpace(info.BundleDownloadUrl) ? Visibility.Collapsed : Visibility.Visible;
+            OpenReleasePageButton.Visibility = Visibility.Visible;
+            if (!string.IsNullOrWhiteSpace(info.ReleaseNotes))
+            {
+                UpdateReleaseNotesText.Text = info.ReleaseNotes.Trim();
+                UpdateReleaseNotesBorder.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                UpdateReleaseNotesBorder.Visibility = Visibility.Collapsed;
+            }
+        }
+        else
+        {
+            UpdateStatusBadgeText.Text = p.GetString("Settings_UpdateBadgeUpToDate");
+            UpdateStatusBadge.Background = new SolidColorBrush(Color.FromArgb(64, 46, 204, 113));
+            UpdateStatusText.Text = string.Format(p.GetString("Settings_UpdateUpToDateFormat"), currentVer);
+            InstallUpdateButton.Visibility = Visibility.Collapsed;
+            OpenReleasePageButton.Visibility = Visibility.Visible;
+            UpdateReleaseNotesBorder.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isUpdatingApp)
+        {
+            return;
+        }
+
+        var p = AppServiceLocator.Preferences;
+        CheckUpdatesButton.IsEnabled = false;
+        InstallUpdateButton.IsEnabled = false;
+        UpdateStatusText.Text = p.GetString("Settings_UpdateChecking");
+
+        try
+        {
+            AppUpdateInfo info = await AppServiceLocator.Updater.CheckForUpdatesAsync(silent: false);
+            RenderUpdateState(info);
+        }
+        finally
+        {
+            CheckUpdatesButton.IsEnabled = true;
+            InstallUpdateButton.IsEnabled = true;
+        }
+    }
+
+    private async void InstallUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isUpdatingApp)
+        {
+            return;
+        }
+
+        AppUpdateInfo? info = AppServiceLocator.Updater.LatestResult;
+        if (info is null || !info.IsUpdateAvailable)
+        {
+            return;
+        }
+
+        var p = AppServiceLocator.Preferences;
+        _isUpdatingApp = true;
+        CheckUpdatesButton.IsEnabled = false;
+        InstallUpdateButton.IsEnabled = false;
+        UpdateDownloadProgressBar.Value = 0;
+        UpdateDownloadProgressBar.Visibility = Visibility.Visible;
+
+        var progress = new Progress<(double Percent, string Detail)>(rep =>
+        {
+            if (!_isLoaded)
+            {
+                return;
+            }
+
+            UpdateDownloadProgressBar.Value = rep.Percent;
+            if (rep.Percent < 85.5)
+            {
+                UpdateStatusText.Text = string.Format(
+                    p.GetString("Settings_UpdateDownloadingFormat"),
+                    rep.Percent,
+                    rep.Detail);
+            }
+            else if (rep.Percent < 100.0)
+            {
+                UpdateStatusText.Text = p.GetString("Settings_UpdateVerifying");
+            }
+        });
+
+        try
+        {
+            var (launched, cancelled, error) = await AppServiceLocator.Updater.DownloadAndLaunchInstallerAsync(info, progress);
+            if (launched)
+            {
+                string msg = p.GetString("Settings_UpdateUacLaunched");
+                UpdateStatusText.Text = msg;
+                StatusInfoBar.Message = msg;
+                StatusInfoBar.Severity = InfoBarSeverity.Informational;
+                StatusInfoBar.IsOpen = true;
+            }
+            else if (cancelled)
+            {
+                string msg = p.GetString("Settings_UpdateUacCancelled");
+                StatusInfoBar.Message = msg;
+                StatusInfoBar.Severity = InfoBarSeverity.Warning;
+                StatusInfoBar.IsOpen = true;
+                RenderUpdateState(info);
+            }
+            else
+            {
+                string msg = string.Format(p.GetString("Settings_UpdateInstallFailedFormat"), error ?? p.GetString("Common_Failed"));
+                UpdateStatusText.Text = msg;
+                StatusInfoBar.Message = msg;
+                StatusInfoBar.Severity = InfoBarSeverity.Error;
+                StatusInfoBar.IsOpen = true;
+            }
+        }
+        finally
+        {
+            _isUpdatingApp = false;
+            CheckUpdatesButton.IsEnabled = true;
+            InstallUpdateButton.IsEnabled = true;
+            UpdateDownloadProgressBar.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void OpenReleasePageButton_Click(object sender, RoutedEventArgs e)
+    {
+        string targetUrl = AppServiceLocator.Updater.LatestResult?.ReleaseUrl ?? AppUpdateService.ReleasesPageUrl;
+        if (Uri.TryCreate(targetUrl, UriKind.Absolute, out Uri? uri))
+        {
+            _ = await Launcher.LaunchUriAsync(uri);
+        }
     }
 
     private void ShowTrayIconToggle_Toggled(object sender, RoutedEventArgs e)

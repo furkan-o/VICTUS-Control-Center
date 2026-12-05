@@ -187,7 +187,17 @@
                             Click="OnTabClick"
                             Tag="Settings"
                             ToolTipService.ToolTip="Settings">
-                        <FontIcon Glyph="&#xE713;" FontSize="14" />
+                        <Grid>
+                            <FontIcon Glyph="&#xE713;" FontSize="14" />
+                            <Ellipse x:Name="SettingsUpdateDot"
+                                     Width="7"
+                                     Height="7"
+                                     HorizontalAlignment="Right"
+                                     VerticalAlignment="Top"
+                                     Margin="0,-3,-3,0"
+                                     Fill="{ThemeResource OmenAccentSolidBrush}"
+                                     Visibility="Collapsed" />
+                        </Grid>
                     </Button>
                 </StackPanel>
 

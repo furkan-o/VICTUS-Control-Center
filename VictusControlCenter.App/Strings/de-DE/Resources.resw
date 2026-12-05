@@ -1972,4 +1972,64 @@
   <data name="Settings_QuietHoursScheduled" xml:space="preserve">
     <value>Geplant</value>
   </data>
+  <data name="Tooltip_SettingsUpdateAvailable" xml:space="preserve">
+    <value>Einstellungen · Update verfügbar (v{0})</value>
+  </data>
+  <data name="Settings_UpdatesSection" xml:space="preserve">
+    <value>App-Updates</value>
+  </data>
+  <data name="Settings_UpdatesDesc" xml:space="preserve">
+    <value>Prüft GitHub Releases auf neue Versionen, verifiziert SHA-256-Prüfsummen und installiert Dienst und App per Klick mit UAC-Freigabe.</value>
+  </data>
+  <data name="Settings_AutoCheckUpdates" xml:space="preserve">
+    <value>Beim Start automatisch nach Updates suchen</value>
+  </data>
+  <data name="Settings_CheckUpdatesBtn" xml:space="preserve">
+    <value>Nach Updates suchen</value>
+  </data>
+  <data name="Settings_InstallUpdateBtn" xml:space="preserve">
+    <value>Update herunterladen &amp; installieren (UAC)</value>
+  </data>
+  <data name="Settings_OpenReleaseBtn" xml:space="preserve">
+    <value>Auf GitHub ansehen</value>
+  </data>
+  <data name="Settings_UpdateBadgeCurrentFormat" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Settings_UpdateBadgeAvailableFormat" xml:space="preserve">
+    <value>Update: v{0}</value>
+  </data>
+  <data name="Settings_UpdateBadgeUpToDate" xml:space="preserve">
+    <value>Aktuell</value>
+  </data>
+  <data name="Settings_UpdateChecking" xml:space="preserve">
+    <value>Suche nach Updates auf GitHub Releases...</value>
+  </data>
+  <data name="Settings_UpdateUpToDateFormat" xml:space="preserve">
+    <value>Sie verwenden die neueste Version (v{0}).</value>
+  </data>
+  <data name="Settings_UpdateAvailableFormat" xml:space="preserve">
+    <value>Version v{0} ist verfügbar (installiert: v{1}).</value>
+  </data>
+  <data name="Settings_UpdateNoReleases" xml:space="preserve">
+    <value>Noch keine veröffentlichten GitHub-Releases gefunden (installiert: v{0}).</value>
+  </data>
+  <data name="Settings_UpdateCheckFailedFormat" xml:space="preserve">
+    <value>Update-Prüfung fehlgeschlagen: {0}</value>
+  </data>
+  <data name="Settings_UpdateDownloadingFormat" xml:space="preserve">
+    <value>Update wird heruntergeladen ({0:0}%)... {1}</value>
+  </data>
+  <data name="Settings_UpdateVerifying" xml:space="preserve">
+    <value>SHA-256-Prüfsumme wird verifiziert und Update entpackt...</value>
+  </data>
+  <data name="Settings_UpdateUacLaunched" xml:space="preserve">
+    <value>Erweitertes Installationsprogramm gestartet. Folgen Sie dem Fenster, um das Update abzuschließen.</value>
+  </data>
+  <data name="Settings_UpdateUacCancelled" xml:space="preserve">
+    <value>Administratorgenehmigung (UAC) wurde abgebrochen.</value>
+  </data>
+  <data name="Settings_UpdateInstallFailedFormat" xml:space="preserve">
+    <value>Update fehlgeschlagen: {0}</value>
+  </data>
 </root>

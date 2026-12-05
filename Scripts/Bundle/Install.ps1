@@ -6,11 +6,14 @@
     Also install the OMENLighting VHF driver for Windows Dynamic Lighting (LampArray).
 .PARAMETER UseScheduledTask
     Register an elevated LocalSystem startup Scheduled Task (--console) instead of a Windows Service.
+.PARAMETER RelaunchApp
+    Relaunch the VICTUS Control Center app after MSIX installation finishes (used by the in-app updater).
 #>
 [CmdletBinding()]
 param(
     [switch]$InstallLightingDriver,
-    [switch]$UseScheduledTask
+    [switch]$UseScheduledTask,
+    [switch]$RelaunchApp
 )
 
 Set-StrictMode -Version Latest
@@ -159,4 +162,9 @@ Get-AppxPackage -Name "*VictusControlCenter*" | Select-Object Name, PackageFullN
 $fxCheck = (& dotnet --list-runtimes 2>$null) | Out-String
 if ($fxCheck -notmatch "Microsoft\.WindowsDesktop\.App\s+11\.") {
     Write-Warning ".NET 11 Windows Desktop Runtime (x64) was not detected on PATH. Install .NET 11 Desktop Runtime (x64) if the app fails to launch."
+}
+
+if ($RelaunchApp) {
+    Write-Host "Relaunching VICTUS Control Center..." -ForegroundColor Cyan
+    Start-Process -FilePath "explorer.exe" -ArgumentList "victuscontrolcenter://open"
 }
